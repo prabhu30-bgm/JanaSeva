@@ -14,7 +14,7 @@ import { emitActivity } from '../sockets/socketManager.js';
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone, role, volunteerId: customVolunteerId } = req.body;
+    const { name, email, password, phone } = req.body;
 
     if (!name || !email || !password) {
       return errorResponse(res, 'Name, email, and password are required.', 400, 'VALIDATION_ERROR');
@@ -25,11 +25,9 @@ export const register = async (req, res, next) => {
       return errorResponse(res, 'An account with this email already exists.', 409, 'EMAIL_EXISTS');
     }
 
-    // Generate volunteer ID if role is volunteer
-    const userRole = role === 'admin' ? 'admin' : 'volunteer';
-    const volunteerId = customVolunteerId || (userRole === 'volunteer' 
-      ? `VOL-${Math.floor(1000 + Math.random() * 9000)}` 
-      : undefined);
+    // Role is strictly set to 'volunteer' on registration. Admin self-assignment is blocked.
+    const userRole = 'volunteer';
+    const volunteerId = `VOL-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const verificationCode = generateVerificationCode();
     const verificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
@@ -362,11 +360,13 @@ export const verifyQrIdentity = async (req, res, next) => {
 export const updateProfile = async (req, res, next) => {
   try {
     const user = req.user;
-    const { name, phone, avatar } = req.body;
+    const { name, phone, avatar, avatarUrl } = req.body;
 
+    // Strict whitelist: only name, phone, avatar can be modified by the user
     if (name) user.name = name.trim();
     if (phone !== undefined) user.phone = phone.trim();
     if (avatar !== undefined) user.avatar = avatar;
+    if (avatarUrl !== undefined) user.avatar = avatarUrl;
 
     await user.save();
     return successResponse(res, { user: user.toJSON() }, 'Profile updated successfully.');
