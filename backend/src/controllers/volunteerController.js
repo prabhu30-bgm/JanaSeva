@@ -44,7 +44,44 @@ export const getDashboard = async (req, res, next) => {
       }
     ]);
     const distributionsRecorded = distAgg[0]?.totalDistributions || 0;
-    const resourcesContributed = (distAgg[0]?.totalUnits || 0) + (collectionsCount * 5);
+    const totalDistributedUnits = distAgg[0]?.totalUnits || 0;
+
+    // Aggregate real accepted donations
+    const donAgg = await Donation.aggregate([
+      {
+        $match: {
+          $or: [{ volunteerId }, { volunteerId: user._id.toString() }]
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          totalAccepted: { $sum: '$acceptedQuantity' },
+          totalUnits: { $sum: '$quantity' }
+        }
+      }
+    ]);
+    const totalDonatedUnits = donAgg[0]?.totalAccepted ?? donAgg[0]?.totalUnits ?? 0;
+    const resourcesContributed = totalDistributedUnits + totalDonatedUnits;
+
+    // Real impact category breakdown
+    const categoryImpactAgg = await Distribution.aggregate([
+      {
+        $match: {
+          $or: [{ volunteerId }, { volunteerId: user._id.toString() }]
+        }
+      },
+      {
+        $group: {
+          _id: '$category',
+          totalUnits: { $sum: '$quantityDistributed' }
+        }
+      }
+    ]);
+    const categoryBreakdown = {};
+    for (const item of categoryImpactAgg) {
+      if (item._id) categoryBreakdown[item._id] = item.totalUnits;
+    }
 
     // 2. Active reservations
     const activeReservations = await Reservation.find({
@@ -65,7 +102,8 @@ export const getDashboard = async (req, res, next) => {
         resourcesContributed,
         donationsSubmitted: donationsCount,
         collectionsCompleted: collectionsCount,
-        distributionsRecorded
+        distributionsRecorded,
+        categoryBreakdown
       },
       activeReservations: activeReservations.map((r) => r.toJSON()),
       recentActivities: recentActivities.map((a) => a.toJSON())
@@ -139,6 +177,10 @@ export const createReservation = async (req, res, next) => {
   try {
     const user = req.user;
     const { hubId, batchId, quantity, idempotencyKey } = req.body;
+
+    if (user.status === 'suspended') {
+      return errorResponse(res, 'Suspended accounts cannot reserve community resources.', 403, 'ACCOUNT_SUSPENDED');
+    }
 
     if (!hubId || !batchId || !quantity || quantity <= 0) {
       return errorResponse(res, 'Valid hubId, batchId, and positive quantity are required.', 400, 'VALIDATION_ERROR');
@@ -485,6 +527,9 @@ export const getDistributionById = async (req, res, next) => {
 export const recordDistribution = async (req, res, next) => {
   try {
     const user = req.user;
+    if (user.status === 'suspended') {
+      return errorResponse(res, 'Suspended accounts cannot record community distributions.', 403, 'ACCOUNT_SUSPENDED');
+    }
     const key = req.headers['idempotency-key'] || req.body?.idempotencyKey;
     const { reservationId, quantityDistributed, notes, location } = req.body;
 

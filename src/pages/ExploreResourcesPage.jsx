@@ -166,7 +166,7 @@ export function ExploreResourcesPage() {
             unit: unit,
             point: point,
             hubAddress: hubAddress,
-            distance: 'Within 3 km',
+            distance: primaryItem?.distance ? `${primaryItem.distance.toFixed(1)} km` : (selectedHubId !== 'all' ? 'Selected Hub' : 'Active Network Hub'),
             availableUntil: 'Operating hours (08:00 AM - 08:00 PM)',
             status: totalQty > 0 ? 'Available' : 'Depleted',
             iconEmoji: visual.iconEmoji,

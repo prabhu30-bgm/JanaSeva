@@ -79,7 +79,7 @@ const inventorySchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['available', 'reserved', 'depleted', 'expired'],
+      enum: ['available', 'reserved', 'depleted', 'expired', 'damaged', 'disputed'],
       default: 'available'
     }
   },

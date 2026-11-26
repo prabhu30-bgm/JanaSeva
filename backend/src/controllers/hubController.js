@@ -26,11 +26,12 @@ export const getHubs = async (req, res, next) => {
       ];
     }
 
-    // Radius search in kilometers
-    if (lat && lng && radius) {
+    // Radius search in kilometers (accepts radius or radiusKm)
+    const effectiveRadius = radius || req.query.radiusKm;
+    if (lat && lng && effectiveRadius) {
       const parsedLat = parseFloat(lat);
       const parsedLng = parseFloat(lng);
-      const radiusInKm = parseFloat(radius);
+      const radiusInKm = parseFloat(effectiveRadius);
 
       if (!isNaN(parsedLat) && !isNaN(parsedLng) && !isNaN(radiusInKm)) {
         const radiusInRadians = radiusInKm / 6378.1;
@@ -210,10 +211,12 @@ export const getHubInventory = async (req, res, next) => {
     const { hubId } = req.params;
     const upperId = hubId.toUpperCase();
 
+    const now = new Date();
     const items = await Inventory.find({
       hubId: upperId,
       qtyAvailable: { $gt: 0 },
-      status: { $in: ['available', 'reserved'] }
+      status: { $in: ['available', 'reserved'] },
+      $or: [{ expiryDate: null }, { expiryDate: { $gt: now } }]
     }).sort({ createdAt: -1 });
 
     return successResponse(res, {
@@ -228,9 +231,11 @@ export const getHubInventory = async (req, res, next) => {
 export const getAllAvailableInventory = async (req, res, next) => {
   try {
     const { category, search, hubId } = req.query;
+    const now = new Date();
     const filter = {
       qtyAvailable: { $gt: 0 },
-      status: { $in: ['available', 'reserved'] }
+      status: { $in: ['available', 'reserved'] },
+      $or: [{ expiryDate: null }, { expiryDate: { $gt: now } }]
     };
 
     if (category && category !== 'all') {

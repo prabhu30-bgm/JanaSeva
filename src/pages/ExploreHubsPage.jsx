@@ -106,6 +106,7 @@ export function ExploreHubsPage() {
         const queryLng = userCoords?.lng || BLR_DEFAULT_LNG;
         params.lat = queryLat;
         params.lng = queryLng;
+        params.radius = 3;
         params.radiusKm = 3;
       }
 
