@@ -109,7 +109,7 @@ export function LoginPage() {
                     color: '#26372F',
                     boxSizing: 'border-box'
                   }}
-                  placeholder="name@example.com"
+                  placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"

@@ -206,7 +206,7 @@ export function RegisterPage() {
                     color: '#26372F',
                     boxSizing: 'border-box'
                   }}
-                  placeholder="+91 98765 43210"
+                  placeholder="+91 XXXXX-XXXX"
                   value={formData.phone}
                   onChange={handleChange}
                   required
