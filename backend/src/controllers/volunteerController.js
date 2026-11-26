@@ -397,18 +397,48 @@ export const getCollectedItems = async (req, res, next) => {
       status: 'collected'
     }).sort({ collectedAt: -1 });
 
+    // Aggregate distributed quantities for each reservation to calculate remaining balance
+    const distAgg = await Distribution.aggregate([
+      {
+        $match: {
+          $or: [{ volunteerId }, { volunteerId: user._id.toString() }]
+        }
+      },
+      {
+        $group: {
+          _id: '$reservationId',
+          totalDistributed: { $sum: '$quantityDistributed' }
+        }
+      }
+    ]);
+    const distMap = new Map();
+    distAgg.forEach((d) => {
+      if (d._id) distMap.set(d._id.toString(), d.totalDistributed);
+    });
+
     return successResponse(res, {
-      items: collectedReservations.map((r) => ({
-        id: r.reservationId,
-        reservationId: r.reservationId,
-        hubId: r.hubId,
-        hubName: r.hubName,
-        category: r.category,
-        itemName: r.itemName,
-        quantity: r.quantity,
-        unit: r.unit,
-        collectedAt: r.collectedAt
-      }))
+      items: collectedReservations.map((r) => {
+        const collectedQuantity = r.quantity || 0;
+        const distributedQuantity = distMap.get(r.reservationId) || 0;
+        const remainingQuantity = Math.max(0, collectedQuantity - distributedQuantity);
+
+        return {
+          id: r.reservationId,
+          reservationId: r.reservationId,
+          hubId: r.hubId,
+          hubName: r.hubName,
+          category: r.category,
+          itemName: r.itemName,
+          itemDescription: r.itemName,
+          collectionReference: r.collectionToken || r.reservationId,
+          quantity: r.quantity,
+          unit: r.unit,
+          collectedQuantity,
+          distributedQuantity,
+          remainingQuantity,
+          collectedAt: r.collectedAt
+        };
+      })
     });
   } catch (err) {
     next(err);
@@ -458,17 +488,23 @@ export const recordDistribution = async (req, res, next) => {
     const key = req.headers['idempotency-key'] || req.body?.idempotencyKey;
     const { reservationId, quantityDistributed, notes, location } = req.body;
 
-    if (!reservationId || !quantityDistributed) {
+    if (!reservationId || quantityDistributed === undefined || quantityDistributed === null) {
       return errorResponse(res, 'reservationId and quantityDistributed are required.', 400, 'VALIDATION_ERROR');
+    }
+
+    const distQty = parseInt(quantityDistributed, 10);
+    if (isNaN(distQty) || distQty <= 0) {
+      return errorResponse(res, 'quantityDistributed must be a positive integer of at least 1.', 400, 'VALIDATION_ERROR');
     }
 
     if (key) {
       const existing = await Distribution.findOne({ idempotencyKey: key });
       if (existing) {
-        return successResponse(res, { distribution: existing.toJSON() }, 'Distribution already recorded');
+        return successResponse(res, { distribution: existing.toJSON(), idempotentReplay: true }, 'Distribution already recorded');
       }
     }
 
+    // 1. Verify reservation existence
     const reservation = await Reservation.findOne({
       $or: [
         { reservationId },
@@ -476,19 +512,59 @@ export const recordDistribution = async (req, res, next) => {
       ]
     });
 
-    const distQty = parseInt(quantityDistributed, 10);
+    if (!reservation) {
+      return errorResponse(res, `Reservation ${reservationId} not found.`, 404, 'RESERVATION_NOT_FOUND');
+    }
+
+    // 2. Verify ownership (the item belongs to this volunteer)
+    const isOwner =
+      reservation.userId?.toString() === user._id.toString() ||
+      reservation.volunteerId === user.volunteerId;
+
+    if (!isOwner) {
+      return errorResponse(res, 'Access denied: this collected resource does not belong to your account.', 403, 'FORBIDDEN');
+    }
+
+    // 3. Verify status is collected
+    if (reservation.status !== 'collected') {
+      return errorResponse(
+        res,
+        `Cannot record distribution: resource status is '${reservation.status}' (must be 'collected').`,
+        400,
+        'INVALID_RESERVATION_STATUS'
+      );
+    }
+
+    // 4. Verify distribution does not exceed collected quantity minus already distributed
+    const prevDistAgg = await Distribution.aggregate([
+      { $match: { reservationId: reservation.reservationId } },
+      { $group: { _id: null, totalDistributed: { $sum: '$quantityDistributed' } } }
+    ]);
+    const alreadyDistributed = prevDistAgg[0]?.totalDistributed || 0;
+    const remainingAvailable = reservation.quantity - alreadyDistributed;
+
+    if (distQty > remainingAvailable) {
+      return errorResponse(
+        res,
+        `Cannot distribute ${distQty} ${reservation.unit}. Only ${remainingAvailable} ${reservation.unit} remaining from this collected batch.`,
+        400,
+        'EXCEEDS_REMAINING_QUANTITY'
+      );
+    }
+
+    // 5. Create Distribution record (NEVER touches Hub inventory)
     const distributionId = `DIST-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
 
     const distribution = new Distribution({
       distributionId,
       volunteerId: user.volunteerId || user._id.toString(),
       volunteerName: user.name,
-      reservationId: reservation?.reservationId || reservationId,
-      hubId: reservation?.hubId || 'HUB-01',
-      category: reservation?.category || 'general',
-      itemName: reservation?.itemName || 'Community Resource Pack',
+      reservationId: reservation.reservationId,
+      hubId: reservation.hubId,
+      category: reservation.category || 'general',
+      itemName: reservation.itemName,
       quantityDistributed: distQty,
-      unit: reservation?.unit || 'units',
+      unit: reservation.unit || 'units',
       location: location || 'Community Shelter Area',
       notes: notes || '',
       idempotencyKey: key
@@ -507,7 +583,7 @@ export const recordDistribution = async (req, res, next) => {
       hubId: distribution.hubId,
       actionType: 'DISTRIBUTION_RECORDED',
       description: `Distributed ${distQty} ${distribution.unit} of ${distribution.itemName} to community`,
-      metadata: { distributionId, reservationId }
+      metadata: { distributionId, reservationId: reservation.reservationId }
     });
     await act.save();
 
@@ -515,7 +591,15 @@ export const recordDistribution = async (req, res, next) => {
 
     return successResponse(
       res,
-      { distribution: distribution.toJSON() },
+      {
+        distribution: distribution.toJSON(),
+        updatedReservation: {
+          reservationId: reservation.reservationId,
+          collectedQuantity: reservation.quantity,
+          distributedQuantity: alreadyDistributed + distQty,
+          remainingQuantity: remainingAvailable - distQty
+        }
+      },
       'Community distribution recorded successfully! Thank you for serving your community.',
       201
     );
