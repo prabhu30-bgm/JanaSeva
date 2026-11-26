@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Spinner, Card } from '@janaseva/ui';
 import { ShieldAlert } from 'lucide-react';
 
-export function ProtectedRoute({ children, requireVerified = true }) {
+export function ProtectedRoute({ children, requireVerified = true, requireAdmin = false }) {
   const { user, isAuthenticated, isVerified, loading } = useAuth();
   const location = useLocation();
 
@@ -21,7 +21,7 @@ export function ProtectedRoute({ children, requireVerified = true }) {
       }}>
         <Spinner size="lg" />
         <div style={{ color: 'var(--color-text-secondary)', fontSize: '14px', fontWeight: 500 }}>
-          Verifying secure volunteer session...
+          Verifying secure session...
         </div>
       </div>
     );
@@ -30,6 +30,11 @@ export function ProtectedRoute({ children, requireVerified = true }) {
   // Not logged in -> redirect to login preserving intent
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // Require admin role if route requires admin
+  if (requireAdmin && user.role !== 'admin' && user.role !== 'super_admin') {
+    return <Navigate to="/dashboard" replace />;
   }
 
   // Account suspended -> block operations

@@ -82,7 +82,14 @@ export function App() {
           </Route>
 
           {/* 4. Integrated Admin Console Routes */}
-          <Route path="/admin" element={<AdminShell />}>
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requireAdmin={true}>
+                <AdminShell />
+              </ProtectedRoute>
+            }
+          >
             <Route index element={<Navigate to="/admin/overview" replace />} />
             <Route path="overview" element={<AdminOverviewPage />} />
             <Route path="hubs" element={<AdminHubsPage />} />
