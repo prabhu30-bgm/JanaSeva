@@ -9,6 +9,7 @@ import {
   X,
   Plus
 } from 'lucide-react';
+import apiClient from '../../services/api';
 
 export function InventoryPage() {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -23,30 +24,27 @@ export function InventoryPage() {
     async function loadInventory() {
       try {
         setLoading(true);
-        const res = await fetch('http://localhost:5000/api/hubs/inventory/all');
-        if (res.ok) {
-          const json = await res.json();
-          const items = json.data?.items || [];
-          if (items.length > 0) {
-            setResources(
-              items.map((i) => ({
-                id: i.batchId || i._id,
-                category: i.category === 'clothing' ? 'Clothes' : i.category.charAt(0).toUpperCase() + i.category.slice(1),
-                name: i.subCategory || i.category,
-                description: i.description || 'Verified intake batch',
-                pointId: i.hubId,
-                pointName: i.hubName || i.hubId,
-                quantity: i.qtyAvailable || 0,
-                unit: i.unit || 'units',
-                status: i.qtyAvailable > 0 ? 'Available' : 'Depleted',
-                icon: i.category === 'food' ? Utensils : i.category === 'clothing' ? Shirt : i.category === 'books' ? BookOpen : Package,
-                color: i.category === 'food' ? '#EA580C' : i.category === 'clothing' ? '#0284C7' : i.category === 'books' ? '#059669' : '#7C3AED',
-                bgLight: i.category === 'food' ? '#FFF7ED' : i.category === 'clothing' ? '#F0F9FF' : i.category === 'books' ? '#ECFDF5' : '#F5F3FF',
-                lastUpdated: 'Live'
-              }))
-            );
-            return;
-          }
+        const res = await apiClient.get('/hubs/inventory/all');
+        const items = res.data?.data?.items || [];
+        if (items.length > 0) {
+          setResources(
+            items.map((i) => ({
+              id: i.batchId || i._id,
+              category: i.category === 'clothing' ? 'Clothes' : i.category.charAt(0).toUpperCase() + i.category.slice(1),
+              name: i.subCategory || i.category,
+              description: i.description || 'Verified intake batch',
+              pointId: i.hubId,
+              pointName: i.hubName || i.hubId,
+              quantity: i.qtyAvailable || 0,
+              unit: i.unit || 'units',
+              status: i.qtyAvailable > 0 ? 'Available' : 'Depleted',
+              icon: i.category === 'food' ? Utensils : i.category === 'clothing' ? Shirt : i.category === 'books' ? BookOpen : Package,
+              color: i.category === 'food' ? '#EA580C' : i.category === 'clothing' ? '#0284C7' : i.category === 'books' ? '#059669' : '#7C3AED',
+              bgLight: i.category === 'food' ? '#FFF7ED' : i.category === 'clothing' ? '#F0F9FF' : i.category === 'books' ? '#ECFDF5' : '#F5F3FF',
+              lastUpdated: 'Live'
+            }))
+          );
+          return;
         }
         setResources([]);
       } catch (err) {

@@ -13,6 +13,7 @@ import {
   Clock,
   Edit2
 } from 'lucide-react';
+import apiClient from '../../services/api';
 
 export function HubsPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -38,33 +39,30 @@ export function HubsPage() {
   const loadHubs = async () => {
     try {
       setLoading(true);
-      const res = await fetch('http://localhost:5000/api/hubs');
-      if (res.ok) {
-        const json = await res.json();
-        const rawHubs = json.data?.hubs || [];
-        if (rawHubs.length > 0) {
-          const formatted = rawHubs.map((h, idx) => ({
-            id: h.hubId,
-            code: h.code || `Point ${idx + 1}`,
-            name: h.name,
-            address: h.address,
-            locality: h.locality,
-            lat: h.location?.coordinates?.[1] || 12.9716,
-            lng: h.location?.coordinates?.[0] || 77.5946,
-            mapX: 45 + ((idx % 3) * 20),
-            mapY: 35 + ((idx % 4) * 15),
-            status: h.status === 'active' ? 'Active' : 'Inactive',
-            capacityPct: h.currentUtilizationPct || 0,
-            resourcesCount: 0,
-            coordinator: h.coordinatorName,
-            phone: h.contactPhone,
-            hours: `${h.operatingHours?.open || '08:00 AM'} – ${h.operatingHours?.close || '08:00 PM'}`,
-            categories: h.supportedCategories || ['Food', 'Clothes', 'Books', 'Other']
-          }));
-          setPoints(formatted);
-          if (!selectedPointId) setSelectedPointId(formatted[0].id);
-          return;
-        }
+      const res = await apiClient.get('/hubs');
+      const rawHubs = res.data?.data?.hubs || [];
+      if (rawHubs.length > 0) {
+        const formatted = rawHubs.map((h, idx) => ({
+          id: h.hubId,
+          code: h.code || `Point ${idx + 1}`,
+          name: h.name,
+          address: h.address,
+          locality: h.locality,
+          lat: h.location?.coordinates?.[1] || 12.9716,
+          lng: h.location?.coordinates?.[0] || 77.5946,
+          mapX: 45 + ((idx % 3) * 20),
+          mapY: 35 + ((idx % 4) * 15),
+          status: h.status === 'active' ? 'Active' : 'Inactive',
+          capacityPct: h.currentUtilizationPct || 0,
+          resourcesCount: 0,
+          coordinator: h.coordinatorName,
+          phone: h.contactPhone,
+          hours: `${h.operatingHours?.open || '08:00 AM'} – ${h.operatingHours?.close || '08:00 PM'}`,
+          categories: h.supportedCategories || ['Food', 'Clothes', 'Books', 'Other']
+        }));
+        setPoints(formatted);
+        if (!selectedPointId) setSelectedPointId(formatted[0].id);
+        return;
       }
       setPoints([]);
       setSelectedPointId(null);
@@ -85,39 +83,37 @@ export function HubsPage() {
     if (!newHub.name || !newHub.locality || !newHub.address) return;
 
     try {
-      const res = await fetch('http://localhost:5000/api/hubs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newHub.name,
-          locality: newHub.locality,
-          address: newHub.address,
-          coordinatorName: newHub.coordinatorName,
-          contactPhone: newHub.contactPhone,
-          operatingHours: {
-            open: newHub.openHours,
-            close: newHub.closeHours,
-            days: 'Monday – Saturday'
-          },
-          coordinates: [Number(newHub.lng), Number(newHub.lat)]
-        })
+      await apiClient.post('/hubs', {
+        name: newHub.name,
+        locality: newHub.locality,
+        address: newHub.address,
+        coordinatorName: newHub.coordinatorName,
+        contactPhone: newHub.contactPhone,
+        operatingHours: {
+          open: newHub.openHours,
+          close: newHub.closeHours,
+          days: 'Monday – Saturday'
+        },
+        coordinates: [Number(newHub.lng), Number(newHub.lat)]
       });
 
-      if (res.ok) {
-        setShowAddModal(false);
-        setNewHub({
-          name: '',
-          locality: '',
-          address: '',
-          coordinatorName: '',
-          contactPhone: '',
-          openHours: '08:00 AM',
-          closeHours: '08:00 PM',
-          lat: 12.9716,
-          lng: 77.6412
-        });
-        await loadHubs();
-      }
+      setShowAddModal(false);
+      setNewHub({
+        name: '',
+        locality: '',
+        address: '',
+        coordinatorName: '',
+        contactPhone: '',
+        openHours: '08:00 AM',
+        closeHours: '08:00 PM',
+        lat: 12.9716,
+        lng: 77.6412
+      });
+      await loadHubs();
+    } catch (err) {
+      console.warn('Failed to create hub:', err);
+    }
+  };
     } catch (err) {
       console.error('Error creating hub:', err);
     }
