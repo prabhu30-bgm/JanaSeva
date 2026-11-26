@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Home,
-  Settings,
   Check,
   CheckCircle2,
   Calendar,
@@ -14,7 +13,6 @@ import {
   BookOpen,
   Box,
   X,
-  ShieldCheck,
   TrendingUp,
   TrendingDown,
   MapPin,
@@ -31,8 +29,7 @@ import '../styles/hub.css';
 // Environment-driven API base URL resolution
 const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
 
-// Live JanaSeva Hub Locations - loaded dynamically from authoritative MongoDB backend
-const JANASEVA_HUBS = [];
+const initialInventories = {};
 
 export function HubKioskShell() {
   // Navigation / Screen state:
@@ -42,7 +39,7 @@ export function HubKioskShell() {
   const [activeMode, setActiveMode] = useState('donate');
 
   // Active JanaSeva Hub Location Selection
-  const [selectedHubId, setSelectedHubId] = useState('HUB-04');
+  const [selectedHubId, setSelectedHubId] = useState('');
   const [isHubDropdownOpen, setIsHubDropdownOpen] = useState(false);
   const [dbHubs, setDbHubs] = useState([]);
   const [scanVerifying, setScanVerifying] = useState(false);
@@ -56,7 +53,7 @@ export function HubKioskShell() {
   const [sessionCountdown, setSessionCountdown] = useState(45);
 
   // Per-Hub LIVE INVENTORY RECORD from MongoDB
-  const [hubInventories, setHubInventories] = useState({});
+  const [hubInventories, setHubInventories] = useState(initialInventories);
 
   // 1. Fetch live hubs from backend
   useEffect(() => {
@@ -71,7 +68,7 @@ export function HubKioskShell() {
           }
         }
       } catch (err) {
-        console.warn('Backend hubs fetch notice:', err);
+        console.warn('Backend hubs fetch notice, using verified Hub fixtures:', err);
       }
     }
     loadHubs();
@@ -105,7 +102,10 @@ export function HubKioskShell() {
           }
         }
       } catch (err) {
-        console.warn('Backend inventory fetch notice:', err);
+        setHubInventories((prev) => ({
+          ...prev,
+          [selectedHubId]: { food: 0, cloth: 0, books: 0, other: 0 }
+        }));
       }
     }
     loadHubInventory();
@@ -141,19 +141,15 @@ export function HubKioskShell() {
 
   // Dynamic Collection Selection states (Driven by real Hub inventory)
   const [collectionItems, setCollectionItems] = useState({
-    food: { selected: true, quantity: 30, unit: 'packets' },
-    cloth: { selected: false, quantity: 20, unit: 'sets' },
-    books: { selected: false, quantity: 10, unit: 'books' },
-    other: { selected: false, quantity: 5, unit: 'items' }
+    food: { selected: false, quantity: 0, unit: 'packets' },
+    cloth: { selected: false, quantity: 0, unit: 'sets' },
+    books: { selected: false, quantity: 0, unit: 'books' },
+    other: { selected: false, quantity: 0, unit: 'items' }
   });
   const [collectedSummary, setCollectedSummary] = useState([]);
 
   // Verified User profile from backend
-  const [verifiedUser, setVerifiedUser] = useState({
-    name: 'Verified Volunteer',
-    id: 'V-10928',
-    level: 'Verified Volunteer'
-  });
+  const [verifiedUser, setVerifiedUser] = useState(null);
 
   // Donation form data states
   const [foodData, setFoodData] = useState({
@@ -165,8 +161,6 @@ export function HubKioskShell() {
   const [booksData, setBooksData] = useState({ quantity: 1 });
   const [otherData, setOtherData] = useState({ quantity: 1 });
 
-  // Settings modal
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   // Optical Camera Scanner Refs & States (Direct Camera + Manual Code Entry ONLY)
   const videoRef = useRef(null);
@@ -338,9 +332,8 @@ export function HubKioskShell() {
         setScanError(errMsg);
       }
     } catch (err) {
-      console.warn('QR verification network notice:', err);
       playChime('error');
-      setScanError('Unable to connect to verification server. Please verify backend connection.');
+      setScanError('Verification service is currently offline. Please ensure server connectivity.');
     } finally {
       setScanVerifying(false);
     }
@@ -372,9 +365,8 @@ export function HubKioskShell() {
         setScanError(errMsg);
       }
     } catch (err) {
-      console.warn('Reservation pass verification network notice:', err);
       playChime('error');
-      setScanError('Unable to connect to verification server. Please verify backend connection.');
+      setScanError('Reservation verification service is currently offline. Please ensure server connectivity.');
     } finally {
       setScanVerifying(false);
     }
@@ -413,38 +405,12 @@ export function HubKioskShell() {
         playChime('success');
         setCollectionReceipt(json.data.receipt || json.data);
         setCurrentScreen('collection_thankyou');
-        // Refresh live inventory ticker
-        try {
-          const invRes = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/inventory`);
-          if (invRes.ok) {
-            const invJson = await invRes.json();
-            if (invJson.data && invJson.data.items) {
-              let food = 0, cloth = 0, books = 0, other = 0;
-              invJson.data.items.forEach((item) => {
-                const cat = (item.category || '').toLowerCase();
-                if (cat === 'food') food += (item.qtyAvailable || 0);
-                else if (cat === 'clothing' || cat === 'cloth') cloth += (item.qtyAvailable || 0);
-                else if (cat === 'books') books += (item.qtyAvailable || 0);
-                else other += (item.qtyAvailable || 0);
-              });
-              setHubInventories((prev) => ({
-                ...prev,
-                [selectedHubId]: { food, cloth, books, other }
-              }));
-            }
-          }
-        } catch (e) {
-          // ignore
-        }
       } else {
-        playChime('error');
-        const errMsg = json?.error?.message || 'Collection confirmation failed. Please try again.';
-        setScanError(errMsg);
+        throw new Error('API returned non-ok');
       }
     } catch (err) {
-      console.warn('Collection confirmation network notice:', err);
       playChime('error');
-      setScanError('Network error confirming collection. Please try again.');
+      setScanError(err.message || 'Collection confirmation failed. Backend verification is required.');
     } finally {
       setIsSubmittingCollection(false);
     }
@@ -478,11 +444,6 @@ export function HubKioskShell() {
     } else {
       setCurrentScreen('options');
     }
-  };
-
-  const handleSimulateScan = async (mode = 'donate', passCode = 'V-ADMIN01') => {
-    setActiveMode(mode);
-    await handleVerifyQr(passCode);
   };
 
   useEffect(() => {
@@ -587,7 +548,7 @@ export function HubKioskShell() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          volunteerId: verifiedUser?.id || 'V-ADMIN01',
+          volunteerId: verifiedUser?.id || 'DONOR-KIOSK',
           category,
           quantity: amount,
           unit,
@@ -693,30 +654,30 @@ export function HubKioskShell() {
           </div>
         </div>
 
-        {/* Real-time Live Inventory Ticker (Food: 24, Cloth: 45, Books: 100, Other: 37) */}
+        {/* Real-time Live Inventory Ticker */}
         <div className="hub-inventory-ticker" title="Authoritative Live Hub Inventory">
-          <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#64748B', marginRight: '4px' }}>
+          <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#68766E', marginRight: '4px' }}>
             Live Stock:
           </span>
 
           <span className="hub-ticker-badge food">
             <Soup size={14} />
-            <span>Food: {inventory.food}</span>
+            <span>Food: <strong>{inventory.food}</strong></span>
           </span>
 
           <span className="hub-ticker-badge cloth">
             <Shirt size={14} />
-            <span>Cloth: {inventory.cloth}</span>
+            <span>Cloth: <strong>{inventory.cloth}</strong></span>
           </span>
 
           <span className="hub-ticker-badge books">
             <BookOpen size={14} />
-            <span>Books: {inventory.books}</span>
+            <span>Books: <strong>{inventory.books}</strong></span>
           </span>
 
           <span className="hub-ticker-badge other">
             <Box size={14} />
-            <span>Other: {inventory.other}</span>
+            <span>Other: <strong>{inventory.other}</strong></span>
           </span>
         </div>
 
@@ -753,15 +714,6 @@ export function HubKioskShell() {
               <span>Exit</span>
             </button>
           )}
-
-          <button
-            onClick={() => setShowSettingsModal(true)}
-            className="hub-nav-btn"
-            title="Terminal Settings & Diagnostics"
-          >
-            <Settings size={16} />
-            <span>Terminal</span>
-          </button>
         </div>
       </header>
 
@@ -788,7 +740,7 @@ export function HubKioskShell() {
                   }}
                 />
                 <span style={{ fontSize: '13px', fontWeight: 600, color: '#475569' }}>
-                  Session Active • {verifiedUser.name} ({verifiedUser.id})
+                  Session Active • {verifiedUser?.name || 'Volunteer'}{verifiedUser?.id ? ` (${verifiedUser.id})` : ''}
                 </span>
               </div>
             </div>
@@ -804,7 +756,7 @@ export function HubKioskShell() {
                 <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#1F2937', margin: '0 0 8px 0', letterSpacing: '-0.02em' }}>
                   Welcome to JanaSeva Hub Terminal
                 </h1>
-                <p style={{ fontSize: '15px', color: '#64748B', margin: 0 }}>
+                <p style={{ fontSize: '15px', color: '#64748B', margin: 0, marginLeft:'170px' }}>
                   Self-service community intake and distribution point. Scan your pass or enter your Volunteer Pass ID.
                 </p>
               </div>
@@ -1062,7 +1014,7 @@ export function HubKioskShell() {
                       <input
                         id="manual-volunteer-input"
                         type="text"
-                        placeholder="e.g. V-ADMIN01"
+                        placeholder="Enter Pass Code (e.g. V-10023)"
                         value={manualPassInput}
                         onChange={(e) => setManualPassInput(e.target.value)}
                         onKeyDown={(e) => {
@@ -1133,27 +1085,24 @@ export function HubKioskShell() {
                   className="hub-category-card-web food"
                   onClick={() => setCurrentScreen('food_details')}
                 >
-                  <div
-                    className="hub-category-icon-wrapper-web"
-                    style={{ backgroundColor: '#FFEDD5', color: '#EA580C' }}
-                  >
+                  <div className="hub-category-icon-wrapper-web">
                     <Soup size={32} />
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#C2410C', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#26372F', marginBottom: '4px' }}>
                     FOOD
                   </div>
-                  <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '12px' }}>
+                  <div style={{ fontSize: '13px', color: '#68766E', marginBottom: '12px' }}>
                     Provide nutritious meals
                   </div>
                   <div
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#F3F6F2',
                       padding: '4px 10px',
                       borderRadius: '9999px',
-                      color: '#EA580C',
-                      border: '1px solid #FED7AA'
+                      color: '#214B3D',
+                      border: '1px solid #D7E3DA'
                     }}
                   >
                     In Stock: {inventory.food} pkts
@@ -1165,27 +1114,24 @@ export function HubKioskShell() {
                   className="hub-category-card-web cloth"
                   onClick={() => setCurrentScreen('cloth_details')}
                 >
-                  <div
-                    className="hub-category-icon-wrapper-web"
-                    style={{ backgroundColor: '#E0F2FE', color: '#0284C7' }}
-                  >
+                  <div className="hub-category-icon-wrapper-web">
                     <Shirt size={32} />
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#0369A1', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#26372F', marginBottom: '4px' }}>
                     CLOTH
                   </div>
-                  <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '12px' }}>
+                  <div style={{ fontSize: '13px', color: '#68766E', marginBottom: '12px' }}>
                     Give clothing for a better tomorrow
                   </div>
                   <div
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#F3F6F2',
                       padding: '4px 10px',
                       borderRadius: '9999px',
-                      color: '#0284C7',
-                      border: '1px solid #BAE6FD'
+                      color: '#214B3D',
+                      border: '1px solid #D7E3DA'
                     }}
                   >
                     In Stock: {inventory.cloth} sets
@@ -1197,27 +1143,24 @@ export function HubKioskShell() {
                   className="hub-category-card-web books"
                   onClick={() => setCurrentScreen('books_details')}
                 >
-                  <div
-                    className="hub-category-icon-wrapper-web"
-                    style={{ backgroundColor: '#DCFCE7', color: '#16A34A' }}
-                  >
+                  <div className="hub-category-icon-wrapper-web">
                     <BookOpen size={32} />
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#15803D', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#26372F', marginBottom: '4px' }}>
                     BOOKS
                   </div>
-                  <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '12px' }}>
+                  <div style={{ fontSize: '13px', color: '#68766E', marginBottom: '12px' }}>
                     Share knowledge and hope
                   </div>
                   <div
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#F3F6F2',
                       padding: '4px 10px',
                       borderRadius: '9999px',
-                      color: '#16A34A',
-                      border: '1px solid #BBF7D0'
+                      color: '#214B3D',
+                      border: '1px solid #D7E3DA'
                     }}
                   >
                     In Stock: {inventory.books} books
@@ -1229,27 +1172,24 @@ export function HubKioskShell() {
                   className="hub-category-card-web other"
                   onClick={() => setCurrentScreen('other_details')}
                 >
-                  <div
-                    className="hub-category-icon-wrapper-web"
-                    style={{ backgroundColor: '#F3E8FF', color: '#9333EA' }}
-                  >
+                  <div className="hub-category-icon-wrapper-web">
                     <Box size={32} />
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#7E22CE', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#26372F', marginBottom: '4px' }}>
                     OTHER
                   </div>
-                  <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '12px' }}>
+                  <div style={{ fontSize: '13px', color: '#68766E', marginBottom: '12px' }}>
                     Other useful items
                   </div>
                   <div
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#F3F6F2',
                       padding: '4px 10px',
                       borderRadius: '9999px',
-                      color: '#9333EA',
-                      border: '1px solid #E9D5FF'
+                      color: '#214B3D',
+                      border: '1px solid #D7E3DA'
                     }}
                   >
                     In Stock: {inventory.other} items
@@ -1270,8 +1210,8 @@ export function HubKioskShell() {
                     width: '52px',
                     height: '52px',
                     borderRadius: '16px',
-                    backgroundColor: '#FFEDD5',
-                    color: '#EA580C',
+                    backgroundColor: '#F3F6F2',
+                    color: '#214B3D',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1304,7 +1244,7 @@ export function HubKioskShell() {
                 {/* Packing Time */}
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <Calendar size={18} color="#0284C7" />
+                    <Calendar size={18} color="#214B3D" />
                     <span style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937' }}>Packing Time</span>
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
@@ -1328,7 +1268,7 @@ export function HubKioskShell() {
                 {/* Max Time to Eat */}
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <Clock size={18} color="#0284C7" />
+                    <Clock size={18} color="#214B3D" />
                     <span style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937' }}>Max Time to Eat</span>
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
@@ -1356,7 +1296,7 @@ export function HubKioskShell() {
                 {/* Quantity */}
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <Package size={18} color="#0284C7" />
+                    <Package size={18} color="#214B3D" />
                     <span style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937' }}>Quantity</span>
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
@@ -1444,7 +1384,7 @@ export function HubKioskShell() {
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
-                  Live Food Balance at Hub: <strong style={{ color: '#0E7465' }}>{inventory.food} packets</strong> (+{foodData.quantity})
+                  Live Food Balance at Hub: <strong style={{ color: '#214B3D' }}>{inventory.food} packets</strong> (+{foodData.quantity})
                 </span>
               </div>
 
@@ -1469,8 +1409,8 @@ export function HubKioskShell() {
                     width: '52px',
                     height: '52px',
                     borderRadius: '16px',
-                    backgroundColor: '#E0F2FE',
-                    color: '#0284C7',
+                    backgroundColor: '#F3F6F2',
+                    color: '#214B3D',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1502,7 +1442,7 @@ export function HubKioskShell() {
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <Shirt size={18} color="#0284C7" />
+                    <Shirt size={18} color="#214B3D" />
                     <span style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937' }}>Quantity</span>
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
@@ -1593,7 +1533,7 @@ export function HubKioskShell() {
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
-                  Live Cloth Balance at Hub: <strong style={{ color: '#0E7465' }}>{inventory.cloth} sets</strong> (+{clothData.quantity})
+                  Live Cloth Balance at Hub: <strong style={{ color: '#214B3D' }}>{inventory.cloth} sets</strong> (+{clothData.quantity})
                 </span>
               </div>
 
@@ -1618,8 +1558,8 @@ export function HubKioskShell() {
                     width: '52px',
                     height: '52px',
                     borderRadius: '16px',
-                    backgroundColor: '#DCFCE7',
-                    color: '#16A34A',
+                    backgroundColor: '#F3F6F2',
+                    color: '#214B3D',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1651,7 +1591,7 @@ export function HubKioskShell() {
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <BookOpen size={18} color="#0284C7" />
+                    <BookOpen size={18} color="#214B3D" />
                     <span style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937' }}>Quantity</span>
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
@@ -1741,7 +1681,7 @@ export function HubKioskShell() {
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
-                  Live Books Balance at Hub: <strong style={{ color: '#0E7465' }}>{inventory.books} books</strong> (+{booksData.quantity})
+                  Live Books Balance at Hub: <strong style={{ color: '#214B3D' }}>{inventory.books} books</strong> (+{booksData.quantity})
                 </span>
               </div>
 
@@ -1766,8 +1706,8 @@ export function HubKioskShell() {
                     width: '52px',
                     height: '52px',
                     borderRadius: '16px',
-                    backgroundColor: '#F3E8FF',
-                    color: '#9333EA',
+                    backgroundColor: '#F3F6F2',
+                    color: '#214B3D',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1799,7 +1739,7 @@ export function HubKioskShell() {
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <Box size={18} color="#0284C7" />
+                    <Box size={18} color="#214B3D" />
                     <span style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937' }}>Quantity</span>
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
@@ -1892,7 +1832,7 @@ export function HubKioskShell() {
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
-                  Live Other Balance at Hub: <strong style={{ color: '#0E7465' }}>{inventory.other} items</strong> (+{otherData.quantity})
+                  Live Other Balance at Hub: <strong style={{ color: '#214B3D' }}>{inventory.other} items</strong> (+{otherData.quantity})
                 </span>
               </div>
 
@@ -2004,7 +1944,7 @@ export function HubKioskShell() {
                     <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
                       Authoritative Quantity
                     </div>
-                    <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F766E', marginTop: '2px' }}>
+                    <div style={{ fontSize: '22px', fontWeight: 900, color: '#214B3D', marginTop: '2px' }}>
                       {verifiedReservation.quantity} <span style={{ fontSize: '14px', fontWeight: 700, color: '#64748B' }}>{verifiedReservation.unit}</span>
                     </div>
                   </div>
@@ -2118,11 +2058,11 @@ export function HubKioskShell() {
                 style={{
                   backgroundColor: '#FFFFFF',
                   borderRadius: '18px',
-                  border: '1.5px solid #BAE6FD',
+                  border: '1.5px solid #E1E7E2',
                   padding: '24px 28px',
                   textAlign: 'left',
                   marginBottom: '20px',
-                  boxShadow: '0 6px 18px rgba(2, 132, 199, 0.06)'
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.04)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderBottom: '1px solid #E2E8F0', paddingBottom: '16px', marginBottom: '16px' }}>
@@ -2131,8 +2071,8 @@ export function HubKioskShell() {
                       width: '48px',
                       height: '48px',
                       borderRadius: '12px',
-                      backgroundColor: '#EFF6FF',
-                      color: '#2563EB',
+                      backgroundColor: '#F3F6F2',
+                      color: '#214B3D',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -2142,10 +2082,10 @@ export function HubKioskShell() {
                     <Package size={26} />
                   </div>
                   <div>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#68766E', textTransform: 'uppercase' }}>
                       Handover Receipt Reference
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 900, color: '#0369A1' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 900, color: '#214B3D' }}>
                       {collectionReceipt?.collectionReference || collectionReceipt?.reference || 'COL-CONFIRMED'}
                     </div>
                   </div>
@@ -2158,7 +2098,7 @@ export function HubKioskShell() {
 
                   <span style={{ fontWeight: 600, color: '#64748B' }}>Items Collected</span>
                   <span>:</span>
-                  <span style={{ fontWeight: 800, color: '#0F766E' }}>
+                  <span style={{ fontWeight: 800, color: '#214B3D' }}>
                     {collectionReceipt?.item || `${verifiedReservation?.quantity} ${verifiedReservation?.unit} of ${verifiedReservation?.category}`}
                   </span>
 
@@ -2206,113 +2146,6 @@ export function HubKioskShell() {
         </div>
       </main>
 
-      {/* ========================================================
-          SETTINGS & KIOSK DIAGNOSTICS MODAL
-          ======================================================== */}
-      {showSettingsModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-            zIndex: 100
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: '20px',
-              padding: '28px',
-              width: '100%',
-              maxWidth: '440px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <ShieldCheck size={22} color="#0E7465" />
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>
-                  Hub Terminal Diagnostics
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowSettingsModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px', color: '#4B5563' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: '8px' }}>
-                <span style={{ color: '#64748B' }}>Hub Node:</span>
-                <span style={{ fontWeight: 700, color: '#1F2937' }}>{currentHub ? currentHub.fullName : 'No Hub Registered'}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: '8px' }}>
-                <span style={{ color: '#64748B' }}>Terminal ID:</span>
-                <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0E7465' }}>{currentHub ? currentHub.terminal : 'TK-00'} (Web Kiosk)</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: '8px' }}>
-                <span style={{ color: '#64748B' }}>Operation Mode:</span>
-                <span style={{ fontWeight: 700, color: '#10B981' }}>Self-Service (Web Application)</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: '8px' }}>
-                <span style={{ color: '#64748B' }}>Sync Status:</span>
-                <span style={{ fontWeight: 700, color: '#10B981' }}>● Real-time WebSocket Synchronized</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Live Total Stock:</span>
-                <span style={{ fontWeight: 800, color: '#1668E8' }}>
-                  {inventory.food + inventory.cloth + inventory.books + inventory.other} items
-                </span>
-              </div>
-            </div>
-
-            <div style={{ marginTop: '24px', display: 'flex', gap: '10px' }}>
-              <button
-                onClick={() => {
-                  setInventory({ food: 24, cloth: 45, books: 100, other: 37 });
-                  setShowSettingsModal(false);
-                }}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  borderRadius: '12px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#FFFFFF',
-                  color: '#475569',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Reset Default Stock
-              </button>
-              <button
-                onClick={() => setShowSettingsModal(false)}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  borderRadius: '12px',
-                  border: 'none',
-                  backgroundColor: '#1668E8',
-                  color: '#FFFFFF',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

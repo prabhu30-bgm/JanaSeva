@@ -59,37 +59,37 @@ export function MyActivitiesPage() {
     let tab = 'Contributions';
     let title = 'Contribution';
     let Icon = HeartHandshake;
-    let color = '#0F766E';
-    let bg = '#E6F4F1';
+    let color = '#214B3D';
+    let bg = '#D7E3DA';
     let points = '+10 points';
 
     if (isDonation) {
       tab = 'Contributions';
       title = act.activityType === 'donation_accepted' ? 'Contribution Accepted' : 'Contribution Pledged';
       Icon = HeartHandshake;
-      color = '#0F766E';
-      bg = '#E6F4F1';
+      color = '#214B3D';
+      bg = '#D7E3DA';
       points = act.activityType === 'donation_accepted' ? '+10 points' : 'Pledged';
     } else if (isReservation) {
       tab = 'Reservations';
       title = 'Resource Reservation';
       Icon = Clock;
-      color = '#3B82F6';
-      bg = '#EFF6FF';
+      color = '#214B3D';
+      bg = '#D7E3DA';
       points = 'Confirmed';
     } else if (isCollection) {
       tab = 'Collections';
       title = 'Collection Completed';
       Icon = Package;
-      color = '#D97706';
-      bg = '#FEF3C7';
+      color = '#946200';
+      bg = '#FDF4E2';
       points = '+15 points';
     } else if (isDistribution) {
       tab = 'Distributions';
       title = 'Distribution Recorded';
       Icon = Truck;
-      color = '#059669';
-      bg = '#DCFCE7';
+      color = '#2F6B48';
+      bg = '#E2EDE6';
       points = '+25 points';
     }
 
@@ -119,16 +119,16 @@ export function MyActivitiesPage() {
     <div style={{ maxWidth: '840px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Header matching Showcase Screen 13 */}
       <div>
-        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0' }}>
+        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0' }}>
           My Activity
         </h1>
-        <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+        <p style={{ fontSize: '14px', color: '#68766E', margin: 0 }}>
           Real-time activity ledger tracking your contributions, reservations, collections, and distributions.
         </p>
       </div>
 
       {/* 4 Tabs Bar matching Showcase Screen 13 */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E5E7EB', paddingBottom: '12px', overflowX: 'auto' }}>
+      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E1E7E2', paddingBottom: '12px', overflowX: 'auto' }}>
         {['Contributions', 'Reservations', 'Collections', 'Distributions'].map((tab) => {
           const isActive = activeTab === tab;
           return (
@@ -139,9 +139,9 @@ export function MyActivitiesPage() {
               style={{
                 padding: '8px 20px',
                 borderRadius: '9999px',
-                border: isActive ? '1px solid #0F766E' : '1px solid #E5E7EB',
-                backgroundColor: isActive ? '#0F766E' : '#FFFFFF',
-                color: isActive ? '#FFFFFF' : '#4B5563',
+                border: isActive ? '1px solid #214B3D' : '1px solid #E1E7E2',
+                backgroundColor: isActive ? '#214B3D' : '#FFFFFF',
+                color: isActive ? '#FFFFFF' : '#68766E',
                 fontSize: '13px',
                 fontWeight: isActive ? 700 : 500,
                 cursor: 'pointer',
@@ -259,7 +259,7 @@ export function MyActivitiesPage() {
                       variant="primary"
                       size="sm"
                       onClick={() => setDistributionModalOpen(true)}
-                      style={{ borderRadius: '9999px', fontSize: '12px', backgroundColor: '#0F766E' }}
+                      style={{ borderRadius: '9999px', fontSize: '12px', backgroundColor: '#214B3D' }}
                     >
                       Track Progress
                     </Button>
@@ -279,7 +279,7 @@ export function MyActivitiesPage() {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.6)',
+            backgroundColor: 'rgba(38, 55, 47, 0.6)',
             backdropFilter: 'blur(4px)',
             zIndex: 1000,
             display: 'flex',
@@ -301,30 +301,30 @@ export function MyActivitiesPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '20px' }}>📦</span>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', margin: 0 }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', margin: 0 }}>
                   Collection Task
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCollectionModalOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '18px', color: '#9CA3AF', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', fontSize: '18px', color: '#68766E', cursor: 'pointer' }}
               >
                 ✕
               </button>
             </div>
 
-            <div style={{ padding: '16px', borderRadius: '16px', backgroundColor: '#F8FAF9', border: '1px solid #E5E7EB', marginBottom: '20px' }}>
-              <div style={{ fontSize: '12px', color: '#6B7280' }}>JanaSeva Point 04</div>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: '#1F2937', marginTop: '2px' }}>Food • 5 portions</div>
+            <div style={{ padding: '16px', borderRadius: '16px', backgroundColor: '#F3F6F2', border: '1px solid #E1E7E2', marginBottom: '20px' }}>
+              <div style={{ fontSize: '12px', color: '#68766E' }}>JanaSeva Point 04</div>
+              <div style={{ fontSize: '16px', fontWeight: 700, color: '#26372F', marginTop: '2px' }}>Food • 5 portions</div>
               <div style={{ marginTop: '12px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '9999px', backgroundColor: '#FEF3C7', color: '#D97706' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '9999px', backgroundColor: '#FDF4E2', color: '#946200' }}>
                   Ready for Collection
                 </span>
               </div>
             </div>
 
-            <p style={{ fontSize: '13px', color: '#4B5563', lineHeight: 1.5, marginBottom: '24px' }}>
+            <p style={{ fontSize: '13px', color: '#68766E', lineHeight: 1.5, marginBottom: '24px' }}>
               Scan your Volunteer QR code at the Hub Self-Service Kiosk to unlock the locker shelf and take custody of this batch.
             </p>
 
@@ -336,7 +336,7 @@ export function MyActivitiesPage() {
                 alert('Collection started! Physical locker unlocked at Point 04.');
                 setCollectionModalOpen(false);
               }}
-              style={{ borderRadius: '9999px', height: '48px', backgroundColor: '#0F766E', fontWeight: 700 }}
+              style={{ borderRadius: '9999px', height: '48px', backgroundColor: '#214B3D', fontWeight: 700 }}
             >
               Start Collection
             </Button>
@@ -352,7 +352,7 @@ export function MyActivitiesPage() {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.6)',
+            backgroundColor: 'rgba(38, 55, 47, 0.6)',
             backdropFilter: 'blur(4px)',
             zIndex: 1000,
             display: 'flex',
@@ -374,14 +374,14 @@ export function MyActivitiesPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '20px' }}>🚚</span>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', margin: 0 }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', margin: 0 }}>
                   Distribution Progress
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setDistributionModalOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '18px', color: '#9CA3AF', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', fontSize: '18px', color: '#68766E', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -400,8 +400,8 @@ export function MyActivitiesPage() {
                         width: '32px',
                         height: '32px',
                         borderRadius: '50%',
-                        backgroundColor: isPast ? '#0F766E' : isCurrent ? '#0F766E' : '#E5E7EB',
-                        color: isPast || isCurrent ? '#FFFFFF' : '#6B7280',
+                        backgroundColor: isPast ? '#214B3D' : isCurrent ? '#214B3D' : '#E1E7E2',
+                        color: isPast || isCurrent ? '#FFFFFF' : '#68766E',
                         fontSize: '12px',
                         fontWeight: 700,
                         display: 'flex',
@@ -411,7 +411,7 @@ export function MyActivitiesPage() {
                     >
                       {isPast ? <Check size={16} /> : idx + 1}
                     </div>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: isCurrent ? '#0F766E' : '#6B7280' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: isCurrent ? '#214B3D' : '#68766E' }}>
                       {stage}
                     </span>
                   </div>
@@ -419,14 +419,14 @@ export function MyActivitiesPage() {
               })}
             </div>
 
-            <div style={{ padding: '16px', borderRadius: '16px', backgroundColor: '#F8FAF9', border: '1px solid #E5E7EB', marginBottom: '24px' }}>
-              <div style={{ fontSize: '13px', color: '#6B7280', marginBottom: '6px' }}>
+            <div style={{ padding: '16px', borderRadius: '16px', backgroundColor: '#F3F6F2', border: '1px solid #E1E7E2', marginBottom: '24px' }}>
+              <div style={{ fontSize: '13px', color: '#68766E', marginBottom: '6px' }}>
                 <strong>Resource:</strong> Food • 5 portions
               </div>
-              <div style={{ fontSize: '13px', color: '#6B7280', marginBottom: '6px' }}>
+              <div style={{ fontSize: '13px', color: '#68766E', marginBottom: '6px' }}>
                 <strong>Destination:</strong> Community Center
               </div>
-              <div style={{ fontSize: '13px', color: '#6B7280' }}>
+              <div style={{ fontSize: '13px', color: '#68766E' }}>
                 <strong>Recipient / Organization:</strong> Selected community outreach center
               </div>
             </div>
@@ -451,7 +451,7 @@ export function MyActivitiesPage() {
                   alert('Distribution confirmed completed!');
                   setDistributionModalOpen(false);
                 }}
-                style={{ flex: 1, borderRadius: '9999px', fontSize: '14px', backgroundColor: '#0F766E' }}
+                style={{ flex: 1, borderRadius: '9999px', fontSize: '14px', backgroundColor: '#214B3D' }}
               >
                 Complete Distribution
               </Button>
@@ -497,7 +497,7 @@ export function MyActivitiesPage() {
               <button
                 type="button"
                 onClick={() => setProofModalOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '18px', color: '#9CA3AF', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', fontSize: '18px', color: '#68766E', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -507,9 +507,9 @@ export function MyActivitiesPage() {
             <div
               onClick={() => setProofUploaded(true)}
               style={{
-                border: '2px dashed #0F766E',
+                border: '2px dashed #214B3D',
                 borderRadius: '16px',
-                backgroundColor: proofUploaded ? '#E6F4F1' : '#F8FAF9',
+                backgroundColor: proofUploaded ? '#D7E3DA' : '#F3F6F2',
                 padding: '32px 20px',
                 textAlign: 'center',
                 cursor: 'pointer',
@@ -523,7 +523,7 @@ export function MyActivitiesPage() {
                   height: '48px',
                   borderRadius: '50%',
                   backgroundColor: '#FFFFFF',
-                  color: '#0F766E',
+                  color: '#214B3D',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -531,18 +531,18 @@ export function MyActivitiesPage() {
                   boxShadow: '0 2px 6px rgba(0,0,0,0.06)'
                 }}
               >
-                {proofUploaded ? <Check size={24} color="#059669" /> : <Camera size={24} />}
+                {proofUploaded ? <Check size={24} color="#2F6B48" /> : <Camera size={24} />}
               </div>
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#1F2937' }}>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#26372F' }}>
                 {proofUploaded ? 'Handover_Photo_Proof.jpg attached' : 'Upload Proof Image (JPG / PNG)'}
               </div>
-              <div style={{ fontSize: '11px', color: '#6B7280', marginTop: '4px' }}>
+              <div style={{ fontSize: '11px', color: '#68766E', marginTop: '4px' }}>
                 {proofUploaded ? '✓ Verified file ready for audit ledger' : 'Click to select verified handover photo'}
               </div>
             </div>
 
             <div style={{ marginBottom: '24px' }}>
-              <label style={{ fontSize: '13px', fontWeight: 700, color: '#374151', display: 'block', marginBottom: '8px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', display: 'block', marginBottom: '8px' }}>
                 Optional Comment / Note
               </label>
               <input
@@ -554,10 +554,10 @@ export function MyActivitiesPage() {
                   width: '100%',
                   height: '42px',
                   borderRadius: '12px',
-                  border: '1px solid #E5E7EB',
+                  border: '1px solid #E1E7E2',
                   padding: '0 14px',
                   fontSize: '13px',
-                  color: '#1F2937',
+                  color: '#26372F',
                   outline: 'none'
                 }}
               />
@@ -571,7 +571,7 @@ export function MyActivitiesPage() {
                 alert('Distribution proof submitted to audit ledger!');
                 setProofModalOpen(false);
               }}
-              style={{ borderRadius: '9999px', height: '48px', backgroundColor: '#0F766E', fontWeight: 700 }}
+              style={{ borderRadius: '9999px', height: '48px', backgroundColor: '#214B3D', fontWeight: 700 }}
             >
               Submit Proof
             </Button>

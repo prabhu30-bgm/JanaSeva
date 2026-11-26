@@ -8,7 +8,8 @@ import {
   Banner,
   Button,
   Spinner,
-  ErrorState
+  ErrorState,
+  JanaSevaMap
 } from '@janaseva/ui';
 import {
   Compass,
@@ -20,7 +21,17 @@ import {
   RotateCw,
   ChevronRight,
   PlusCircle,
-  Bell
+  Bell,
+  Sparkles,
+  Award,
+  Users,
+  Heart,
+  TrendingUp,
+  Calendar,
+  AlertCircle,
+  Building2,
+  ShieldCheck,
+  Gift
 } from 'lucide-react';
 
 export function DashboardPage() {
@@ -31,6 +42,7 @@ export function DashboardPage() {
   const [error, setError] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [nearbyHub, setNearbyHub] = useState(null);
+  const [nearbyHubs, setNearbyHubs] = useState([]);
   const [publicStats, setPublicStats] = useState(null);
   const [notifications, setNotifications] = useState([]);
 
@@ -40,13 +52,17 @@ export function DashboardPage() {
       setError(null);
       const [dashData, hubData, statsData, notifData] = await Promise.all([
         volunteerService.getDashboard(),
-        hubService.getHubs({ limit: 1 }).catch(() => null),
+        hubService.getHubs({ limit: 6 }).catch(() => ({ hubs: [] })),
         hubService.getPublicStats().catch(() => null),
         volunteerService.getNotifications().catch(() => [])
       ]);
       setDashboardData(dashData);
-      if (hubData?.hubs?.length > 0) {
-        setNearbyHub(hubData.hubs[0]);
+      const hubList = hubData?.hubs || [];
+      setNearbyHubs(hubList);
+      if (hubList.length > 0) {
+        setNearbyHub((prev) => (prev && hubList.some((h) => h.hubId === prev.hubId) ? prev : hubList[0]));
+      } else {
+        setNearbyHub(null);
       }
       setPublicStats(statsData);
       setNotifications(notifData || []);
@@ -70,10 +86,12 @@ export function DashboardPage() {
 
     let unsubscribeAct = null;
     let unsubscribeRes = null;
-    import('../services/socket').then(({ subscribeToVolunteerActivity, subscribeToReservationUpdates }) => {
-      unsubscribeAct = subscribeToVolunteerActivity(handleUpdate);
-      unsubscribeRes = subscribeToReservationUpdates(handleUpdate);
-    }).catch(() => {});
+    import('../services/socket')
+      .then(({ subscribeToVolunteerActivity, subscribeToReservationUpdates }) => {
+        unsubscribeAct = subscribeToVolunteerActivity(handleUpdate);
+        unsubscribeRes = subscribeToReservationUpdates(handleUpdate);
+      })
+      .catch(() => {});
 
     return () => {
       window.removeEventListener('janaseva:notification', handleUpdate);
@@ -92,11 +110,18 @@ export function DashboardPage() {
     return `Ends in ${hours}h ${mins}m`;
   };
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '360px', gap: '16px' }}>
+      <div className="volunteer-loading-state">
         <Spinner size="lg" />
-        <div style={{ color: 'var(--color-text-secondary)', fontSize: '14px' }}>Loading volunteer dashboard...</div>
+        <div className="volunteer-loading-text">Loading volunteer dashboard metrics...</div>
       </div>
     );
   }
@@ -146,235 +171,133 @@ export function DashboardPage() {
     return 'Community Helper';
   };
 
+  const todayFormatted = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+
+  const volunteerIdDisplay =
+    volunteer?.volunteerId ||
+    (volunteer?._id ? `VOL-${volunteer._id.toString().slice(-4).toUpperCase()}` : 'VOL-ACTIVE');
+
+  const totalActivitiesCount =
+    (metrics.donationsSubmitted || 0) +
+    (metrics.collectionsCompleted || 0) +
+    (metrics.distributionsRecorded || 0);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Action Required: Urgent Reservation Deadline Banner */}
+    <div className="volunteer-dashboard-stack">
+      {/* 1. Urgent Reservation Deadline Alert Banner */}
       {urgentReservation && (
         <Banner
           variant="warning"
           message={
             <span>
-              <strong>⚠️ URGENT COLLECTION DEADLINE:</strong> {urgentReservation.quantity} {urgentReservation.unit || 'items'} ({urgentReservation.itemDescription}) at{' '}
-              <strong>{urgentReservation.hubName || urgentReservation.hubId}</strong> — Collect before{' '}
-              {new Date(urgentReservation.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}
-              <span style={{ fontWeight: 700, color: '#B91C1C' }}>
-                ({getDeadlineText(urgentReservation.deadline)})
+              <strong>URGENT COLLECTION DEADLINE:</strong> {urgentReservation.quantity} {urgentReservation.unit || 'items'} ({urgentReservation.itemName || urgentReservation.category || 'Resources'}) at{' '}
+              <strong>{urgentReservation.hubName || urgentReservation.hubId}</strong> — Pass Code:{' '}
+              <span className="volunteer-pass-chip">{urgentReservation.collectionToken || 'ACTIVE'}</span>{' '}
+              <span style={{ fontWeight: 700, color: 'var(--color-danger)' }}>
+                ({getDeadlineText(urgentReservation.pickupDeadline || urgentReservation.expiresAt || (Date.now() + 3600000))})
               </span>
             </span>
           }
           action={
-            <NavLink to="/reservations" className="btn btn-sm btn-accent" style={{ textDecoration: 'none', borderRadius: '9999px' }}>
-              View Plan <ArrowRight size={13} />
+            <NavLink to="/reservations" className="volunteer-alert-btn">
+              View Pass <ArrowRight size={13} />
             </NavLink>
           }
         />
       )}
 
-      {/* Top Split: Welcome Hero Banner + Level 4 Kindness Warrior Widget (Matching Reference 3) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(340px, 1fr) 280px',
-          gap: '20px',
-          alignItems: 'stretch'
-        }}
-      >
-        {/* Welcome Hero Banner */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #E6F4F1 0%, #D1FAE5 50%, #CCFBF1 100%)',
-            borderRadius: '24px',
-            border: '1px solid #A7F3D0',
-            padding: '28px 32px',
-            position: 'relative',
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between'
-          }}
-        >
-          {/* Top Row: Greeting & Subtitle */}
-          <div style={{ maxWidth: '540px', position: 'relative', zIndex: 2 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <h1 style={{ fontSize: '26px', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', margin: 0 }}>
-                Good morning, {volunteer?.name || 'Volunteer'}! 👋
-              </h1>
+      {/* 2. Welcome Hero Section & Volunteer Level Split (H-care inspired) */}
+      <div className="volunteer-hero-grid">
+        {/* Left Hero Card */}
+        <div className="volunteer-hero-card">
+          <div className="volunteer-hero-header">
+            <div className="volunteer-hero-status-pill">
+              <Sparkles size={14} color="#15803D" />
+              <span>Active Community Volunteer</span>
             </div>
-            <p style={{ color: '#0F766E', fontSize: '14px', lineHeight: 1.5, margin: '0 0 24px 0', fontWeight: 500 }}>
-              Thank you for being a part of JanaSeva. Your kindness creates a ripple of change in the community.
-            </p>
+            <div className="volunteer-hero-date-badge">
+              <Calendar size={13} />
+              <span>{todayFormatted}</span>
+            </div>
           </div>
 
-          {/* 4 Quick Stat Pills embedded in the Hero Banner (Matching Reference 3) */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-              gap: '12px',
-              position: 'relative',
-              zIndex: 2
-            }}
-          >
-            {[
-              {
-                label: 'Points',
-                val: totalPoints,
-                growth: 'Verified',
-                icon: '🌱',
-                bg: '#FFFFFF',
-                path: '/impact'
-              },
-              {
-                label: 'Contributions',
-                val: metrics.donationsSubmitted || 0,
-                growth: `${metrics.resourcesContributed || 0} units total`,
-                icon: '📦',
-                bg: '#FFFFFF',
-                path: '/contribute'
-              },
-              {
-                label: 'Collections',
-                val: metrics.collectionsCompleted || 0,
-                growth: 'Verified pickups',
-                icon: '👥',
-                bg: '#FFFFFF',
-                path: '/reservations'
-              },
-              {
-                label: 'Distributions',
-                val: metrics.distributionsRecorded || 0,
-                growth: 'Recorded handovers',
-                icon: '📍',
-                bg: '#FFFFFF',
-                path: '/distributions'
-              }
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                onClick={() => stat.path && navigate(stat.path)}
-                style={{
-                  backgroundColor: stat.bg,
-                  borderRadius: '16px',
-                  padding: '12px 14px',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-                  border: '1px solid rgba(229, 231, 235, 0.6)',
-                  cursor: stat.path ? 'pointer' : 'default',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-                  <span style={{ fontSize: '16px' }}>{stat.icon}</span>
-                  <span style={{ fontSize: '20px', fontWeight: 800, color: '#1F2937' }}>{stat.val}</span>
-                </div>
-                <div style={{ fontSize: '11px', color: '#6B7280', fontWeight: 600 }}>{stat.label}</div>
-                <div style={{ fontSize: '10px', color: '#059669', fontWeight: 700, marginTop: '2px' }}>
-                  {stat.growth}
-                </div>
-              </div>
-            ))}
-          </div>
+          <h1 className="volunteer-hero-title">
+            {getGreeting()}, {volunteer?.name || 'Volunteer'}!
+          </h1>
+          <p className="volunteer-hero-subtitle">
+            Every small contribution creates a meaningful change in someone's life. Here is your community resource overview.
+          </p>
 
-          {/* Right Floating Character & Quote */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '20px',
-              right: '24px',
-              textAlign: 'right',
-              pointerEvents: 'none'
-            }}
-          >
-            <span
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                padding: '4px 12px',
-                borderRadius: '9999px',
-                fontSize: '11px',
-                fontWeight: 600,
-                color: '#0F766E',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.05)'
-              }}
-            >
-              Together we make a difference 🤍
-            </span>
+          {/* Quick Metric Highlights Strip */}
+          <div className="volunteer-hero-strip">
+            <div className="volunteer-strip-item">
+              <span className="volunteer-strip-label">Volunteer ID</span>
+              <span className="volunteer-strip-value" style={{ fontFamily: 'monospace' }}>
+                {volunteerIdDisplay}
+              </span>
+            </div>
+            <div className="volunteer-strip-divider" />
+            <div className="volunteer-strip-item">
+              <span className="volunteer-strip-label">Current Level</span>
+              <span className="volunteer-strip-value">Level {level} • {getRankTitle(level)}</span>
+            </div>
+            <div className="volunteer-strip-divider" />
+            <div className="volunteer-strip-item">
+              <span className="volunteer-strip-label">Network Status</span>
+              <span className="volunteer-strip-badge">Verified Active</span>
+            </div>
           </div>
         </div>
 
-        {/* Top-Right Card: Level Widget (Matching Reference 3) */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '24px',
-            border: '1px solid #E5E7EB',
-            padding: '24px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            textAlign: 'center',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-          }}
-        >
-          {/* Circular Progress Gauge */}
-          <div style={{ position: 'relative', width: '100px', height: '100px', margin: '4px auto 12px' }}>
-            <svg width="100" height="100" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="42" fill="none" stroke="#E5E7EB" strokeWidth="8" />
+        {/* Right Level & Gamification Card */}
+        <div className="volunteer-level-card">
+          <div className="volunteer-level-card-header">
+            <span className="volunteer-level-card-tag">VOLUNTEER LEVEL</span>
+            <span className="volunteer-level-points-pill">{totalPoints} Pts</span>
+          </div>
+
+          {/* Animated Circular SVG Progress Ring */}
+          <div className="volunteer-ring-container">
+            <svg width="104" height="104" viewBox="0 0 100 100" aria-hidden="true" className="volunteer-progress-svg">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#E2E8F0" strokeWidth="8" />
               <circle
                 cx="50"
                 cy="50"
                 r="42"
                 fill="none"
-                stroke="#0F766E"
+                stroke="#15803D"
                 strokeWidth="8"
                 strokeDasharray="264"
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
                 transform="rotate(-90 50 50)"
+                style={{ transition: 'stroke-dashoffset 0.8s ease' }}
               />
             </svg>
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '22px'
-              }}
-            >
-              🌱
+            <div className="volunteer-ring-inner">
+              <span className="volunteer-ring-level-num">{level}</span>
+              <span className="volunteer-ring-level-lbl">LEVEL</span>
             </div>
           </div>
 
-          <div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>
-              Level {level}
-            </div>
-            <div style={{ fontSize: '12px', fontWeight: 600, color: '#0F766E', marginBottom: '8px' }}>
-              {getRankTitle(level)}
-            </div>
-            <div style={{ fontSize: '12px', color: '#6B7280' }}>
-              {totalPoints} Points ({progressPercent}%)
+          <div className="volunteer-level-info">
+            <div className="volunteer-level-title">{getRankTitle(level)}</div>
+            <div className="volunteer-level-sub">
+              {progressPercent}% completed to Level {level + 1}
             </div>
           </div>
 
           <div
-            style={{
-              width: '100%',
-              backgroundColor: '#F8FAF9',
-              borderRadius: '12px',
-              padding: '8px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontSize: '11px',
-              fontWeight: 700,
-              color: '#0F766E',
-              marginTop: '12px',
-              cursor: 'pointer'
-            }}
             onClick={() => navigate('/profile')}
+            className="volunteer-level-next-bar"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter') navigate('/profile'); }}
           >
             <span>{pointsToNext} points to Level {level + 1}</span>
             <ChevronRight size={14} />
@@ -382,442 +305,542 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Middle Row: 4 Essential Cards (Matching Reference 3) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '20px',
-          alignItems: 'start'
-        }}
-      >
-        {/* Card 1: Your Recent Activity */}
+      {/* 3. 4 Modern KPI Cards Grid */}
+      <div className="volunteer-kpi-grid">
+        {/* Card 1: Total Points */}
         <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            border: '1px solid #E5E7EB',
-            padding: '22px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-          }}
+          className="volunteer-kpi-card"
+          onClick={() => navigate('/impact')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter') navigate('/impact'); }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#1F2937', margin: 0 }}>
-              Your Recent Activity
-            </h3>
-            <NavLink to="/activities" style={{ fontSize: '12px', fontWeight: 600, color: '#0F766E', textDecoration: 'none' }}>
-              View All →
+          <div className="volunteer-kpi-top">
+            <div className="volunteer-kpi-icon-box volunteer-icon-green">
+              <Award size={20} />
+            </div>
+            <span className="volunteer-kpi-badge volunteer-badge-green">Verified</span>
+          </div>
+          <div className="volunteer-kpi-value">{totalPoints}</div>
+          <div className="volunteer-kpi-label">JanaSeva Points</div>
+          <div className="volunteer-kpi-desc">Earned through volunteer participation</div>
+        </div>
+
+        {/* Card 2: Total Contributions */}
+        <div
+          className="volunteer-kpi-card"
+          onClick={() => navigate('/contribute')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter') navigate('/contribute'); }}
+        >
+          <div className="volunteer-kpi-top">
+            <div className="volunteer-kpi-icon-box volunteer-icon-amber">
+              <Package size={20} />
+            </div>
+            <span className="volunteer-kpi-badge volunteer-badge-amber">{metrics.resourcesContributed || 0} units</span>
+          </div>
+          <div className="volunteer-kpi-value">{metrics.donationsSubmitted || 0}</div>
+          <div className="volunteer-kpi-label">Pledged Contributions</div>
+          <div className="volunteer-kpi-desc">Resource deposits accepted at Hubs</div>
+        </div>
+
+        {/* Card 3: Collections Completed */}
+        <div
+          className="volunteer-kpi-card"
+          onClick={() => navigate('/reservations')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter') navigate('/reservations'); }}
+        >
+          <div className="volunteer-kpi-top">
+            <div className="volunteer-kpi-icon-box volunteer-icon-blue">
+              <Users size={20} />
+            </div>
+            <span className="volunteer-kpi-badge volunteer-badge-blue">Kiosk Verified</span>
+          </div>
+          <div className="volunteer-kpi-value">{metrics.collectionsCompleted || 0}</div>
+          <div className="volunteer-kpi-label">Completed Collections</div>
+          <div className="volunteer-kpi-desc">Batches safely collected from points</div>
+        </div>
+
+        {/* Card 4: Community Distributions */}
+        <div
+          className="volunteer-kpi-card"
+          onClick={() => navigate('/distributions')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter') navigate('/distributions'); }}
+        >
+          <div className="volunteer-kpi-top">
+            <div className="volunteer-kpi-icon-box volunteer-icon-purple">
+              <Heart size={20} />
+            </div>
+            <span className="volunteer-kpi-badge volunteer-badge-purple">+25 pts / handover</span>
+          </div>
+          <div className="volunteer-kpi-value">{metrics.distributionsRecorded || 0}</div>
+          <div className="volunteer-kpi-label">Distributions Recorded</div>
+          <div className="volunteer-kpi-desc">Handed directly to community recipients</div>
+        </div>
+      </div>
+
+      {/* 4. Visual Impact Trends & Activity Mobilization Analytics */}
+      <div className="volunteer-analytics-card">
+        <div className="volunteer-card-header">
+          <div>
+            <h3 className="volunteer-card-title">Community Mobilization Analytics</h3>
+            <p className="volunteer-card-subtitle">Real-time breakdown of your verified contributions, collections, and handovers</p>
+          </div>
+          <div className="volunteer-chart-legend">
+            <span className="legend-item"><span className="legend-dot dot-green" /> Distributions (+25 pts)</span>
+            <span className="legend-item"><span className="legend-dot dot-blue" /> Collections (+15 pts)</span>
+            <span className="legend-item"><span className="legend-dot dot-amber" /> Donations (+10 pts)</span>
+          </div>
+        </div>
+
+        {/* Dynamic Activity Tracker */}
+        {totalActivitiesCount === 0 ? (
+          <div
+            style={{
+              padding: '24px 20px',
+              backgroundColor: '#F8FAFC',
+              borderRadius: '16px',
+              border: '1px solid #E2E8F0',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#214B3D',
+                    backgroundColor: '#D7E3DA',
+                    padding: '3px 10px',
+                    borderRadius: '9999px',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em'
+                  }}
+                >
+                  <TrendingUp size={13} /> Live Mobilization Tracker
+                </span>
+                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: '8px 0 2px 0' }}>
+                  No Volunteer Activity Logged in Current Cycle
+                </h4>
+                <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
+                  As you make resource deposits, pick up reserved batches from Hubs, and complete handovers, your monthly distribution ratio will chart dynamically here.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <NavLink
+                  to="/contribute"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    backgroundColor: '#214B3D',
+                    color: '#FFFFFF',
+                    padding: '8px 16px',
+                    borderRadius: '9999px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    textDecoration: 'none'
+                  }}
+                >
+                  <PlusCircle size={14} /> Contribute Resources
+                </NavLink>
+                <NavLink
+                  to="/explore"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    backgroundColor: '#FFFFFF',
+                    color: '#214B3D',
+                    border: '1px solid #E2E8F0',
+                    padding: '8px 16px',
+                    borderRadius: '9999px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    textDecoration: 'none'
+                  }}
+                >
+                  <Compass size={14} /> Browse Stock
+                </NavLink>
+              </div>
+            </div>
+
+            {/* Quick Points Earning Rules Bar */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '11px', color: '#D97706', fontWeight: 700 }}>STEP 1 • INTAKE</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Pledge Donation</div>
+                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Deposit meal packs, clothes, books (+10 pts)</div>
+              </div>
+              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '11px', color: '#2563EB', fontWeight: 700 }}>STEP 2 • COLLECTION</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Pickup from Hub</div>
+                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Unlock kiosk locker via pass (+15 pts)</div>
+              </div>
+              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '11px', color: '#15803D', fontWeight: 700 }}>STEP 3 • HANDOVER</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Distribute to Community</div>
+                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Deliver items with proof upload (+25 pts)</div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ height: '18px', backgroundColor: '#F1F5F9', borderRadius: '9999px', overflow: 'hidden', display: 'flex' }}>
+              {metrics.distributionsRecorded > 0 && (
+                <div
+                  style={{
+                    width: `${(metrics.distributionsRecorded / totalActivitiesCount) * 100}%`,
+                    backgroundColor: '#15803D',
+                    transition: 'width 0.5s ease'
+                  }}
+                  title={`Distributions: ${metrics.distributionsRecorded}`}
+                />
+              )}
+              {metrics.collectionsCompleted > 0 && (
+                <div
+                  style={{
+                    width: `${(metrics.collectionsCompleted / totalActivitiesCount) * 100}%`,
+                    backgroundColor: '#2563EB',
+                    transition: 'width 0.5s ease'
+                  }}
+                  title={`Collections: ${metrics.collectionsCompleted}`}
+                />
+              )}
+              {metrics.donationsSubmitted > 0 && (
+                <div
+                  style={{
+                    width: `${(metrics.donationsSubmitted / totalActivitiesCount) * 100}%`,
+                    backgroundColor: '#D97706',
+                    transition: 'width 0.5s ease'
+                  }}
+                  title={`Donations: ${metrics.donationsSubmitted}`}
+                />
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#64748B' }}>
+              <span>{metrics.distributionsRecorded || 0} Handovers Completed</span>
+              <span>{metrics.collectionsCompleted || 0} Pickups Logged</span>
+              <span>{metrics.donationsSubmitted || 0} Deposits Pledged</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 5. Middle Grid: Recent Activities, Nearby Points, Quick Actions & Notifications */}
+      <div className="volunteer-two-col-grid">
+        {/* Left Column: Recent Activity Timeline */}
+        <Card className="volunteer-panel-card">
+          <div className="volunteer-panel-header">
+            <div>
+              <h3 className="volunteer-panel-title">Recent Activity Timeline</h3>
+              <p className="volunteer-panel-subtitle">Verified platform handovers and deposits</p>
+            </div>
+            <NavLink to="/activities" className="volunteer-view-all-link">
+              View All <ArrowRight size={13} />
             </NavLink>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="volunteer-activities-list">
             {recentActivities && recentActivities.length > 0 ? (
-              recentActivities.slice(0, 4).map((item, idx) => {
-                const isPledged = item.activityType === 'donation_pledged';
-                const isAccepted = item.activityType === 'donation_accepted';
-                const isCollection = item.activityType === 'collection_completed';
-                const isDist = item.activityType === 'distribution_recorded';
+              recentActivities.slice(0, 5).map((item, idx) => {
+                const isPledged = item.actionType === 'DONATION_RECEIVED' || item.actionType === 'donation_pledged';
+                const isAccepted = item.actionType === 'donation_accepted';
+                const isCollection = item.actionType === 'RESERVATION_COLLECTED' || item.actionType === 'collection_completed';
+                const isDist = item.actionType === 'DISTRIBUTION_RECORDED' || item.actionType === 'distribution_recorded';
 
-                const label = isAccepted
+                const label = isDist
+                  ? 'Distribution Recorded'
+                  : isCollection
+                  ? 'Collection Completed'
+                  : isAccepted
                   ? 'Contribution Accepted'
                   : isPledged
-                    ? 'Donation Pledged'
-                    : isCollection
-                      ? 'Collection Completed'
-                      : isDist
-                        ? 'Distribution Recorded'
-                        : item.activityType?.replace(/_/g, ' ') || 'Activity';
+                  ? 'Donation Intake'
+                  : item.actionType?.replace(/_/g, ' ') || 'Community Activity';
 
                 const pointsText = isDist
-                  ? '+25 points'
+                  ? '+25 pts'
                   : isCollection
-                    ? '+15 points'
-                    : isAccepted
-                      ? '+10 points'
-                      : 'Pending';
+                  ? '+15 pts'
+                  : isPledged
+                  ? '+10 pts'
+                  : '+10 pts';
 
-                const color = isDist ? '#059669' : isCollection ? '#D97706' : '#0F766E';
-                const bg = isDist ? '#DCFCE7' : isCollection ? '#FEF3C7' : '#E6F4F1';
+                const colorClass = isDist ? 'tag-purple' : isCollection ? 'tag-blue' : 'tag-green';
 
-                const timeStr = item.timestamp
-                  ? new Date(item.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })
-                  : 'Recent';
+                const timeStr = item.createdAt || item.timestamp
+                  ? new Date(item.createdAt || item.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })
+                  : 'Today';
 
                 return (
-                  <div key={item._id || idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                    <div
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        backgroundColor: bg,
-                        color: color,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '13px',
-                        flexShrink: 0
-                      }}
-                    >
-                      ✓
+                  <div key={item._id || item.activityId || idx} className="volunteer-activity-row">
+                    <div className={`volunteer-activity-bullet ${colorClass}`}>
+                      <CheckCircle2 size={14} />
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#1F2937' }}>{label}</span>
-                        <span style={{ fontSize: '11px', color: '#9CA3AF' }}>{timeStr}</span>
+                    <div className="volunteer-activity-content">
+                      <div className="volunteer-activity-top-line">
+                        <span className="volunteer-activity-name">{label}</span>
+                        <span className="volunteer-activity-time">{timeStr}</span>
                       </div>
-                      <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '1px' }}>
-                        {item.description || `${item.quantity || 1} ${item.unit || 'items'} • ${item.hubName || item.hubId || 'Hub'}`}
+                      <div className="volunteer-activity-desc">
+                        {item.description || `${item.quantity || 1} units • ${item.hubId || 'Hub'}`}
                       </div>
-                      <span style={{ fontSize: '11px', fontWeight: 700, color: color }}>{pointsText}</span>
                     </div>
+                    <span className={`volunteer-activity-badge ${colorClass}`}>{pointsText}</span>
                   </div>
                 );
               })
             ) : (
-              <div style={{ textAlign: 'center', padding: '24px 12px', color: '#6B7280', fontSize: '13px' }}>
-                <Package size={28} color="#9CA3AF" style={{ margin: '0 auto 8px', display: 'block' }} />
-                No recent activity recorded yet.
-                <div style={{ marginTop: '8px' }}>
-                  <NavLink to="/donate" style={{ color: '#0F766E', fontWeight: 600, textDecoration: 'none' }}>
-                    Pledge a contribution →
-                  </NavLink>
-                </div>
+              <div className="volunteer-empty-state">
+                <Package size={32} className="volunteer-empty-icon" />
+                <div className="volunteer-empty-title">No recent activity recorded yet</div>
+                <div className="volunteer-empty-sub">Pledge a contribution or reserve resources to start earning points.</div>
+                <NavLink to="/contribute" className="volunteer-empty-action">
+                  Contribute Resources →
+                </NavLink>
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
-        {/* Card 2: Nearby JanaSeva Points (Mini Map & Point Card) */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            border: '1px solid #E5E7EB',
-            padding: '22px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#1F2937', margin: 0 }}>
-              Nearby JanaSeva Points
-            </h3>
-            <NavLink to="/hubs" style={{ fontSize: '12px', fontWeight: 600, color: '#0F766E', textDecoration: 'none' }}>
-              View All →
+        {/* Right Column: Nearby JanaSeva Points */}
+        <Card className="volunteer-panel-card">
+          <div className="volunteer-panel-header">
+            <div>
+              <h3 className="volunteer-panel-title">Nearby JanaSeva Points</h3>
+              <p className="volunteer-panel-subtitle">Decentralized storage lockers in Bengaluru</p>
+            </div>
+            <NavLink to="/points" className="volunteer-view-all-link">
+              View All <ArrowRight size={13} />
             </NavLink>
           </div>
 
-          {/* Mini Interactive Map Viewport */}
-          <div
-            style={{
-              height: '140px',
-              backgroundColor: '#E6ECE9',
-              borderRadius: '12px',
-              position: 'relative',
-              overflow: 'hidden',
-              marginBottom: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            {/* Grid Pattern */}
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
-                backgroundSize: '16px 16px',
-                opacity: 0.6
-              }}
-            />
-            {/* Map Center Pin */}
-            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#0F766E', boxShadow: '0 0 0 4px rgba(15, 118, 110, 0.3)' }} />
-            </div>
-            {/* Nearby Hub Markers */}
-            <div style={{ position: 'absolute', top: '35%', left: '30%', width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#10B981' }} />
-            <div style={{ position: 'absolute', top: '65%', left: '70%', width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#10B981' }} />
-            <div style={{ position: 'absolute', top: '25%', left: '65%', width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#F59E0B' }} />
-          </div>
+          {nearbyHubs.length > 0 ? (
+            <>
+              {/* Mini Interactive OpenStreetMap Viewport */}
+              <div className="volunteer-map-viewport">
+                <JanaSevaMap
+                  hubs={nearbyHubs}
+                  selectedHubId={nearbyHub?.hubId}
+                  onSelectHub={(id) => {
+                    const found = nearbyHubs.find((h) => h.hubId === id);
+                    if (found) setNearbyHub(found);
+                  }}
+                  mini={true}
+                  height="160px"
+                  showRadius={true}
+                  radiusKm={3}
+                />
+              </div>
 
-          {/* Selected Live Hub Card */}
-          {nearbyHub ? (
+              {/* Selected Live Hub Details Card */}
+              {nearbyHub ? (
+                <div className="volunteer-hub-detail-box">
+                  <div className="volunteer-hub-detail-left">
+                    <div className="volunteer-hub-title-row">
+                      <MapPin size={15} color="var(--color-primary)" />
+                      <span className="volunteer-hub-name">{nearbyHub.name}</span>
+                      <span className="volunteer-hub-status-chip">Active</span>
+                    </div>
+                    <div className="volunteer-hub-address">
+                      {nearbyHub.address || nearbyHub.locality || 'Bengaluru, Karnataka'}
+                    </div>
+                    <div className="volunteer-hub-timing">
+                      Operating Hours: {typeof nearbyHub.operatingHours === 'string' ? nearbyHub.operatingHours : '08:00 AM – 08:00 PM'}
+                    </div>
+                  </div>
+                  <NavLink
+                    to={`/hubs/${nearbyHub.hubId}`}
+                    className="volunteer-hub-action-btn"
+                  >
+                    View Point →
+                  </NavLink>
+                </div>
+              ) : (
+                <div className="volunteer-empty-state">
+                  <MapPin size={24} className="volunteer-empty-icon" />
+                  <div>Select a hub pin on the map to view operating specifications.</div>
+                </div>
+              )}
+            </>
+          ) : (
             <div
               style={{
-                backgroundColor: '#F8FAF9',
-                border: '1px solid #E5E7EB',
-                borderRadius: '12px',
-                padding: '12px 14px'
+                textAlign: 'center',
+                padding: '36px 20px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '12px'
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <MapPin size={13} color="#0F766E" />
-                    <span style={{ fontWeight: 700, fontSize: '13px', color: '#1F2937' }}>{nearbyHub.name}</span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#6B7280', marginTop: '2px' }}>
-                    {nearbyHub.address || nearbyHub.locality}
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#0F766E', fontWeight: 600, marginTop: '2px' }}>
-                    {nearbyHub.operatingHours ? `${nearbyHub.operatingHours.open} - ${nearbyHub.operatingHours.close}` : 'Active Hub'}
-                  </div>
-                </div>
-                <NavLink
-                  to={`/hubs/${nearbyHub.hubId}`}
-                  className="btn btn-sm btn-primary"
-                  style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '9999px' }}
-                >
-                  View Point →
-                </NavLink>
+              <div
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '50%',
+                  backgroundColor: '#F3F6F2',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#214B3D'
+                }}
+              >
+                <Building2 size={24} />
               </div>
-            </div>
-          ) : (
-            <div style={{ textAlign: 'center', padding: '16px', color: '#6B7280', fontSize: '12px' }}>
-              No nearby points detected. <NavLink to="/hubs" style={{ color: '#0F766E', fontWeight: 600 }}>Browse all Hubs</NavLink>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A' }}>
+                No Active Hub Points in Database
+              </div>
+              <p style={{ fontSize: '13px', color: '#64748B', margin: 0, maxWidth: '320px', lineHeight: 1.5 }}>
+                Decentralized physical points allow volunteers to drop off and retrieve resource batches. When new hubs are registered, they will appear here.
+              </p>
+              <NavLink
+                to="/points"
+                style={{
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#15803D',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                Explore JanaSeva Points Directory →
+              </NavLink>
             </div>
           )}
-        </div>
+        </Card>
+      </div>
 
-        {/* Card 3: Quick Actions (Matching Reference 3) */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            border: '1px solid #E5E7EB',
-            padding: '22px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-          }}
-        >
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#1F2937', margin: '0 0 16px 0' }}>
-            Quick Actions
-          </h3>
+      {/* 6. Quick Action Tiles & Notifications Row */}
+      <div className="volunteer-two-col-grid">
+        {/* Quick Actions Grid */}
+        <Card className="volunteer-panel-card">
+          <div className="volunteer-panel-header">
+            <div>
+              <h3 className="volunteer-panel-title">Quick Actions</h3>
+              <p className="volunteer-panel-subtitle">Common volunteer tasks and shortcuts</p>
+            </div>
+          </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+          <div className="volunteer-quick-actions-grid">
             {[
-              { title: 'Contribute Resources', desc: 'Give what you can', icon: PlusCircle, path: '/donate', color: '#0F766E', bg: '#E6F4F1' },
-              { title: 'Find Resources', desc: 'Explore nearby items', icon: Compass, path: '/explore', color: '#0F766E', bg: '#E6F4F1' },
-              { title: 'Reserve Resource', desc: 'Book for collection', icon: Clock, path: '/reservations', color: '#D97706', bg: '#FEF3C7' },
-              { title: 'View Hub Points', desc: 'Find points near you', icon: MapPin, path: '/hubs', color: '#059669', bg: '#D1FAE5' }
+              {
+                title: 'Contribute Resources',
+                desc: 'Give food, clothes or books',
+                icon: PlusCircle,
+                path: '/contribute',
+                color: '#15803D',
+                bg: '#DCFCE7'
+              },
+              {
+                title: 'Explore Resources',
+                desc: 'Browse available hub stock',
+                icon: Compass,
+                path: '/explore',
+                color: '#2563EB',
+                bg: '#DBEAFE'
+              },
+              {
+                title: 'My Reservations',
+                desc: 'Active collection passes',
+                icon: Clock,
+                path: '/reservations',
+                color: '#D97706',
+                bg: '#FEF3C7'
+              },
+              {
+                title: 'JanaSeva Points',
+                desc: 'Find decentralized hubs',
+                icon: MapPin,
+                path: '/points',
+                color: '#7C3AED',
+                bg: '#F3E8FF'
+              }
             ].map(({ title, desc, icon: Icon, path, color, bg }) => (
               <NavLink
                 key={title}
                 to={path}
-                style={{
-                  backgroundColor: bg,
-                  borderRadius: '14px',
-                  padding: '14px 12px',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px',
-                  transition: 'transform 0.15s ease'
-                }}
+                className="volunteer-quick-tile"
               >
-                <Icon size={20} color={color} />
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#1F2937', lineHeight: 1.2 }}>
-                  {title}
+                <div className="volunteer-quick-icon" style={{ backgroundColor: bg, color }}>
+                  <Icon size={20} />
                 </div>
-                <div style={{ fontSize: '10px', color: '#6B7280' }}>
-                  {desc}
+                <div>
+                  <div className="volunteer-quick-title">{title}</div>
+                  <div className="volunteer-quick-desc">{desc}</div>
                 </div>
+                <ArrowRight size={14} className="volunteer-quick-arrow" />
               </NavLink>
             ))}
           </div>
-        </div>
+        </Card>
 
-        {/* Card 4: Notifications Feed (Matching Reference 3) */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            border: '1px solid #E5E7EB',
-            padding: '22px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#1F2937', margin: 0 }}>
-              Notifications
-            </h3>
-            <NavLink to="/notifications" style={{ fontSize: '12px', fontWeight: 600, color: '#0F766E', textDecoration: 'none' }}>
-              View All →
-            </NavLink>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {notifications && notifications.length > 0 ? (
-              notifications.slice(0, 4).map((n, idx) => (
-                <div key={n._id || idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '12px' }}>
-                  <span style={{ fontSize: '16px' }}>{n.category === 'donation' ? '📦' : n.category === 'reservation' ? '⏰' : '🔔'}</span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, color: '#1F2937' }}>{n.title}</div>
-                    <div style={{ color: '#6B7280', fontSize: '11px' }}>{n.message || n.subtitle}</div>
-                  </div>
-                  <span style={{ fontSize: '10px', color: '#9CA3AF' }}>
-                    {n.timestamp ? new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div style={{ textAlign: 'center', padding: '20px 12px', color: '#6B7280', fontSize: '13px' }}>
-                <Bell size={24} color="#9CA3AF" style={{ margin: '0 auto 6px', display: 'block' }} />
-                No unread notifications.
+        {/* Notifications Feed & Community Mission Card */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Notifications Card */}
+          <Card className="volunteer-panel-card">
+            <div className="volunteer-panel-header">
+              <div>
+                <h3 className="volunteer-panel-title">Notifications</h3>
+                <p className="volunteer-panel-subtitle">System and hub updates</p>
               </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Row: Impact Overview, Upcoming Tasks, and Community Card (Matching Reference 3) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '20px',
-          alignItems: 'stretch'
-        }}
-      >
-        {/* Impact Overview */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            border: '1px solid #E5E7EB',
-            padding: '22px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-          }}
-        >
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#1F2937', margin: '0 0 4px 0' }}>
-            Impact Overview
-          </h3>
-          <p style={{ fontSize: '12px', color: '#6B7280', margin: '0 0 16px 0' }}>
-            Real People. Real Change.
-          </p>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
-            <div style={{ padding: '10px', backgroundColor: '#F8FAF9', borderRadius: '12px' }}>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#0F766E' }}>
-                {metrics.resourcesContributed || 0}
-              </div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>Items Donated</div>
+              <NavLink to="/notifications" className="volunteer-view-all-link">
+                View All <ArrowRight size={13} />
+              </NavLink>
             </div>
-            <div style={{ padding: '10px', backgroundColor: '#F8FAF9', borderRadius: '12px' }}>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#D97706' }}>
-                {metrics.donationsSubmitted || 0}
-              </div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>Contributions</div>
-            </div>
-            <div style={{ padding: '10px', backgroundColor: '#F8FAF9', borderRadius: '12px' }}>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#059669' }}>
-                {metrics.collectionsCompleted || 0}
-              </div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>Collections</div>
-            </div>
-            <div style={{ padding: '10px', backgroundColor: '#F8FAF9', borderRadius: '12px' }}>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#2563EB' }}>
-                {publicStats?.activeHubs || 0}
-              </div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>Active Hubs</div>
-            </div>
-          </div>
-        </div>
 
-        {/* Upcoming Tasks */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            border: '1px solid #E5E7EB',
-            padding: '22px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#1F2937', margin: 0 }}>
-              Upcoming Tasks
-            </h3>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#0F766E' }}>
-              {activeReservations.length} Pending
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {activeReservations.length > 0 ? (
-              activeReservations.slice(0, 3).map((res, idx) => (
-                <div key={res._id || idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', backgroundColor: '#F8FAF9', borderRadius: '12px' }}>
-                  <div>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#1F2937' }}>
-                      Collect {res.itemDescription || res.category}
-                    </div>
-                    <div style={{ fontSize: '11px', color: '#6B7280' }}>
-                      {res.quantity} {res.unit || 'units'} • {res.hubName || res.hubId}
+            <div className="volunteer-notifs-list">
+              {notifications && notifications.length > 0 ? (
+                notifications.slice(0, 3).map((n, idx) => (
+                  <div key={n._id || n.notificationId || idx} className="volunteer-notif-item">
+                    <span className="volunteer-notif-icon-bubble">
+                      {n.type === 'reservation' ? '⏰' : n.type === 'inventory' ? '📦' : '🔔'}
+                    </span>
+                    <div className="volunteer-notif-body">
+                      <div className="volunteer-notif-title">{n.title}</div>
+                      <div className="volunteer-notif-msg">{n.message || n.subtitle}</div>
                     </div>
                   </div>
-                  <NavLink to="/reservations" className="btn btn-sm btn-primary" style={{ fontSize: '11px', borderRadius: '9999px', padding: '3px 10px' }}>
-                    View
-                  </NavLink>
+                ))
+              ) : (
+                <div className="volunteer-empty-state-sm">
+                  <Bell size={20} className="volunteer-empty-icon" />
+                  <span>No unread notifications at this time.</span>
                 </div>
-              ))
-            ) : (
-              <div style={{ textAlign: 'center', padding: '18px 12px', color: '#6B7280', fontSize: '12px' }}>
-                <CheckCircle2 size={24} color="#10B981" style={{ margin: '0 auto 6px', display: 'block' }} />
-                No pending tasks at this time.
-              </div>
-            )}
-          </div>
-        </div>
+              )}
+            </div>
+          </Card>
 
-        {/* Community Inspiration Card */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #0F766E 0%, #115E59 100%)',
-            borderRadius: '20px',
-            padding: '24px',
-            color: '#FFFFFF',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            position: 'relative',
-            overflow: 'hidden'
-          }}
-        >
-          <div>
-            <span
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                padding: '3px 10px',
-                borderRadius: '9999px',
-                fontSize: '11px',
-                fontWeight: 700
-              }}
-            >
-              COMMUNITY MISSION
-            </span>
-            <h3 style={{ fontSize: '20px', fontWeight: 800, marginTop: '12px', marginBottom: '8px', letterSpacing: '-0.01em' }}>
-              Help. Share.<br />Create Impact.
+          {/* Community Mission Card */}
+          <div className="volunteer-mission-banner">
+            <div className="volunteer-mission-tag">COMMUNITY MISSION</div>
+            <h3 className="volunteer-mission-title">
+              Help. Share.<br />Create Lasting Impact.
             </h3>
-            <p style={{ fontSize: '12px', opacity: 0.85, lineHeight: 1.5, margin: 0 }}>
+            <p className="volunteer-mission-text">
               Join hands with neighboring Hub coordinators to ensure no surplus food or essential supplies go unused.
             </p>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600 }}>Together we grow 🌱</span>
-            <NavLink
-              to="/hubs"
-              className="btn btn-sm"
-              style={{
-                backgroundColor: '#F59E0B',
-                color: '#FFFFFF',
-                borderRadius: '9999px',
-                fontWeight: 700,
-                fontSize: '12px'
-              }}
-            >
-              Explore Hubs
-            </NavLink>
+            <div className="volunteer-mission-footer">
+              <span className="volunteer-mission-motto">Together we grow 🌱</span>
+              <NavLink to="/points" className="volunteer-mission-btn">
+                Explore Hubs →
+              </NavLink>
+            </div>
           </div>
         </div>
       </div>

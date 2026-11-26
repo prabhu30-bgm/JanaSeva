@@ -15,35 +15,49 @@ import volunteerService from '../services/volunteerService';
 
 const CATEGORY_VISUALS = {
   food: {
-    title: 'Nutritious Food',
-    color: '#0F766E',
-    bgLight: '#E6F4F1',
+    title: 'Food',
+    color: '#214B3D',
+    bgLight: '#D7E3DA',
     iconEmoji: '🍲',
     image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'
   },
+  cloth: {
+    title: 'Cloth',
+    color: '#D97706',
+    bgLight: '#FEF3C7',
+    iconEmoji: '👕',
+    image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80'
+  },
   clothes: {
-    title: 'Clothing & Blankets',
+    title: 'Cloth',
     color: '#D97706',
     bgLight: '#FEF3C7',
     iconEmoji: '👕',
     image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80'
   },
   clothing: {
-    title: 'Clothing & Blankets',
+    title: 'Cloth',
     color: '#D97706',
     bgLight: '#FEF3C7',
     iconEmoji: '👕',
     image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80'
   },
   books: {
-    title: 'Curriculum Textbooks',
+    title: 'Books',
     color: '#2563EB',
     bgLight: '#EFF6FF',
     iconEmoji: '📚',
     image: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=80'
   },
   other: {
-    title: 'Community Essentials',
+    title: 'Other',
+    color: '#7C3AED',
+    bgLight: '#F3E8FF',
+    iconEmoji: '📦',
+    image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80'
+  },
+  medical: {
+    title: 'Other',
     color: '#7C3AED',
     bgLight: '#F3E8FF',
     iconEmoji: '📦',
@@ -251,8 +265,8 @@ export function ResourceDetailPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  backgroundColor: '#E6F4F1',
-                  color: '#0F766E',
+                  backgroundColor: '#D7E3DA',
+                  color: '#214B3D',
                   padding: '4px 10px',
                   borderRadius: '6px',
                   fontSize: '11px',
@@ -262,19 +276,19 @@ export function ResourceDetailPage() {
               >
                 {resource.category}
               </div>
-              <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#1F2937', margin: 0, letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#26372F', margin: 0, letterSpacing: '-0.02em' }}>
                 {resource.title}
               </h1>
-              <p style={{ fontSize: '15px', color: '#6B7280', margin: '4px 0 0 0' }}>
+              <p style={{ fontSize: '15px', color: '#68766E', margin: '4px 0 0 0' }}>
                 {resource.subtitle}
               </p>
             </div>
 
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '24px', fontWeight: 800, color: '#0F766E' }}>
+              <div style={{ fontSize: '24px', fontWeight: 800, color: '#214B3D' }}>
                 {resource.portions}
               </div>
-              <div style={{ fontSize: '12px', color: '#9CA3AF' }}>Live Authoritative Stock</div>
+              <div style={{ fontSize: '12px', color: '#68766E' }}>Live Authoritative Stock</div>
             </div>
           </div>
 
@@ -284,9 +298,9 @@ export function ResourceDetailPage() {
               gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
               gap: '16px',
               padding: '16px',
-              backgroundColor: '#F8FAF9',
+              backgroundColor: '#F3F6F2',
               borderRadius: '16px',
-              border: '1px solid #E5E7EB'
+              border: '1px solid #E1E7E2'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -295,8 +309,8 @@ export function ResourceDetailPage() {
                   width: '36px',
                   height: '36px',
                   borderRadius: '50%',
-                  backgroundColor: '#E6F4F1',
-                  color: '#0F766E',
+                  backgroundColor: '#D7E3DA',
+                  color: '#214B3D',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -305,8 +319,8 @@ export function ResourceDetailPage() {
                 <MapPin size={18} />
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: '#6B7280' }}>Physical Location</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1F2937' }}>
+                <div style={{ fontSize: '11px', color: '#68766E' }}>Physical Location</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#26372F' }}>
                   {resource.point} ({resource.distance})
                 </div>
               </div>
@@ -318,8 +332,8 @@ export function ResourceDetailPage() {
                   width: '36px',
                   height: '36px',
                   borderRadius: '50%',
-                  backgroundColor: '#FEF3C7',
-                  color: '#D97706',
+                  backgroundColor: '#FDF4E2',
+                  color: '#946200',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -328,8 +342,8 @@ export function ResourceDetailPage() {
                 <Clock size={18} />
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: '#6B7280' }}>Collection Window</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1F2937' }}>
+                <div style={{ fontSize: '11px', color: '#68766E' }}>Collection Window</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#26372F' }}>
                   Available until {resource.availableUntil}
                 </div>
               </div>
@@ -337,10 +351,10 @@ export function ResourceDetailPage() {
           </div>
 
           <div>
-            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#26372F', marginBottom: '8px' }}>
               Inspection & Safety Verification
             </h3>
-            <p style={{ fontSize: '14px', lineHeight: 1.6, color: '#4B5563', margin: 0 }}>
+            <p style={{ fontSize: '14px', lineHeight: 1.6, color: '#68766E', margin: 0 }}>
               {resource.description}
             </p>
           </div>
@@ -357,8 +371,8 @@ export function ResourceDetailPage() {
                 height: '52px',
                 fontSize: '16px',
                 fontWeight: 700,
-                backgroundColor: '#0F766E',
-                boxShadow: '0 4px 14px rgba(15, 118, 110, 0.25)'
+                backgroundColor: '#214B3D',
+                boxShadow: '0 4px 14px rgba(33, 75, 61, 0.25)'
               }}
             >
               Reserve Resource →
@@ -443,9 +457,9 @@ export function ResourceDetailPage() {
                 style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover' }}
               />
               <div>
-                <div style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937' }}>{resource.title}</div>
-                <div style={{ fontSize: '12px', color: '#0F766E', fontWeight: 600 }}>{resource.portions}</div>
-                <div style={{ fontSize: '11px', color: '#6B7280' }}>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#26372F' }}>{resource.title}</div>
+                <div style={{ fontSize: '12px', color: '#214B3D', fontWeight: 600 }}>{resource.portions}</div>
+                <div style={{ fontSize: '11px', color: '#68766E' }}>
                   {resource.point} • {resource.distance}
                 </div>
               </div>
@@ -453,7 +467,7 @@ export function ResourceDetailPage() {
 
             {/* Quantity Selector matching Screen 12 */}
             <div style={{ marginBottom: '24px' }}>
-              <label style={{ fontSize: '13px', fontWeight: 700, color: '#374151', display: 'block', marginBottom: '10px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', display: 'block', marginBottom: '10px' }}>
                 Quantity to Reserve
               </label>
               <div
@@ -461,7 +475,7 @@ export function ResourceDetailPage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  border: '1px solid #E5E7EB',
+                  border: '1px solid #E1E7E2',
                   borderRadius: '16px',
                   padding: '8px 16px',
                   backgroundColor: '#FFFFFF'
@@ -475,19 +489,19 @@ export function ResourceDetailPage() {
                     width: '38px',
                     height: '38px',
                     borderRadius: '50%',
-                    backgroundColor: '#F3F4F6',
+                    backgroundColor: '#F3F6F2',
                     border: 'none',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: submitting || reservationConfirmed ? 'not-allowed' : 'pointer',
-                    color: '#1F2937'
+                    color: '#26372F'
                   }}
                 >
                   <Minus size={18} />
                 </button>
-                <span style={{ fontSize: '22px', fontWeight: 800, color: '#1F2937' }}>
-                  {reservedQuantity} <span style={{ fontSize: '14px', fontWeight: 500, color: '#6B7280' }}>{resource.unit}</span>
+                <span style={{ fontSize: '22px', fontWeight: 800, color: '#26372F' }}>
+                  {reservedQuantity} <span style={{ fontSize: '14px', fontWeight: 500, color: '#68766E' }}>{resource.unit}</span>
                 </span>
                 <button
                   type="button"
@@ -497,13 +511,13 @@ export function ResourceDetailPage() {
                     width: '38px',
                     height: '38px',
                     borderRadius: '50%',
-                    backgroundColor: '#E6F4F1',
+                    backgroundColor: '#D7E3DA',
                     border: 'none',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: submitting || reservationConfirmed ? 'not-allowed' : 'pointer',
-                    color: '#0F766E'
+                    color: '#214B3D'
                   }}
                 >
                   <Plus size={18} />
@@ -516,10 +530,10 @@ export function ResourceDetailPage() {
               style={{
                 padding: '12px 14px',
                 borderRadius: '12px',
-                backgroundColor: '#EFF6FF',
-                border: '1px solid #BFDBFE',
+                backgroundColor: '#D7E3DA',
+                border: '1px solid #8DAA99',
                 fontSize: '12px',
-                color: '#1E40AF',
+                color: '#26372F',
                 marginBottom: '24px'
               }}
             >
@@ -538,7 +552,7 @@ export function ResourceDetailPage() {
                 height: '48px',
                 fontSize: '15px',
                 fontWeight: 700,
-                backgroundColor: reservationConfirmed ? '#059669' : '#0F766E'
+                backgroundColor: reservationConfirmed ? '#2F6B48' : '#214B3D'
               }}
             >
               {submitting ? (

@@ -259,20 +259,20 @@ export function DistributionsPage() {
             backgroundColor: '#FFFFFF',
             borderRadius: '16px',
             padding: '18px 20px',
-            border: '1px solid #E5E7EB',
+            border: '1px solid #E1E7E2',
             boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-            <div style={{ backgroundColor: '#E6F4F1', padding: '8px', borderRadius: '10px', color: '#0F766E' }}>
+            <div style={{ backgroundColor: '#D7E3DA', padding: '8px', borderRadius: '10px', color: '#214B3D' }}>
               <Package size={20} />
             </div>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#6B7280' }}>Total Collected</span>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#68766E' }}>Total Collected</span>
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#1F2937' }}>
-            {metrics.totalCollectedUnits} <span style={{ fontSize: '14px', fontWeight: 500, color: '#6B7280' }}>units</span>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#26372F' }}>
+            {metrics.totalCollectedUnits} <span style={{ fontSize: '14px', fontWeight: 500, color: '#68766E' }}>units</span>
           </div>
-          <div style={{ fontSize: '11px', color: '#0F766E', fontWeight: 600, marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#214B3D', fontWeight: 600, marginTop: '4px' }}>
             From JanaSeva Hub pickups
           </div>
         </div>
@@ -282,20 +282,20 @@ export function DistributionsPage() {
             backgroundColor: '#FFFFFF',
             borderRadius: '16px',
             padding: '18px 20px',
-            border: '1px solid #E5E7EB',
+            border: '1px solid #E1E7E2',
             boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-            <div style={{ backgroundColor: '#DCFCE7', padding: '8px', borderRadius: '10px', color: '#059669' }}>
+            <div style={{ backgroundColor: '#E2EDE6', padding: '8px', borderRadius: '10px', color: '#2F6B48' }}>
               <Truck size={20} />
             </div>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#6B7280' }}>Total Distributed</span>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#68766E' }}>Total Distributed</span>
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#1F2937' }}>
-            {metrics.totalDistributedUnits} <span style={{ fontSize: '14px', fontWeight: 500, color: '#6B7280' }}>units</span>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#26372F' }}>
+            {metrics.totalDistributedUnits} <span style={{ fontSize: '14px', fontWeight: 500, color: '#68766E' }}>units</span>
           </div>
-          <div style={{ fontSize: '11px', color: '#059669', fontWeight: 600, marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#2F6B48', fontWeight: 600, marginTop: '4px' }}>
             Handed over to community
           </div>
         </div>
@@ -305,21 +305,20 @@ export function DistributionsPage() {
             backgroundColor: '#FFFFFF',
             borderRadius: '16px',
             padding: '18px 20px',
-            border: '1px solid #BBEFDF',
-            background: 'linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%)',
+            border: '1px solid #D7E3DA',
             boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-            <div style={{ backgroundColor: '#0F766E', padding: '8px', borderRadius: '10px', color: '#FFFFFF' }}>
+            <div style={{ backgroundColor: '#214B3D', padding: '8px', borderRadius: '10px', color: '#FFFFFF' }}>
               <Gift size={20} />
             </div>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F766E' }}>Remaining In-Hand</span>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#214B3D' }}>Remaining In-Hand</span>
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#0F766E' }}>
-            {metrics.remainingInHandUnits} <span style={{ fontSize: '14px', fontWeight: 500, color: '#0F766E' }}>units</span>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#214B3D' }}>
+            {metrics.remainingInHandUnits} <span style={{ fontSize: '14px', fontWeight: 500, color: '#214B3D' }}>units</span>
           </div>
-          <div style={{ fontSize: '11px', color: '#047857', fontWeight: 600, marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#2F6B48', fontWeight: 600, marginTop: '4px' }}>
             {metrics.eligibleBatchesCount} resource {metrics.eligibleBatchesCount === 1 ? 'batch' : 'batches'} eligible
           </div>
         </div>
@@ -329,20 +328,20 @@ export function DistributionsPage() {
             backgroundColor: '#FFFFFF',
             borderRadius: '16px',
             padding: '18px 20px',
-            border: '1px solid #E5E7EB',
+            border: '1px solid #E1E7E2',
             boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-            <div style={{ backgroundColor: '#FEF3C7', padding: '8px', borderRadius: '10px', color: '#D97706' }}>
+            <div style={{ backgroundColor: '#FDF4E2', padding: '8px', borderRadius: '10px', color: '#946200' }}>
               <FileText size={20} />
             </div>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#6B7280' }}>Ledger Events</span>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#68766E' }}>Ledger Events</span>
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#1F2937' }}>
-            {metrics.distributionEventsCount} <span style={{ fontSize: '14px', fontWeight: 500, color: '#6B7280' }}>events</span>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#26372F' }}>
+            {metrics.distributionEventsCount} <span style={{ fontSize: '14px', fontWeight: 500, color: '#68766E' }}>events</span>
           </div>
-          <div style={{ fontSize: '11px', color: '#D97706', fontWeight: 600, marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#946200', fontWeight: 600, marginTop: '4px' }}>
             Auditable distribution history
           </div>
         </div>
@@ -354,7 +353,7 @@ export function DistributionsPage() {
           display: 'flex',
           gap: '8px',
           marginBottom: '24px',
-          borderBottom: '1px solid #E5E7EB',
+          borderBottom: '1px solid #E1E7E2',
           paddingBottom: '8px'
         }}
       >
@@ -368,8 +367,8 @@ export function DistributionsPage() {
             fontWeight: 600,
             border: 'none',
             cursor: 'pointer',
-            backgroundColor: activeTab === 'collected' ? '#0F766E' : 'transparent',
-            color: activeTab === 'collected' ? '#FFFFFF' : '#4B5563',
+            backgroundColor: activeTab === 'collected' ? '#214B3D' : 'transparent',
+            color: activeTab === 'collected' ? '#FFFFFF' : '#68766E',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -384,8 +383,8 @@ export function DistributionsPage() {
               borderRadius: '9999px',
               fontSize: '11px',
               fontWeight: 700,
-              backgroundColor: activeTab === 'collected' ? 'rgba(255,255,255,0.25)' : '#E5E7EB',
-              color: activeTab === 'collected' ? '#FFFFFF' : '#374151'
+              backgroundColor: activeTab === 'collected' ? 'rgba(255,255,255,0.25)' : '#E1E7E2',
+              color: activeTab === 'collected' ? '#FFFFFF' : '#26372F'
             }}
           >
             {collectedItems.length}
@@ -402,8 +401,8 @@ export function DistributionsPage() {
             fontWeight: 600,
             border: 'none',
             cursor: 'pointer',
-            backgroundColor: activeTab === 'history' ? '#0F766E' : 'transparent',
-            color: activeTab === 'history' ? '#FFFFFF' : '#4B5563',
+            backgroundColor: activeTab === 'history' ? '#214B3D' : 'transparent',
+            color: activeTab === 'history' ? '#FFFFFF' : '#68766E',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -418,8 +417,8 @@ export function DistributionsPage() {
               borderRadius: '9999px',
               fontSize: '11px',
               fontWeight: 700,
-              backgroundColor: activeTab === 'history' ? 'rgba(255,255,255,0.25)' : '#E5E7EB',
-              color: activeTab === 'history' ? '#FFFFFF' : '#374151'
+              backgroundColor: activeTab === 'history' ? 'rgba(255,255,255,0.25)' : '#E1E7E2',
+              color: activeTab === 'history' ? '#FFFFFF' : '#26372F'
             }}
           >
             {distributions.length}
@@ -481,7 +480,7 @@ export function DistributionsPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
                 gap: '20px'
               }}
             >
@@ -516,8 +515,8 @@ export function DistributionsPage() {
                       >
                         <span
                           style={{
-                            backgroundColor: '#E6F4F1',
-                            color: '#0F766E',
+                            backgroundColor: '#D7E3DA',
+                            color: '#214B3D',
                             fontSize: '11px',
                             fontWeight: 700,
                             padding: '4px 10px',
@@ -540,7 +539,7 @@ export function DistributionsPage() {
                         style={{
                           fontSize: '17px',
                           fontWeight: 700,
-                          color: '#111827',
+                          color: '#26372F',
                           margin: '0 0 6px 0',
                           lineHeight: 1.3
                         }}
@@ -555,7 +554,7 @@ export function DistributionsPage() {
                           flexDirection: 'column',
                           gap: '4px',
                           fontSize: '12px',
-                          color: '#6B7280',
+                          color: '#68766E',
                           marginBottom: '16px'
                         }}
                       >
@@ -563,11 +562,11 @@ export function DistributionsPage() {
                           <span style={{ fontWeight: 600 }}>Collection Ref:</span>
                           <code
                             style={{
-                              backgroundColor: '#F3F4F6',
+                              backgroundColor: '#F3F6F2',
                               padding: '2px 6px',
                               borderRadius: '4px',
                               fontFamily: 'monospace',
-                              color: '#374151'
+                              color: '#26372F'
                             }}
                           >
                             {item.collectionReference}
@@ -582,10 +581,10 @@ export function DistributionsPage() {
                       {/* Quantity Accounting Box */}
                       <div
                         style={{
-                          backgroundColor: '#F9FAFB',
+                          backgroundColor: '#F3F6F2',
                           borderRadius: '12px',
                           padding: '12px 14px',
-                          border: '1px solid #F3F4F6',
+                          border: '1px solid #E1E7E2',
                           marginBottom: '16px'
                         }}
                       >
@@ -599,24 +598,24 @@ export function DistributionsPage() {
                           }}
                         >
                           <div>
-                            <div style={{ fontSize: '11px', color: '#6B7280', fontWeight: 600 }}>Collected</div>
-                            <div style={{ fontSize: '16px', fontWeight: 800, color: '#1F2937' }}>
+                            <div style={{ fontSize: '11px', color: '#68766E', fontWeight: 600 }}>Collected</div>
+                            <div style={{ fontSize: '16px', fontWeight: 800, color: '#26372F' }}>
                               {item.collectedQuantity}
                             </div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '11px', color: '#6B7280', fontWeight: 600 }}>Distributed</div>
-                            <div style={{ fontSize: '16px', fontWeight: 800, color: '#059669' }}>
+                            <div style={{ fontSize: '11px', color: '#68766E', fontWeight: 600 }}>Distributed</div>
+                            <div style={{ fontSize: '16px', fontWeight: 800, color: '#2F6B48' }}>
                               {item.distributedQuantity}
                             </div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '11px', color: '#6B7280', fontWeight: 600 }}>Remaining</div>
+                            <div style={{ fontSize: '11px', color: '#68766E', fontWeight: 600 }}>Remaining</div>
                             <div
                               style={{
                                 fontSize: '16px',
                                 fontWeight: 800,
-                                color: isEligible ? '#0F766E' : '#9CA3AF'
+                                color: isEligible ? '#214B3D' : '#68766E'
                               }}
                             >
                               {item.remainingQuantity}
@@ -629,7 +628,7 @@ export function DistributionsPage() {
                           style={{
                             width: '100%',
                             height: '6px',
-                            backgroundColor: '#E5E7EB',
+                            backgroundColor: '#E1E7E2',
                             borderRadius: '9999px',
                             overflow: 'hidden'
                           }}
@@ -638,7 +637,7 @@ export function DistributionsPage() {
                             style={{
                               width: `${percentDistributed}%`,
                               height: '100%',
-                              backgroundColor: isEligible ? '#059669' : '#9CA3AF',
+                              backgroundColor: isEligible ? '#2F6B48' : '#68766E',
                               borderRadius: '9999px',
                               transition: 'width 0.3s ease'
                             }}
@@ -727,7 +726,7 @@ export function DistributionsPage() {
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '14px',
-                    border: '1px solid #E5E7EB',
+                    border: '1px solid #E1E7E2',
                     padding: '18px 20px',
                     display: 'flex',
                     alignItems: 'center',
@@ -740,8 +739,8 @@ export function DistributionsPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: '280px' }}>
                     <div
                       style={{
-                        backgroundColor: '#DCFCE7',
-                        color: '#059669',
+                        backgroundColor: '#E2EDE6',
+                        color: '#2F6B48',
                         padding: '12px',
                         borderRadius: '12px',
                         display: 'flex',
@@ -758,7 +757,7 @@ export function DistributionsPage() {
                             fontSize: '13px',
                             fontWeight: 700,
                             fontFamily: 'monospace',
-                            color: '#111827'
+                            color: '#26372F'
                           }}
                         >
                           {dist.distributionId}
@@ -804,8 +803,8 @@ export function DistributionsPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div
                       style={{
-                        backgroundColor: '#E6F4F1',
-                        color: '#0F766E',
+                        backgroundColor: '#D7E3DA',
+                        color: '#214B3D',
                         padding: '6px 12px',
                         borderRadius: '9999px',
                         fontSize: '12px',
@@ -947,8 +946,8 @@ export function DistributionsPage() {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                <span style={{ color: '#6B7280' }}>Distribution ID:</span>
-                <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#0F766E' }}>
+                <span style={{ color: '#68766E' }}>Distribution ID:</span>
+                <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#214B3D' }}>
                   {successReceipt.distributionId}
                 </span>
               </div>
@@ -982,11 +981,11 @@ export function DistributionsPage() {
 
             <div
               style={{
-                backgroundColor: '#E6F4F1',
+                backgroundColor: '#D7E3DA',
                 borderRadius: '8px',
                 padding: '10px 14px',
                 fontSize: '12px',
-                color: '#0F766E',
+                color: '#214B3D',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px'
@@ -1056,13 +1055,13 @@ export function DistributionsPage() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   fontSize: '14px',
-                  backgroundColor: '#DCFCE7',
+                  backgroundColor: '#D7E3DA',
                   padding: '8px 12px',
                   borderRadius: '8px'
                 }}
               >
-                <span style={{ color: '#047857', fontWeight: 600 }}>Quantity to Distribute:</span>
-                <span style={{ fontWeight: 800, color: '#047857' }}>
+                <span style={{ color: '#2F6B48', fontWeight: 600 }}>Quantity to Distribute:</span>
+                <span style={{ fontWeight: 800, color: '#2F6B48' }}>
                   {distQuantity} {selectedItem?.unit}
                 </span>
               </div>
@@ -1170,10 +1169,10 @@ export function DistributionsPage() {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '11px', color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                  <div style={{ fontSize: '11px', color: '#68766E', textTransform: 'uppercase', fontWeight: 600 }}>
                     In-Hand Remaining Balance
                   </div>
-                  <div style={{ fontSize: '18px', fontWeight: 800, color: '#0F766E' }}>
+                  <div style={{ fontSize: '18px', fontWeight: 800, color: '#214B3D' }}>
                     {selectedItem.remainingQuantity} {selectedItem.unit}
                   </div>
                 </div>
@@ -1231,9 +1230,9 @@ export function DistributionsPage() {
                         padding: '2px 8px',
                         borderRadius: '4px',
                         fontSize: '11px',
-                        border: '1px solid #0F766E',
-                        backgroundColor: '#E6F4F1',
-                        color: '#0F766E',
+                        border: '1px solid #214B3D',
+                        backgroundColor: '#D7E3DA',
+                        color: '#214B3D',
                         fontWeight: 600,
                         cursor: 'pointer'
                       }}

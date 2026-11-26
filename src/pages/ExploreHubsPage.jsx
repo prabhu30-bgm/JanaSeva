@@ -9,7 +9,8 @@ import {
   Spinner,
   ErrorState,
   EmptyState,
-  Alert
+  Alert,
+  JanaSevaMap
 } from '@janaseva/ui';
 import {
   MapPin,
@@ -352,19 +353,7 @@ export function ExploreHubsPage() {
           }
         />
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns:
-              viewMode === 'map'
-                ? '1fr'
-                : viewMode === 'list'
-                ? '1fr'
-                : 'minmax(340px, 1fr) minmax(380px, 1.25fr)',
-            gap: '24px',
-            alignItems: 'start'
-          }}
-        >
+        <div className={`hubs-layout-grid ${viewMode !== 'both' ? 'single-col' : ''}`}>
           {/* Synchronized Interactive Map Viewport */}
           {(viewMode === 'both' || viewMode === 'map') && (
             <div style={{ position: viewMode === 'both' ? 'sticky' : 'static', top: '80px' }}>
@@ -372,142 +361,18 @@ export function ExploreHubsPage() {
                 title="Synchronized 3 km Radius Map Viewport"
                 style={{ padding: '16px' }}
               >
-                <div
-                  style={{
-                    height: viewMode === 'map' ? '540px' : '360px',
-                    backgroundColor: '#E8EFEA',
-                    borderRadius: 'var(--radius-control)',
-                    border: '1px solid var(--color-border)',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    padding: '16px'
-                  }}
-                  role="region"
-                  aria-label="Hub discovery map viewport"
-                >
-                  {/* Map Grid Pattern */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      backgroundImage:
-                        'radial-gradient(#CBD5E1 1px, transparent 1px), radial-gradient(#CBD5E1 1px, #E8EFEA 1px)',
-                      backgroundSize: '24px 24px',
-                      backgroundPosition: '0 0, 12px 12px',
-                      opacity: 0.6,
-                      pointerEvents: 'none'
-                    }}
+                <div style={{ position: 'relative' }}>
+                  {/* Real OpenStreetMap Powered Leaflet Map */}
+                  <JanaSevaMap
+                    hubs={hubs}
+                    selectedHubId={selectedHubId}
+                    onSelectHub={handleSelectHub}
+                    userCoords={userCoords}
+                    showRadius={use3kmRadius}
+                    radiusKm={3}
+                    height={viewMode === 'map' ? '540px' : '380px'}
+                    zoom={13}
                   />
-
-                  {/* 3 km Perimeter Dashed Circle */}
-                  {use3kmRadius && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        width: '280px',
-                        height: '280px',
-                        borderRadius: '50%',
-                        border: '2px dashed var(--color-primary)',
-                        backgroundColor: 'rgba(15, 118, 110, 0.05)',
-                        pointerEvents: 'none',
-                        zIndex: 1
-                      }}
-                      title="3 km Radius Boundary"
-                    />
-                  )}
-
-                  {/* Center Location Pin */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      pointerEvents: 'none',
-                      zIndex: 3
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '14px',
-                        height: '14px',
-                        borderRadius: '50%',
-                        backgroundColor: 'var(--color-primary)',
-                        boxShadow: '0 0 0 4px rgba(15, 118, 110, 0.25)'
-                      }}
-                    />
-                    <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-primary)', marginTop: '4px', textShadow: '0 1px 2px #fff' }}>
-                      {userCoords ? 'Your Location' : 'Bengaluru Central'}
-                    </span>
-                  </div>
-
-                  {/* Interactive Hub Pins */}
-                  {hubs.map((h, idx) => {
-                    const isSelected = selectedHubId === h.hubId;
-                    const isClosed = h.status !== 'active';
-
-                    // Compute relative map positioning from lat/lng
-                    const hubLng = h.location?.coordinates ? h.location.coordinates[0] : BLR_DEFAULT_LNG;
-                    const hubLat = h.location?.coordinates ? h.location.coordinates[1] : BLR_DEFAULT_LAT;
-
-                    // Approximate projection around center
-                    const deltaX = (hubLng - mapCenterLng) * 1100;
-                    const deltaY = (mapCenterLat - hubLat) * 1100;
-                    const clampedX = Math.max(-125, Math.min(125, deltaX));
-                    const clampedY = Math.max(-125, Math.min(125, deltaY));
-
-                    return (
-                      <button
-                        key={h.hubId}
-                        type="button"
-                        onClick={() => handleSelectHub(h.hubId)}
-                        style={{
-                          position: 'absolute',
-                          top: `calc(50% + ${clampedY}px)`,
-                          left: `calc(50% + ${clampedX}px)`,
-                          transform: 'translate(-50%, -50%)',
-                          background: isSelected
-                            ? 'var(--color-primary)'
-                            : isClosed
-                            ? '#94A3B8'
-                            : 'var(--color-surface)',
-                          color: isSelected || isClosed ? '#FFF' : 'var(--color-text-primary)',
-                          border: `2px solid ${
-                            isSelected
-                              ? 'var(--color-primary-dark, #0D5D56)'
-                              : isClosed
-                              ? '#64748B'
-                              : 'var(--color-primary)'
-                          }`,
-                          borderRadius: '16px',
-                          padding: '4px 8px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          boxShadow: isSelected ? 'var(--shadow-md)' : 'var(--shadow-sm)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          zIndex: isSelected ? 10 : 2,
-                          transition: 'all 0.15s ease'
-                        }}
-                        aria-label={`Select Hub ${h.name}`}
-                        aria-pressed={isSelected}
-                      >
-                        <MapPin size={12} />
-                        <span>{h.name.split(' ')[0]}</span>
-                      </button>
-                    );
-                  })}
 
                   {/* Selected Hub Detail Popover (Inside Map) */}
                   {selectedHub && (
@@ -518,12 +383,12 @@ export function ExploreHubsPage() {
                         left: '12px',
                         right: '12px',
                         backgroundColor: 'rgba(255, 255, 255, 0.96)',
-                        backdropFilter: 'blur(4px)',
+                        backdropFilter: 'blur(6px)',
                         padding: '12px 14px',
                         borderRadius: 'var(--radius-control)',
                         border: '1px solid var(--color-border)',
                         boxShadow: 'var(--shadow-md)',
-                        zIndex: 12,
+                        zIndex: 1000,
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center'
@@ -542,7 +407,6 @@ export function ExploreHubsPage() {
                           </StatusBadge>
                         </div>
                         <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                          {selectedHub.distanceKm !== null ? `${selectedHub.distanceKm} km away • ` : ''}
                           {selectedHub.address}
                         </div>
                       </div>
@@ -552,25 +416,10 @@ export function ExploreHubsPage() {
                         icon={<ArrowRight size={13} />}
                         onClick={() => navigate(`/hubs/${selectedHub.hubId}`)}
                       >
-                        Details
+                        Explore Hub
                       </Button>
                     </div>
                   )}
-
-                  {/* Map Status Header */}
-                  <div
-                    style={{
-                      zIndex: 4,
-                      alignSelf: 'flex-start',
-                      background: 'rgba(255, 255, 255, 0.9)',
-                      padding: '4px 8px',
-                      borderRadius: '4px',
-                      fontSize: '11px',
-                      color: 'var(--color-text-secondary)'
-                    }}
-                  >
-                    📍 {use3kmRadius ? '3 km Perimeter Enforced' : 'All Regional Hubs'} • {hubs.length} Hubs
-                  </div>
                 </div>
               </Card>
             </div>

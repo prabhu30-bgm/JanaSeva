@@ -19,20 +19,37 @@ import {
   Menu,
   X,
   LogOut,
-  HelpCircle
+  HelpCircle,
+  Calendar,
+  Sparkles
 } from 'lucide-react';
 
-const NAV_ITEMS = [
-  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/explore', label: 'Explore Resources', icon: Compass },
-  { path: '/reservations', label: 'My Reservations', icon: Clock },
-  { path: '/distributions', label: 'Distributions', icon: Gift },
-  { path: '/contribute', label: 'Contribute', icon: HeartHandshake },
-  { path: '/points', label: 'JanaSeva Points', icon: MapPin },
-  { path: '/activities', label: 'My Activity', icon: ListOrdered },
-  { path: '/impact', label: 'Impact & Rewards', icon: Award },
-  { path: '/notifications', label: 'Notifications', icon: Bell },
-  { path: '/profile', label: 'Profile', icon: User }
+const NAV_GROUPS = [
+  {
+    title: 'MAIN MENU',
+    items: [
+      { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { path: '/explore', label: 'Explore Resources', icon: Compass },
+      { path: '/points', label: 'JanaSeva Points', icon: MapPin }
+    ]
+  },
+  {
+    title: 'VOLUNTEER ACTIONS',
+    items: [
+      { path: '/reservations', label: 'My Reservations', icon: Clock },
+      { path: '/distributions', label: 'Distributions', icon: Gift },
+      { path: '/contribute', label: 'Contribute', icon: HeartHandshake }
+    ]
+  },
+  {
+    title: 'COMMUNITY & IMPACT',
+    items: [
+      { path: '/activities', label: 'My Activity', icon: ListOrdered },
+      { path: '/impact', label: 'Impact & Rewards', icon: Award },
+      { path: '/notifications', label: 'Notifications', icon: Bell },
+      { path: '/profile', label: 'Profile', icon: User }
+    ]
+  }
 ];
 
 export function VolunteerShell() {
@@ -60,7 +77,6 @@ export function VolunteerShell() {
     }
     loadNotifications();
 
-    // Real-time notification and inventory subscription
     let unsubscribeNotifs = null;
     let unsubscribeInv = null;
     import('../services/socket').then(({ subscribeToNotifications, subscribeToInventory }) => {
@@ -95,7 +111,7 @@ export function VolunteerShell() {
   const handleGlobalSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/hubs?search=${encodeURIComponent(searchQuery.trim())}`);
+      navigate(`/explore?search=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -106,176 +122,102 @@ export function VolunteerShell() {
         .join('')
         .slice(0, 2)
         .toUpperCase()
-    : 'PS';
+    : 'VO';
+
+  const todayStr = new Date().toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric'
+  });
 
   return (
-    <div className="app-layout" style={{ minHeight: '100vh', display: 'flex', backgroundColor: '#F8FAF9' }}>
-      {/* 1. Desktop Persistent Left Sidebar */}
+    <div className="app-layout volunteer-dashboard-layout">
+      {/* 1. Desktop Persistent Left Sidebar (H-care inspired) */}
       <aside
-        className={`sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
+        className={`sidebar volunteer-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
         aria-label="Volunteer Navigation"
-        style={{
-          width: '260px',
-          backgroundColor: '#FFFFFF',
-          borderRight: '1px solid #E5E7EB',
-          display: 'flex',
-          flexDirection: 'column',
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-          zIndex: 50,
-          flexShrink: 0
-        }}
       >
         {/* Brand Header */}
-        <div
-          style={{
-            height: '72px',
-            padding: '0 20px',
-            display: 'flex',
-            alignItems: 'center',
-            borderBottom: '1px solid #F3F4F6'
-          }}
-        >
-          <NavLink to="/dashboard" style={{ textDecoration: 'none' }}>
+        <div className="sidebar-header volunteer-sidebar-header">
+          <NavLink to="/dashboard" style={{ textDecoration: 'none' }} aria-label="JanaSeva Volunteer Dashboard">
             <JanaSevaLogo size={32} showTagline={true} />
           </NavLink>
         </div>
 
-        {/* Sidebar Nav Links */}
-        <nav
-          style={{
-            flex: 1,
-            padding: '16px 12px',
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '4px'
-          }}
-        >
-          {NAV_ITEMS.map(({ path, label, icon: Icon, hasBadge }) => {
-            const isActive = location.pathname === path;
-            return (
-              <NavLink
-                key={`${path}-${label}`}
-                to={path}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`nav-link ${isActive ? 'active' : ''}`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '10px 14px',
-                  borderRadius: '12px',
-                  fontSize: '14px',
-                  fontWeight: isActive ? 700 : 500,
-                  color: isActive ? '#0F766E' : '#4B5563',
-                  backgroundColor: isActive ? '#E6F4F1' : 'transparent',
-                  textDecoration: 'none',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <Icon size={18} color={isActive ? '#0F766E' : '#6B7280'} />
-                <span style={{ flex: 1 }}>{label}</span>
-                {hasBadge && unreadCount > 0 && (
-                  <span
-                    style={{
-                      backgroundColor: '#EF4444',
-                      color: '#FFFFFF',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      borderRadius: '10px',
-                      padding: '1px 6px',
-                      lineHeight: '16px'
-                    }}
-                  >
-                    {unreadCount}
-                  </span>
-                )}
-              </NavLink>
-            );
-          })}
+        {/* Volunteer Portal Subtitle Pill */}
+        <div className="volunteer-sidebar-badge-wrap">
+          <div className="volunteer-sidebar-badge">
+            <span className="volunteer-sidebar-badge-dot" />
+            <span>Volunteer Portal</span>
+          </div>
+        </div>
+
+        {/* Grouped Sidebar Nav Links */}
+        <nav className="sidebar-nav volunteer-sidebar-nav" aria-label="Volunteer Portal Menu">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title} className="volunteer-nav-group">
+              <div className="volunteer-nav-group-title">{group.title}</div>
+              <div className="volunteer-nav-group-items">
+                {group.items.map(({ path, label, icon: Icon }) => {
+                  const isActive = location.pathname === path;
+                  const hasNotificationBadge = path === '/notifications' && unreadCount > 0;
+                  return (
+                    <NavLink
+                      key={`${path}-${label}`}
+                      to={path}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`nav-link volunteer-nav-link ${isActive ? 'active' : ''}`}
+                    >
+                      <span className="volunteer-nav-icon-box">
+                        <Icon size={18} aria-hidden="true" />
+                      </span>
+                      <span className="volunteer-nav-label">{label}</span>
+                      {hasNotificationBadge && (
+                        <span className="nav-link-badge volunteer-nav-badge">
+                          {unreadCount}
+                        </span>
+                      )}
+                      {isActive && <span className="volunteer-active-pill" />}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        {/* Sidebar Footer Inspiration Artwork & Profile Card */}
-        <div style={{ padding: '16px', borderTop: '1px solid #F3F4F6', backgroundColor: '#FAFAF9' }}>
-          {/* Hands holding leaves graphic & motto matching Reference 3 */}
-          <div
-            style={{
-              padding: '12px',
-              borderRadius: '12px',
-              backgroundColor: '#E6F4F1',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              marginBottom: '12px'
-            }}
-          >
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                backgroundColor: '#FFFFFF',
-                color: '#0F766E',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '18px',
-                flexShrink: 0
-              }}
-            >
-              🌱
+        {/* Sidebar Footer: Community Motto & Profile Card */}
+        <div className="sidebar-footer volunteer-sidebar-footer">
+          <div className="sidebar-motto-box volunteer-motto-box">
+            <div className="sidebar-motto-icon volunteer-motto-icon" aria-hidden="true">
+              <Sparkles size={16} />
             </div>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F766E' }}>
-                Small actions.
-              </div>
-              <div style={{ fontSize: '11px', color: '#115E59' }}>
-                Big impact.
-              </div>
+            <div className="volunteer-motto-text">
+              <div className="sidebar-motto-title">Small actions.</div>
+              <div className="sidebar-motto-sub">Big community impact.</div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  backgroundColor: '#0F766E',
-                  color: '#FFFFFF',
-                  fontWeight: 700,
-                  fontSize: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden'
-                }}
-              >
+          <div className="sidebar-user-row volunteer-user-row">
+            <div className="volunteer-user-info-wrap">
+              <div className="sidebar-avatar volunteer-avatar">
                 {user?.avatarUrl ? (
-                  <img src={user.avatarUrl} alt={user?.name || 'Avatar'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={user.avatarUrl} alt={user?.name || 'Avatar'} />
                 ) : (
                   initials
                 )}
               </div>
-              <div style={{ fontSize: '12px' }}>
-                <div style={{ fontWeight: 700, color: '#1F2937' }}>{user?.name || 'Volunteer'}</div>
-                <div style={{ color: '#6B7280', fontSize: '11px' }}>{user?.volunteerId || (user?.role === 'admin' ? 'Administrator' : 'Volunteer')}</div>
+              <div className="volunteer-user-meta">
+                <div className="sidebar-user-name volunteer-user-name">{user?.name || 'Community Volunteer'}</div>
+                <div className="sidebar-user-code volunteer-user-code">{user?.volunteerId || 'Verified Volunteer'}</div>
               </div>
             </div>
 
             <button
               onClick={handleLogout}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#9CA3AF',
-                cursor: 'pointer',
-                padding: '4px'
-              }}
+              className="sidebar-logout-btn volunteer-logout-btn"
               title="Sign Out"
+              aria-label="Sign Out"
             >
               <LogOut size={16} />
             </button>
@@ -283,161 +225,93 @@ export function VolunteerShell() {
         </div>
       </aside>
 
-      {/* 2. Main Wrapper */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Topbar Header matching Reference 3 */}
-        <header
-          style={{
-            height: '72px',
-            backgroundColor: '#FFFFFF',
-            borderBottom: '1px solid #E5E7EB',
-            padding: '0 28px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '20px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 40
-          }}
-        >
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="volunteer-mobile-backdrop"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* 2. Main Content Wrapper */}
+      <div className="main-wrapper volunteer-main-wrapper">
+        {/* Topbar Header (H-care inspired) */}
+        <header className="volunteer-topbar-header">
           {/* Left: Mobile Toggle & Global Search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, maxWidth: '580px' }}>
+          <div className="topbar-left volunteer-topbar-left">
             <button
               type="button"
-              className="mobile-nav-toggle"
+              className="mobile-nav-toggle volunteer-mobile-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4B5563', padding: '6px' }}
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
 
-            {/* Global Search Bar from Reference 3 */}
-            <form onSubmit={handleGlobalSearch} style={{ flex: 1, position: 'relative' }}>
-              <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+            {/* Global Search Bar */}
+            <form onSubmit={handleGlobalSearch} className="topbar-search-form volunteer-search-form">
+              <span className="topbar-search-icon">
                 <Search size={16} />
               </span>
               <input
                 type="text"
-                placeholder="Search resources, points, or anything..."
+                placeholder="Search resources, hub points, activities..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%',
-                  height: '42px',
-                  paddingLeft: '40px',
-                  paddingRight: '14px',
-                  backgroundColor: '#F8FAF9',
-                  border: '1px solid #E5E7EB',
-                  borderRadius: '9999px',
-                  fontSize: '13px',
-                  color: '#1F2937',
-                  outline: 'none'
-                }}
+                className="topbar-search-input volunteer-search-input"
               />
             </form>
           </div>
 
-          {/* Right: Actions, Notifications & Profile Badge */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          {/* Right: Date Widget, Tour Guide, Notifications & Profile Badge */}
+          <div className="topbar-actions volunteer-topbar-actions">
+            {/* Live Date Widget */}
+            <div className="volunteer-date-pill">
+              <Calendar size={13} color="var(--color-primary)" />
+              <span>{todayStr}</span>
+            </div>
+
             {/* Guide Tour button */}
             <button
               type="button"
+              className="volunteer-tour-btn"
               onClick={() => setShowOnboarding(true)}
-              style={{
-                background: 'none',
-                border: '1px solid #E5E7EB',
-                borderRadius: '9999px',
-                padding: '6px 12px',
-                fontSize: '12px',
-                fontWeight: 600,
-                color: '#4B5563',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
               title="View JanaSeva Welcome Tour"
             >
-              <HelpCircle size={14} color="#0F766E" />
-              <span>Tour Guide</span>
+              <HelpCircle size={14} color="var(--color-primary)" />
+              <span className="volunteer-tour-text">Tour Guide</span>
             </button>
 
-            {/* Notification Bell with Red Badge matching Reference 3 */}
+            {/* Notification Bell with Badge */}
             <NavLink
               to="/notifications"
-              style={{
-                position: 'relative',
-                width: '40px',
-                height: '40px',
-                borderRadius: '50%',
-                backgroundColor: '#F8FAF9',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#4B5563',
-                textDecoration: 'none'
-              }}
+              className="topbar-notif-btn volunteer-notif-btn"
               aria-label="View notifications"
             >
               <Bell size={18} />
-              {unreadCount > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '6px',
-                    right: '6px',
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    backgroundColor: '#EF4444'
-                  }}
-                />
-              )}
+              {unreadCount > 0 && <span className="topbar-notif-dot" />}
             </NavLink>
 
-            {/* User Profile Pill matching Reference 3 */}
+            {/* User Profile Pill */}
             <NavLink
               to="/profile"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                textDecoration: 'none',
-                padding: '4px 10px 4px 4px',
-                borderRadius: '9999px',
-                backgroundColor: '#F8FAF9',
-                border: '1px solid #E5E7EB'
-              }}
+              className="topbar-user-pill volunteer-profile-pill"
+              aria-label="View user profile"
             >
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  backgroundColor: '#0F766E',
-                  color: '#FFFFFF',
-                  fontWeight: 700,
-                  fontSize: '13px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden'
-                }}
-              >
+              <div className="topbar-user-avatar volunteer-profile-avatar">
                 {user?.avatarUrl ? (
-                  <img src={user.avatarUrl} alt={user?.name || 'Avatar'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={user.avatarUrl} alt={user?.name || 'Avatar'} />
                 ) : (
                   initials
                 )}
               </div>
-              <div style={{ lineHeight: 1.2 }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1F2937' }}>
+              <div className="topbar-user-text volunteer-profile-text">
+                <div className="topbar-user-name">
                   {user?.name || 'Volunteer'}
                 </div>
-                <div style={{ fontSize: '11px', color: '#6B7280' }}>
-                  {user?.role === 'admin' ? 'Administrator' : 'Volunteer'}
+                <div className="topbar-user-role">
+                  {user?.role === 'admin' ? 'Administrator' : 'Community Volunteer'}
                 </div>
               </div>
             </NavLink>
@@ -445,10 +319,34 @@ export function VolunteerShell() {
         </header>
 
         {/* Content Outlet */}
-        <main style={{ flex: 1, padding: '28px', maxWidth: '1440px', width: '100%', margin: '0 auto' }}>
+        <main className="volunteer-main-content">
           <Outlet />
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav volunteer-mobile-bottom-nav" aria-label="Mobile Navigation">
+        <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'active' : '')}>
+          <LayoutDashboard size={18} />
+          <span>Home</span>
+        </NavLink>
+        <NavLink to="/explore" className={({ isActive }) => (isActive ? 'active' : '')}>
+          <Compass size={18} />
+          <span>Explore</span>
+        </NavLink>
+        <NavLink to="/contribute" className={({ isActive }) => (isActive ? 'active' : '')}>
+          <HeartHandshake size={18} />
+          <span>Donate</span>
+        </NavLink>
+        <NavLink to="/points" className={({ isActive }) => (isActive ? 'active' : '')}>
+          <MapPin size={18} />
+          <span>Hubs</span>
+        </NavLink>
+        <NavLink to="/profile" className={({ isActive }) => (isActive ? 'active' : '')}>
+          <User size={18} />
+          <span>Profile</span>
+        </NavLink>
+      </nav>
 
       {/* Onboarding Tour Modal */}
       <OnboardingModal isOpen={showOnboarding} onClose={() => setShowOnboarding(false)} />

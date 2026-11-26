@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   JanaSevaLogo,
-  HeroHandoverIllustration,
-  SaplingHandsIllustration
+  HeroHandoverIllustration
 } from '@janaseva/ui';
 import {
   ArrowRight,
@@ -13,14 +12,18 @@ import {
   Star,
   Heart,
   ChevronRight,
-  Building2
+  Building2,
+  Menu,
+  X
 } from 'lucide-react';
 import hubService from '../services/hubService';
+import '../styles/landing.css';
 
 export function LandingPage() {
-  const navigate = useNavigate();
-  const [activeStep, setActiveStep] = useState(1);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const [publicStats, setPublicStats] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     async function loadStats() {
@@ -34,34 +37,55 @@ export function LandingPage() {
     loadStats();
   }, []);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+
+      const sectionIds = ['home', 'impact', 'how-it-works', 'featured'];
+      const scrollPos = window.scrollY + 140;
+
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sectionIds[i]);
+        if (el && scrollPos >= el.offsetTop) {
+          setActiveSection(sectionIds[i]);
+          break;
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const stats = [
     {
       label: 'Verified Volunteers',
-      value: publicStats ? `${publicStats.verifiedVolunteers}` : 'Active Community',
+      value: publicStats ? `${publicStats.verifiedVolunteers || 0}` : '0',
       icon: Users,
-      color: '#0F766E',
-      bg: '#E6F4F1'
+      color: 'var(--color-primary, #214B3D)',
+      bg: 'var(--color-primary-soft, #D7E3DA)'
     },
     {
       label: 'Available Stock',
-      value: publicStats ? `${publicStats.availableStock} Units` : 'Real-time Stock',
+      value: publicStats ? `${publicStats.availableStock || 0} Units` : '0 Units',
       icon: Package,
-      color: '#D97706',
-      bg: '#FEF3C7'
+      color: 'var(--color-warning, #946200)',
+      bg: 'var(--color-warning-soft, #FDF4E2)'
     },
     {
       label: 'Active Hub Points',
-      value: publicStats ? `${publicStats.activeHubs}` : 'Citywide Network',
+      value: publicStats ? `${publicStats.activeHubs || 0}` : '0',
       icon: Building2,
-      color: '#059669',
-      bg: '#D1FAE5'
+      color: 'var(--color-success, #2F6B48)',
+      bg: 'var(--color-success-soft, #E2EDE6)'
     },
     {
       label: 'Completed Handovers',
-      value: publicStats ? `${publicStats.completedDistributions}` : 'Direct Deliveries',
+      value: publicStats ? `${publicStats.completedDistributions || 0}` : '0',
       icon: Heart,
-      color: '#DC2626',
-      bg: '#FEE2E2'
+      color: 'var(--color-danger, #B42332)',
+      bg: 'var(--color-danger-soft, #FBE9EB)'
     }
   ];
 
@@ -95,61 +119,51 @@ export function LandingPage() {
   const featuredResources = [
     {
       title: 'Food',
-      subtitle: 'Fresh prepared nutrition meals',
-      available: '18 portions available',
-      distance: '1.2 km away',
-      status: 'Available',
-      statusVariant: 'success',
+      subtitle: 'Nutritious meals & staple grains',
+      available: publicStats?.availableStock > 0 ? 'Stock available' : '0 portions available',
+      distance: 'No active point',
+      status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
+      statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '🍲'
     },
     {
       title: 'Clothes',
-      subtitle: 'Warm jackets & fleece blankets',
-      available: '9 items available',
-      distance: '2.1 km away',
-      status: 'Available',
-      statusVariant: 'success',
+      subtitle: 'Wearable apparel & clean blankets',
+      available: publicStats?.availableStock > 0 ? 'Stock available' : '0 items available',
+      distance: 'No active point',
+      status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
+      statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '🧥'
     },
     {
       title: 'Books',
-      subtitle: 'NCERT Grade 6–10 curricula',
-      available: '12 items available',
-      distance: '3.4 km away',
-      status: 'Available',
-      statusVariant: 'success',
+      subtitle: 'Curriculum & educational books',
+      available: publicStats?.availableStock > 0 ? 'Stock available' : '0 items available',
+      distance: 'No active point',
+      status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
+      statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '📚'
     },
     {
       title: 'Other',
-      subtitle: 'First aid kits & sanitation supplies',
-      available: '6 items available',
-      distance: '4.2 km away',
-      status: 'Reserved',
-      statusVariant: 'warning',
+      subtitle: 'Care packs & hygiene supplies',
+      available: publicStats?.availableStock > 0 ? 'Stock available' : '0 items available',
+      distance: 'No active point',
+      status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
+      statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '📦'
     }
   ];
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#FFFFFF', color: '#1F2937', fontFamily: 'var(--font-family, Inter, sans-serif)' }}>
-      {/* 1. Header Navigation Bar */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid #E5E7EB',
-          padding: '0 24px'
-        }}
-      >
+    <div style={{ minHeight: '100vh', backgroundColor: 'var(--color-surface, #FFFFFF)', color: 'var(--color-text-primary, #26372F)', fontFamily: 'var(--font-family)' }}>
+      {/* 1. Refined Glassmorphism Sticky Header */}
+      <header className={`landing-header ${isScrolled ? 'scrolled' : ''}`}>
         <div
           style={{
             maxWidth: '1240px',
             margin: '0 auto',
-            height: '72px',
+            height: '68px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -157,222 +171,293 @@ export function LandingPage() {
           }}
         >
           {/* Logo */}
-          <NavLink to="/" style={{ textDecoration: 'none' }}>
+          <NavLink to="/" style={{ textDecoration: 'none' }} aria-label="JanaSeva Home">
             <JanaSevaLogo size={36} showTagline={true} />
           </NavLink>
 
-          {/* Nav Links */}
-          <nav style={{ display: 'flex', alignItems: 'center', gap: '32px' }} className="landing-desktop-nav">
+          {/* Desktop Nav Links */}
+          <nav className="landing-desktop-nav" aria-label="Primary Navigation">
             <a
               href="#home"
-              style={{
-                textDecoration: 'none',
-                color: 'var(--color-primary, #0F766E)',
-                fontWeight: 700,
-                fontSize: '14px',
-                borderBottom: '2px solid var(--color-primary, #0F766E)',
-                paddingBottom: '4px'
-              }}
+              className={`landing-nav-link ${activeSection === 'home' ? 'active' : ''}`}
             >
               Home
             </a>
-            <NavLink
-              to="/hubs"
-              style={{
-                textDecoration: 'none',
-                color: 'var(--color-text-secondary, #6B7280)',
-                fontWeight: 500,
-                fontSize: '14px'
-              }}
+            <a
+              href="#impact"
+              className={`landing-nav-link ${activeSection === 'impact' ? 'active' : ''}`}
             >
-              Explore
-            </NavLink>
+              Our Impact
+            </a>
             <a
               href="#how-it-works"
-              style={{
-                textDecoration: 'none',
-                color: 'var(--color-text-secondary, #6B7280)',
-                fontWeight: 500,
-                fontSize: '14px'
-              }}
+              className={`landing-nav-link ${activeSection === 'how-it-works' ? 'active' : ''}`}
             >
               How It Works
             </a>
             <a
-              href="#impact"
-              style={{
-                textDecoration: 'none',
-                color: 'var(--color-text-secondary, #6B7280)',
-                fontWeight: 500,
-                fontSize: '14px'
-              }}
-            >
-              Impact
-            </a>
-            <a
               href="#featured"
-              style={{
-                textDecoration: 'none',
-                color: 'var(--color-text-secondary, #6B7280)',
-                fontWeight: 500,
-                fontSize: '14px'
-              }}
+              className={`landing-nav-link ${activeSection === 'featured' ? 'active' : ''}`}
             >
               Resources
             </a>
           </nav>
 
-          {/* Action Buttons: Log In and Sign-up */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <NavLink
-              to="/hubs"
-              className="btn btn-secondary btn-sm"
-              style={{
-                borderRadius: '9999px',
-                padding: '8px 18px',
-                fontSize: '13px',
-                fontWeight: 600
-              }}
-            >
-              Explore Hubs
-            </NavLink>
+          {/* Desktop Action Buttons: Outlined Log In and Deep Pine Sign-up */}
+          <div className="landing-desktop-actions">
             <NavLink
               to="/login"
-              style={{
-                textDecoration: 'none',
-                color: 'var(--color-primary, #0F766E)',
-                fontSize: '13px',
-                fontWeight: 600,
-                padding: '8px 4px'
-              }}
+              className="landing-nav-login"
             >
               Log In
             </NavLink>
             <NavLink
               to="/register"
-              className="btn btn-primary btn-sm"
+              className="landing-btn-lift"
               style={{
-                borderRadius: '9999px',
+                borderRadius: 'var(--radius-full, 9999px)',
                 padding: '8px 22px',
-                fontSize: '13px',
-                fontWeight: 700,
-                backgroundColor: 'var(--color-primary, #0F766E)',
+                fontSize: 'var(--font-size-btn, 0.875rem)',
+                fontWeight: 'var(--font-weight-semibold, 600)',
+                lineHeight: 'var(--line-height-btn, 1.2)',
+                backgroundColor: 'var(--color-primary, #214B3D)',
                 color: '#FFFFFF',
-                boxShadow: '0 2px 8px rgba(15, 118, 110, 0.25)'
+                boxShadow: '0 2px 8px rgba(33, 75, 61, 0.25)',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '1px solid var(--color-primary, #214B3D)'
               }}
             >
               Sign-up
             </NavLink>
           </div>
+
+          {/* Mobile Navigation Toggle Button */}
+          <button
+            type="button"
+            className="landing-mobile-toggle"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
         </div>
+
+        {/* Mobile Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div className="landing-mobile-menu">
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: '14px' }} aria-label="Mobile Navigation Drawer">
+              <a
+                href="#home"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  textDecoration: 'none',
+                  color: 'var(--color-primary, #214B3D)',
+                  fontWeight: 'var(--font-weight-bold, 700)',
+                  fontSize: 'var(--font-size-body, 1rem)'
+                }}
+              >
+                Home
+              </a>
+              <a
+                href="#how-it-works"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  textDecoration: 'none',
+                  color: 'var(--color-text-primary, #26372F)',
+                  fontWeight: 'var(--font-weight-semibold, 600)',
+                  fontSize: 'var(--font-size-body, 1rem)'
+                }}
+              >
+                How It Works
+              </a>
+              <a
+                href="#impact"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  textDecoration: 'none',
+                  color: 'var(--color-text-primary, #26372F)',
+                  fontWeight: 'var(--font-weight-semibold, 600)',
+                  fontSize: 'var(--font-size-body, 1rem)'
+                }}
+              >
+                Our Impact
+              </a>
+              <a
+                href="#featured"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  textDecoration: 'none',
+                  color: 'var(--color-text-primary, #26372F)',
+                  fontWeight: 'var(--font-weight-semibold, 600)',
+                  fontSize: 'var(--font-size-body, 1rem)'
+                }}
+              >
+                Resources
+              </a>
+            </nav>
+            <div style={{ display: 'flex', gap: '10px', paddingTop: '14px', borderTop: '1px solid var(--color-border, #E1E7E2)' }}>
+              <NavLink
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="landing-nav-login"
+                style={{ flex: 1, textAlign: 'center', justifyContent: 'center', display: 'flex' }}
+              >
+                Log In
+              </NavLink>
+              <NavLink
+                to="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="btn btn-primary btn-sm landing-btn-lift"
+                style={{
+                  flex: 1,
+                  borderRadius: 'var(--radius-full, 9999px)',
+                  textAlign: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: 'var(--color-primary, #214B3D)',
+                  color: '#FFFFFF',
+                  fontWeight: 'var(--font-weight-semibold, 600)',
+                  fontSize: 'var(--font-size-btn, 0.875rem)'
+                }}
+              >
+                Sign-up
+              </NavLink>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* 2. Hero Section */}
       <section
         id="home"
         style={{
-          padding: '48px 24px 64px',
-          background: 'linear-gradient(180deg, #F8FAF9 0%, #FFFFFF 100%)',
+          scrollMarginTop: '88px',
+          padding: '56px 24px 68px',
+          backgroundColor: 'var(--color-bg-app, #F3F6F2)',
           overflow: 'hidden'
         }}
       >
         <div
+          className="landing-hero-grid"
           style={{
             maxWidth: '1240px',
-            margin: '0 auto',
-            display: 'grid',
-            gridTemplateColumns: 'minmax(320px, 1.15fr) minmax(340px, 1.35fr)',
-            gap: '48px',
-            alignItems: 'center'
+            margin: '0 auto'
           }}
         >
           {/* Left Column: Copy & Actions */}
           <div>
             {/* Pill Chip */}
             <div
+              className="landing-fade-up-1"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                backgroundColor: '#E6F4F1',
-                color: '#0F766E',
+                backgroundColor: 'var(--color-primary-soft, #D7E3DA)',
+                color: 'var(--color-primary, #214B3D)',
                 padding: '6px 14px',
-                borderRadius: '9999px',
-                fontSize: '12px',
-                fontWeight: 700,
+                borderRadius: 'var(--radius-full, 9999px)',
+                fontSize: 'var(--font-size-caption, 0.75rem)',
+                fontWeight: 'var(--font-weight-medium, 500)',
+                lineHeight: 'var(--line-height-caption, 1.4)',
                 marginBottom: '20px',
-                letterSpacing: '0.02em'
+                letterSpacing: '0.04em',
+                border: '1px solid rgba(33, 75, 61, 0.12)'
               }}
             >
               <span>🌿 Community • Resources • Hope</span>
             </div>
 
             <h1
+              className="landing-fade-up-2"
               style={{
-                fontSize: 'clamp(36px, 5vw, 56px)',
-                fontWeight: 800,
-                lineHeight: 1.1,
-                color: '#0F172A',
-                letterSpacing: '-0.03em',
-                marginBottom: '20px'
+                fontSize: 'var(--font-size-display, clamp(2.5rem, 4.2vw, 3.5rem))',
+                fontWeight: 'var(--font-weight-bold, 700)',
+                lineHeight: 'var(--line-height-display, 1.15)',
+                color: 'var(--color-text-primary, #26372F)',
+                letterSpacing: '-0.025em',
+                marginBottom: '18px',
+                textWrap: 'balance'
               }}
             >
               Small Actions.<br />
-              <span style={{ color: 'var(--color-primary, #0F766E)' }}>Big Impact.</span>
+              <span style={{ color: 'var(--color-primary, #214B3D)' }}>Big Impact.</span>
             </h1>
 
             <p
+              className="landing-fade-up-3 text-body"
               style={{
-                fontSize: '16px',
-                lineHeight: 1.6,
-                color: 'var(--color-text-secondary, #6B7280)',
+                fontSize: 'var(--font-size-body, 1rem)',
+                fontWeight: 'var(--font-weight-regular, 400)',
+                lineHeight: 'var(--line-height-body, 1.55)',
+                color: 'var(--color-text-secondary, #68766E)',
                 marginBottom: '32px',
-                maxWidth: '480px'
+                maxWidth: 'var(--content-max-width-prose, 68ch)'
               }}
             >
               JanaSeva connects people who have resources with those who need them. Together, we build stronger communities and a brighter future.
             </p>
 
             {/* CTAs */}
-            <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginBottom: '36px' }}>
+            <div
+              className="landing-fade-up-4"
+              style={{
+                display: 'flex',
+                gap: '14px',
+                flexWrap: 'wrap',
+                marginBottom: '36px',
+                alignItems: 'center'
+              }}
+            >
               <NavLink
                 to="/register"
-                className="btn btn-primary"
+                className="landing-btn-lift"
                 style={{
-                  borderRadius: '9999px',
+                  borderRadius: 'var(--radius-full, 9999px)',
                   padding: '12px 28px',
-                  fontSize: '14px',
-                  fontWeight: 700,
+                  fontSize: 'var(--font-size-btn-lg, 1rem)',
+                  fontWeight: 'var(--font-weight-semibold, 600)',
+                  lineHeight: 'var(--line-height-btn, 1.2)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  boxShadow: '0 4px 12px rgba(15, 118, 110, 0.3)'
+                  backgroundColor: 'var(--color-primary, #214B3D)',
+                  color: '#FFFFFF',
+                  boxShadow: '0 4px 14px rgba(33, 75, 61, 0.25)',
+                  border: 'none',
+                  textDecoration: 'none'
                 }}
               >
                 Get Started <ArrowRight size={16} />
               </NavLink>
-              <NavLink
-                to="/hubs"
-                className="btn btn-secondary"
+              <a
+                href="#featured"
+                className="landing-btn-lift"
                 style={{
-                  borderRadius: '9999px',
+                  borderRadius: 'var(--radius-full, 9999px)',
                   padding: '12px 26px',
-                  fontSize: '14px',
-                  fontWeight: 600
+                  fontSize: 'var(--font-size-btn-lg, 1rem)',
+                  fontWeight: 'var(--font-weight-medium, 500)',
+                  lineHeight: 'var(--line-height-btn, 1.2)',
+                  backgroundColor: 'var(--color-surface, #FFFFFF)',
+                  border: '1px solid var(--color-border, #E1E7E2)',
+                  color: 'var(--color-primary, #214B3D)',
+                  textDecoration: 'none'
                 }}
               >
                 Explore Resources
-              </NavLink>
+              </a>
             </div>
 
             {/* 4 Quick Category / Feature Pills */}
             <div
+              className="landing-pills-grid landing-fade-up-5"
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '12px',
-                paddingTop: '20px',
-                borderTop: '1px solid #E5E7EB'
+                paddingTop: '24px',
+                borderTop: '1px solid var(--color-border, #E1E7E2)'
               }}
             >
               {[
@@ -383,22 +468,30 @@ export function LandingPage() {
               ].map(({ title, icon: Icon }) => (
                 <div key={title} style={{ textAlign: 'center' }}>
                   <div
+                    className="landing-icon-circle"
                     style={{
-                      width: '42px',
-                      height: '42px',
+                      width: '44px',
+                      height: '44px',
                       borderRadius: '50%',
-                      backgroundColor: '#E6F4F1',
-                      color: '#0F766E',
+                      backgroundColor: 'var(--color-primary-soft, #D7E3DA)',
+                      color: 'var(--color-primary, #214B3D)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       margin: '0 auto 8px',
-                      transition: 'transform 0.2s ease'
+                      transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease'
                     }}
                   >
                     <Icon size={18} />
                   </div>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#334155' }}>
+                  <div
+                    style={{
+                      fontSize: 'var(--font-size-caption, 0.75rem)',
+                      fontWeight: 'var(--font-weight-medium, 500)',
+                      lineHeight: 'var(--line-height-caption, 1.4)',
+                      color: 'var(--color-text-primary, #26372F)'
+                    }}
+                  >
                     {title}
                   </div>
                 </div>
@@ -406,51 +499,64 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Right Column: Hero Illustration & Floating Badge */}
-          <div style={{ position: 'relative' }}>
-            <HeroHandoverIllustration
+          {/* Right Column: Hero Illustration with Subtle Elevation */}
+          <div
+            className="landing-fade-in"
+            style={{
+              position: 'relative',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center'
+            }}
+          >
+            <div
+              className="landing-interactive-card"
               style={{
                 width: '100%',
-                height: 'auto',
-                maxHeight: '420px',
-                borderRadius: '24px',
-                border: '1px solid #E5E7EB',
-                boxShadow: '0 20px 35px -10px rgba(15, 118, 110, 0.15)',
-                objectFit: 'cover'
+                borderRadius: 'var(--radius-panel, 24px)',
+                overflow: 'hidden',
+                border: '1px solid var(--color-border, #E1E7E2)',
+                boxShadow: '0 16px 36px -8px rgba(33, 75, 61, 0.12)',
+                backgroundColor: 'var(--color-surface, #FFFFFF)'
               }}
-            />
+            >
+              <HeroHandoverIllustration
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: '410px',
+                  objectFit: 'cover',
+                  display: 'block'
+                }}
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Section: Our Impact */}
+      {/* 3. Section: Our Impact (With ShareFood Authentic Image) */}
       <section
         id="impact"
         style={{
-          padding: '64px 24px',
-          backgroundColor: '#FFFFFF'
+          scrollMarginTop: '88px',
+          padding: '72px 24px',
+          backgroundColor: 'var(--color-surface, #FFFFFF)'
         }}
       >
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(320px, 1.2fr) minmax(300px, 1fr)',
-              gap: '40px',
-              alignItems: 'center'
-            }}
-          >
+          <div className="landing-impact-grid">
             {/* Left Content */}
             <div>
               <span
                 style={{
-                  backgroundColor: '#E6F4F1',
-                  color: '#0F766E',
-                  fontSize: '11px',
-                  fontWeight: 800,
+                  backgroundColor: 'var(--color-primary-soft, #D7E3DA)',
+                  color: 'var(--color-primary, #214B3D)',
+                  fontSize: 'var(--font-size-caption, 0.75rem)',
+                  fontWeight: 'var(--font-weight-medium, 500)',
+                  lineHeight: 'var(--line-height-caption, 1.4)',
                   textTransform: 'uppercase',
                   padding: '4px 12px',
-                  borderRadius: '9999px',
+                  borderRadius: 'var(--radius-full, 9999px)',
                   letterSpacing: '0.08em'
                 }}
               >
@@ -458,34 +564,48 @@ export function LandingPage() {
               </span>
               <h2
                 style={{
-                  fontSize: '32px',
-                  fontWeight: 800,
-                  color: '#0F172A',
-                  letterSpacing: '-0.02em',
-                  margin: '12px 0 8px'
+                  fontSize: 'var(--font-size-h2, clamp(1.5rem, 2.4vw, 1.75rem))',
+                  fontWeight: 'var(--font-weight-semibold, 600)',
+                  lineHeight: 'var(--line-height-h2, 1.3)',
+                  color: 'var(--color-text-primary, #26372F)',
+                  letterSpacing: '-0.015em',
+                  margin: '12px 0 8px',
+                  textWrap: 'balance'
                 }}
               >
                 Real People. Real Change.
               </h2>
-              <p style={{ color: '#6B7280', fontSize: '15px', lineHeight: 1.6, marginBottom: '28px', maxWidth: '520px' }}>
+              <p
+                className="text-body"
+                style={{
+                  color: 'var(--color-text-secondary, #68766E)',
+                  fontSize: 'var(--font-size-body, 1rem)',
+                  fontWeight: 'var(--font-weight-regular, 400)',
+                  lineHeight: 'var(--line-height-body, 1.55)',
+                  marginBottom: '28px',
+                  maxWidth: 'var(--content-max-width-prose, 68ch)'
+                }}
+              >
                 Every contribution makes a difference. Together, we help reduce waste, provide nutritious food, and support communities in need across verified local distribution hubs.
               </p>
 
               {/* 4 Impact Stat Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginBottom: '24px' }}>
+              <div className="landing-stats-grid" style={{ alignItems: 'stretch' }}>
                 {stats.map((s) => {
                   const Icon = s.icon;
                   return (
                     <div
                       key={s.label}
+                      className="landing-interactive-card"
                       style={{
                         padding: '16px 20px',
-                        borderRadius: '16px',
-                        border: '1px solid #E5E7EB',
-                        backgroundColor: '#F8FAF9',
+                        borderRadius: 'var(--radius-card, 16px)',
+                        border: '1px solid var(--color-border, #E1E7E2)',
+                        backgroundColor: 'var(--color-bg-app, #F3F6F2)',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '14px'
+                        gap: '14px',
+                        height: '100%'
                       }}
                     >
                       <div
@@ -504,10 +624,25 @@ export function LandingPage() {
                         <Icon size={22} />
                       </div>
                       <div>
-                        <div style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', lineHeight: 1.1 }}>
+                        <div
+                          style={{
+                            fontSize: 'var(--font-size-h3, 1.25rem)',
+                            fontWeight: 'var(--font-weight-bold, 700)',
+                            color: 'var(--color-text-primary, #26372F)',
+                            lineHeight: 'var(--line-height-tight, 1.2)'
+                          }}
+                        >
                           {s.value}
                         </div>
-                        <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '2px', fontWeight: 500 }}>
+                        <div
+                          style={{
+                            fontSize: 'var(--font-size-caption, 0.75rem)',
+                            fontWeight: 'var(--font-weight-medium, 500)',
+                            lineHeight: 'var(--line-height-caption, 1.4)',
+                            color: 'var(--color-text-secondary, #68766E)',
+                            marginTop: '3px'
+                          }}
+                        >
                           {s.label}
                         </div>
                       </div>
@@ -520,49 +655,102 @@ export function LandingPage() {
               <div
                 style={{
                   fontStyle: 'italic',
-                  color: '#0F766E',
-                  fontSize: '15px',
-                  fontWeight: 500
+                  color: 'var(--color-primary, #214B3D)',
+                  fontSize: 'var(--font-size-secondary, 0.875rem)',
+                  fontWeight: 'var(--font-weight-medium, 500)',
+                  lineHeight: 'var(--line-height-secondary, 1.5)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
                 }}
               >
-                "Because a little kindness goes a long way..."
+                <span>"Because a little kindness goes a long way..."</span>
               </div>
             </div>
 
-            {/* Right Media Card (Sapling Hands) */}
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
+            {/* Right Media: ShareFood authentic photo replacing sapling card */}
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
               <div
+                className="landing-interactive-card"
                 style={{
                   position: 'relative',
-                  borderRadius: '20px',
+                  borderRadius: 'var(--radius-panel, 24px)',
                   overflow: 'hidden',
-                  boxShadow: 'var(--shadow-md)',
-                  border: '1px solid #E5E7EB',
-                  backgroundColor: '#F0FDF4',
-                  padding: '24px',
-                  textAlign: 'center',
-                  maxWidth: '360px',
+                  boxShadow: '0 16px 36px -8px rgba(33, 75, 61, 0.14)',
+                  border: '1px solid var(--color-border, #E1E7E2)',
+                  backgroundColor: 'var(--color-surface, #FFFFFF)',
+                  maxWidth: '420px',
                   width: '100%'
                 }}
               >
-                <SaplingHandsIllustration size={220} style={{ margin: '0 auto 16px' }} />
-
+                <img
+                  src="/ShareFood.png"
+                  alt="Children sharing warm nutritious food through community outreach"
+                  style={{
+                    width: '100%',
+                    height: '380px',
+                    objectFit: 'cover',
+                    objectPosition: 'center 20%',
+                    display: 'block'
+                  }}
+                />
+                {/* Floating Glassmorphic Badge */}
                 <div
                   style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '9999px',
-                    padding: '8px 18px',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'inline-flex',
+                    position: 'absolute',
+                    bottom: '16px',
+                    left: '16px',
+                    right: '16px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                    borderRadius: '14px',
+                    padding: '10px 16px',
+                    border: '1px solid rgba(225, 231, 226, 0.8)',
+                    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
+                    display: 'flex',
                     alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#0F766E'
+                    gap: '10px'
                   }}
                 >
-                  <Heart size={14} fill="#0F766E" />
-                  <span>Be the reason for someone's smile</span>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      backgroundColor: 'var(--color-success-soft, #E2EDE6)',
+                      color: 'var(--color-primary, #214B3D)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}
+                  >
+                    <Heart size={16} fill="var(--color-primary, #214B3D)" />
+                  </div>
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 'var(--font-size-secondary, 0.875rem)',
+                        fontWeight: 'var(--font-weight-semibold, 600)',
+                        lineHeight: 1.25,
+                        color: 'var(--color-text-primary, #26372F)'
+                      }}
+                    >
+                      Direct Dignified Support
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 'var(--font-size-caption, 0.75rem)',
+                        fontWeight: 'var(--font-weight-regular, 400)',
+                        lineHeight: 1.35,
+                        color: 'var(--color-text-secondary, #68766E)',
+                        marginTop: '2px'
+                      }}
+                    >
+                      Providing nutritious meals where it matters most
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -574,21 +762,23 @@ export function LandingPage() {
       <section
         id="how-it-works"
         style={{
-          padding: '64px 24px',
-          backgroundColor: '#F8FAF9'
+          scrollMarginTop: '88px',
+          padding: '72px 24px',
+          backgroundColor: 'var(--color-bg-app, #F3F6F2)'
         }}
       >
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '44px' }}>
             <span
               style={{
-                backgroundColor: '#E6F4F1',
-                color: '#0F766E',
-                fontSize: '11px',
-                fontWeight: 800,
+                backgroundColor: 'var(--color-primary-soft, #D7E3DA)',
+                color: 'var(--color-primary, #214B3D)',
+                fontSize: 'var(--font-size-caption, 0.75rem)',
+                fontWeight: 'var(--font-weight-medium, 500)',
+                lineHeight: 'var(--line-height-caption, 1.4)',
                 textTransform: 'uppercase',
                 padding: '4px 12px',
-                borderRadius: '9999px',
+                borderRadius: 'var(--radius-full, 9999px)',
                 letterSpacing: '0.08em'
               }}
             >
@@ -596,16 +786,28 @@ export function LandingPage() {
             </span>
             <h2
               style={{
-                fontSize: '32px',
-                fontWeight: 800,
-                color: '#0F172A',
-                letterSpacing: '-0.02em',
-                margin: '12px 0 8px'
+                fontSize: 'var(--font-size-h2, clamp(1.5rem, 2.4vw, 1.75rem))',
+                fontWeight: 'var(--font-weight-semibold, 600)',
+                lineHeight: 'var(--line-height-h2, 1.3)',
+                color: 'var(--color-text-primary, #26372F)',
+                letterSpacing: '-0.015em',
+                margin: '12px 0 8px',
+                textWrap: 'balance'
               }}
             >
               Simple Steps. Big Impact.
             </h2>
-            <p style={{ color: '#6B7280', fontSize: '15px', maxWidth: '540px', margin: '0 auto' }}>
+            <p
+              className="text-body"
+              style={{
+                color: 'var(--color-text-secondary, #68766E)',
+                fontSize: 'var(--font-size-body, 1rem)',
+                fontWeight: 'var(--font-weight-regular, 400)',
+                lineHeight: 'var(--line-height-body, 1.55)',
+                maxWidth: '560px',
+                margin: '0 auto'
+              }}
+            >
               Four straightforward steps to redistribute resources transparently with end-to-end audit accountability.
             </p>
           </div>
@@ -614,7 +816,8 @@ export function LandingPage() {
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: '20px'
+              gap: '20px',
+              alignItems: 'stretch'
             }}
           >
             {steps.map((step) => {
@@ -622,29 +825,30 @@ export function LandingPage() {
               return (
                 <div
                   key={step.num}
+                  className="landing-interactive-card"
                   style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '16px',
+                    backgroundColor: 'var(--color-surface, #FFFFFF)',
+                    borderRadius: 'var(--radius-card, 18px)',
                     padding: '24px',
-                    border: '1px solid #E5E7EB',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
+                    border: '1px solid var(--color-border, #E1E7E2)',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    minHeight: '220px'
+                    height: '100%'
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
                       <div
                         style={{
                           width: '32px',
                           height: '32px',
                           borderRadius: '50%',
-                          backgroundColor: '#0F766E',
+                          backgroundColor: 'var(--color-primary, #214B3D)',
                           color: '#FFFFFF',
-                          fontWeight: 700,
-                          fontSize: '14px',
+                          fontWeight: 'var(--font-weight-bold, 700)',
+                          fontSize: 'var(--font-size-caption, 0.75rem)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center'
@@ -657,8 +861,8 @@ export function LandingPage() {
                           width: '38px',
                           height: '38px',
                           borderRadius: '10px',
-                          backgroundColor: '#E6F4F1',
-                          color: '#0F766E',
+                          backgroundColor: 'var(--color-primary-soft, #D7E3DA)',
+                          color: 'var(--color-primary, #214B3D)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center'
@@ -668,16 +872,43 @@ export function LandingPage() {
                       </div>
                     </div>
 
-                    <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#1F2937', marginBottom: '8px' }}>
+                    <h3
+                      style={{
+                        fontSize: 'var(--font-size-h4, 1.125rem)',
+                        fontWeight: 'var(--font-weight-semibold, 600)',
+                        lineHeight: 'var(--line-height-h4, 1.4)',
+                        color: 'var(--color-text-primary, #26372F)',
+                        marginBottom: '8px'
+                      }}
+                    >
                       {step.title}
                     </h3>
-                    <p style={{ fontSize: '13px', color: '#6B7280', lineHeight: 1.5, margin: 0 }}>
+                    <p
+                      style={{
+                        fontSize: 'var(--font-size-secondary, 0.875rem)',
+                        fontWeight: 'var(--font-weight-regular, 400)',
+                        color: 'var(--color-text-secondary, #68766E)',
+                        lineHeight: 'var(--line-height-secondary, 1.5)',
+                        margin: 0
+                      }}
+                    >
                       {step.desc}
                     </p>
                   </div>
 
-                  <div style={{ paddingTop: '16px', borderTop: '1px solid #F3F4F6', display: 'flex', alignItems: 'center', color: '#0F766E', fontSize: '12px', fontWeight: 600 }}>
-                    <span>Step {step.num} Details</span>
+                  <div
+                    style={{
+                      paddingTop: '16px',
+                      borderTop: '1px solid var(--color-border, #E1E7E2)',
+                      marginTop: '16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      color: 'var(--color-primary, #214B3D)',
+                      fontSize: 'var(--font-size-caption, 0.75rem)',
+                      fontWeight: 'var(--font-weight-semibold, 600)'
+                    }}
+                  >
+                    <span>Step {step.num} Overview</span>
                     <ChevronRight size={14} style={{ marginLeft: 'auto' }} />
                   </div>
                 </div>
@@ -691,28 +922,49 @@ export function LandingPage() {
       <section
         id="featured"
         style={{
-          padding: '64px 24px',
-          backgroundColor: '#FFFFFF'
+          scrollMarginTop: '88px',
+          padding: '72px 24px',
+          backgroundColor: 'var(--color-surface, #FFFFFF)'
         }}
       >
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
             <div>
-              <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', margin: '0 0 6px 0' }}>
+              <h2
+                style={{
+                  fontSize: 'var(--font-size-h2, clamp(1.5rem, 2.4vw, 1.75rem))',
+                  fontWeight: 'var(--font-weight-semibold, 600)',
+                  lineHeight: 'var(--line-height-h2, 1.3)',
+                  color: 'var(--color-text-primary, #26372F)',
+                  letterSpacing: '-0.015em',
+                  margin: '0 0 6px 0'
+                }}
+              >
                 Featured Resources
               </h2>
-              <p style={{ color: '#6B7280', fontSize: '14px', margin: 0 }}>
+              <p
+                style={{
+                  color: 'var(--color-text-secondary, #68766E)',
+                  fontSize: 'var(--font-size-secondary, 0.875rem)',
+                  fontWeight: 'var(--font-weight-regular, 400)',
+                  lineHeight: 'var(--line-height-secondary, 1.5)',
+                  margin: 0
+                }}
+              >
                 Discover what's available in your community right now.
               </p>
             </div>
             <NavLink
-              to="/hubs"
-              className="btn btn-secondary btn-sm"
+              to="/explore"
+              className="btn btn-secondary btn-sm landing-btn-lift"
               style={{
-                borderRadius: '9999px',
+                borderRadius: 'var(--radius-full, 9999px)',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px'
+                gap: '6px',
+                fontSize: 'var(--font-size-btn, 0.875rem)',
+                fontWeight: 'var(--font-weight-medium, 500)',
+                lineHeight: 'var(--line-height-btn, 1.2)'
               }}
             >
               View All Resources <ArrowRight size={14} />
@@ -723,30 +975,32 @@ export function LandingPage() {
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '20px'
+              gap: '20px',
+              alignItems: 'stretch'
             }}
           >
             {featuredResources.map((res) => (
               <div
                 key={res.title}
+                className="landing-interactive-card"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  border: '1px solid #E5E7EB',
+                  backgroundColor: 'var(--color-surface, #FFFFFF)',
+                  borderRadius: 'var(--radius-card, 18px)',
+                  border: '1px solid var(--color-border, #E1E7E2)',
                   padding: '20px',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease'
+                  height: '100%'
                 }}
               >
                 <div>
                   <div
                     style={{
                       height: '110px',
-                      backgroundColor: '#F8FAF9',
-                      borderRadius: '12px',
+                      backgroundColor: 'var(--color-bg-app, #F3F6F2)',
+                      borderRadius: 'var(--radius-control, 12px)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -757,35 +1011,68 @@ export function LandingPage() {
                     {res.icon}
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                    <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#1F2937', margin: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <h3
+                      style={{
+                        fontSize: 'var(--font-size-h4, 1.125rem)',
+                        fontWeight: 'var(--font-weight-semibold, 600)',
+                        lineHeight: 1.3,
+                        color: 'var(--color-text-primary, #26372F)',
+                        margin: 0
+                      }}
+                    >
                       {res.title}
                     </h3>
                     <span
                       style={{
-                        backgroundColor: res.statusVariant === 'success' ? '#D1FAE5' : '#FEF3C7',
-                        color: res.statusVariant === 'success' ? '#059669' : '#D97706',
-                        fontSize: '11px',
-                        fontWeight: 700,
+                        backgroundColor: res.statusVariant === 'success' ? 'var(--color-success-soft, #E2EDE6)' : 'var(--color-warning-soft, #FDF4E2)',
+                        color: res.statusVariant === 'success' ? 'var(--color-success, #2F6B48)' : 'var(--color-warning, #946200)',
+                        fontSize: 'var(--font-size-caption, 0.75rem)',
+                        fontWeight: 'var(--font-weight-medium, 500)',
+                        lineHeight: 'var(--line-height-caption, 1.4)',
                         padding: '2px 8px',
-                        borderRadius: '10px'
+                        borderRadius: 'var(--radius-full, 9999px)'
                       }}
                     >
                       {res.status}
                     </span>
                   </div>
 
-                  <p style={{ fontSize: '12px', color: '#6B7280', margin: '0 0 12px 0' }}>
+                  <p
+                    style={{
+                      fontSize: 'var(--font-size-secondary, 0.875rem)',
+                      fontWeight: 'var(--font-weight-regular, 400)',
+                      lineHeight: 'var(--line-height-secondary, 1.5)',
+                      color: 'var(--color-text-secondary, #68766E)',
+                      margin: '0 0 14px 0'
+                    }}
+                  >
                     {res.subtitle}
                   </p>
                 </div>
 
-                <div style={{ paddingTop: '12px', borderTop: '1px solid #F3F4F6' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0F766E', marginBottom: '2px' }}>
+                <div style={{ paddingTop: '12px', borderTop: '1px solid var(--color-border, #E1E7E2)', marginTop: 'auto' }}>
+                  <div
+                    style={{
+                      fontSize: 'var(--font-size-secondary, 0.875rem)',
+                      fontWeight: 'var(--font-weight-semibold, 600)',
+                      color: 'var(--color-primary, #214B3D)',
+                      marginBottom: '3px'
+                    }}
+                  >
                     {res.available}
                   </div>
-                  <div style={{ fontSize: '11px', color: '#9CA3AF', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <MapPin size={11} /> {res.distance}
+                  <div
+                    style={{
+                      fontSize: 'var(--font-size-caption, 0.75rem)',
+                      fontWeight: 'var(--font-weight-regular, 400)',
+                      color: 'var(--color-text-secondary, #68766E)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    <MapPin size={12} /> {res.distance}
                   </div>
                 </div>
               </div>
@@ -794,98 +1081,100 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 6. Closing Call-To-Action & Footer */}
-      <section style={{ padding: '0 24px 48px' }}>
+      {/* 6. Closing Call-To-Action (Final Bottom Section — Intentional, Clean Termination) */}
+      <section style={{ padding: '0 24px 72px' }}>
         <div
+          className="landing-interactive-card"
           style={{
             maxWidth: '1240px',
             margin: '0 auto',
-            backgroundColor: '#0F766E',
-            backgroundImage: 'radial-gradient(circle at 10% 20%, #115E59 0%, #0F766E 90%)',
-            borderRadius: '24px',
-            padding: '48px 32px',
+            backgroundColor: 'var(--color-primary, #214B3D)',
+            borderRadius: 'var(--radius-panel, 24px)',
+            padding: '52px 32px',
             textAlign: 'center',
             color: '#FFFFFF',
             position: 'relative',
-            overflow: 'hidden'
+            overflow: 'hidden',
+            boxShadow: '0 16px 36px -8px rgba(33, 75, 61, 0.25)'
           }}
         >
-          {/* Decorative Leaf Elements */}
+          {/* Subtle Organic Decorative Elements */}
           <div
             style={{
               position: 'absolute',
-              top: '-20px',
-              left: '20px',
-              fontSize: '80px',
-              opacity: 0.1,
-              pointerEvents: 'none'
+              top: '-15px',
+              left: '24px',
+              fontSize: '76px',
+              opacity: 0.08,
+              pointerEvents: 'none',
+              userSelect: 'none'
             }}
+            aria-hidden="true"
           >
             🌿
           </div>
           <div
             style={{
               position: 'absolute',
-              bottom: '-20px',
-              right: '20px',
-              fontSize: '80px',
-              opacity: 0.1,
-              pointerEvents: 'none'
+              bottom: '-15px',
+              right: '24px',
+              fontSize: '76px',
+              opacity: 0.08,
+              pointerEvents: 'none',
+              userSelect: 'none'
             }}
+            aria-hidden="true"
           >
             🌱
           </div>
 
-          <h2 style={{ fontSize: '32px', fontWeight: 800, marginBottom: '12px', letterSpacing: '-0.02em' }}>
+          <h2
+            style={{
+              fontSize: 'var(--font-size-h1, clamp(2rem, 3.2vw, 2.25rem))',
+              fontWeight: 'var(--font-weight-bold, 700)',
+              lineHeight: 'var(--line-height-h1, 1.2)',
+              marginBottom: '14px',
+              letterSpacing: '-0.02em',
+              textWrap: 'balance'
+            }}
+          >
             Join JanaSeva Today
           </h2>
-          <p style={{ fontSize: '16px', opacity: 0.9, maxWidth: '520px', margin: '0 auto 28px', lineHeight: 1.5 }}>
+          <p
+            style={{
+              fontSize: 'var(--font-size-body, 1rem)',
+              fontWeight: 'var(--font-weight-regular, 400)',
+              lineHeight: 'var(--line-height-body, 1.55)',
+              opacity: 0.92,
+              maxWidth: '520px',
+              margin: '0 auto 30px'
+            }}
+          >
             Be a part of something bigger. Contribute. Volunteer. Create real, lasting community impact.
           </p>
 
           <NavLink
             to="/register"
-            className="btn"
+            className="landing-btn-lift"
             style={{
-              backgroundColor: '#F59E0B',
-              color: '#FFFFFF',
-              borderRadius: '9999px',
-              padding: '14px 36px',
-              fontSize: '15px',
-              fontWeight: 700,
+              backgroundColor: 'var(--color-primary-soft, #D7E3DA)',
+              color: 'var(--color-primary, #214B3D)',
+              borderRadius: 'var(--radius-full, 9999px)',
+              padding: '13px 36px',
+              fontSize: 'var(--font-size-btn-lg, 1rem)',
+              fontWeight: 'var(--font-weight-semibold, 600)',
+              lineHeight: 'var(--line-height-btn, 1.2)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
-              boxShadow: '0 4px 14px rgba(245, 158, 11, 0.4)'
+              textDecoration: 'none',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.15)'
             }}
           >
             Sign-up Now <ArrowRight size={16} />
           </NavLink>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer style={{ borderTop: '1px solid #E5E7EB', padding: '32px 24px', backgroundColor: '#F8FAF9', fontSize: '13px', color: '#6B7280' }}>
-        <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            © 2026 JanaSeva Platform • Decentralized Community Resource Redistribution
-          </div>
-          <div style={{ display: 'flex', gap: '20px' }}>
-            <NavLink to="/login" style={{ color: '#0F766E', textDecoration: 'none', fontWeight: 600 }}>
-              Log In
-            </NavLink>
-            <NavLink to="/register" style={{ color: '#0F766E', textDecoration: 'none', fontWeight: 600 }}>
-              Sign-up
-            </NavLink>
-            <a href="http://localhost:3001" target="_blank" rel="noopener noreferrer" style={{ color: '#0F766E', textDecoration: 'none', fontWeight: 600 }}>
-              Hub Terminal Kiosk
-            </a>
-            <NavLink to="/admin/overview" style={{ color: '#0F766E', textDecoration: 'none', fontWeight: 600 }}>
-              Admin Console
-            </NavLink>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

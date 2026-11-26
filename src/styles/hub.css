@@ -2,16 +2,17 @@
 /* Modern Web Application UI/UX with Live Resource Tracking */
 
 :root {
-  --hub-primary-blue: #1668E8;
-  --hub-primary-blue-hover: #1255C0;
-  --hub-primary-blue-soft: #EBF3FE;
-  --hub-success-green: #10B981;
-  --hub-success-green-soft: #ECFDF5;
-  --hub-bg-canvas: #F8FAFC;
+  --hub-primary-blue: #214B3D;
+  --hub-primary-blue-hover: #19392E;
+  --hub-primary-blue-soft: #D7E3DA;
+  --hub-accent: #8DAA99;
+  --hub-success-green: #2F6B48;
+  --hub-success-green-soft: #E2EDE6;
+  --hub-bg-canvas: #F3F6F2;
   --hub-surface: #FFFFFF;
-  --hub-text-dark: #1E293B;
-  --hub-text-muted: #64748B;
-  --hub-border-subtle: #E2E8F0;
+  --hub-text-dark: #26372F;
+  --hub-text-muted: #68766E;
+  --hub-border-subtle: #E1E7E2;
   --hub-radius-card: 20px;
   --hub-radius-btn: 12px;
 }
@@ -76,13 +77,13 @@ body {
 }
 
 .hub-dropdown-btn:hover {
-  background-color: #F0FDF4;
-  border-color: #0E7465;
-  box-shadow: 0 2px 8px rgba(14, 116, 101, 0.12);
+  background-color: #F3F6F2;
+  border-color: #214B3D;
+  box-shadow: 0 2px 8px rgba(33, 75, 61, 0.12);
 }
 
 .hub-dropdown-badge {
-  background: linear-gradient(135deg, #0E7465 0%, #059669 100%);
+  background: linear-gradient(135deg, #214B3D 0%, #2F6B48 100%);
   color: #FFFFFF;
   font-size: 10px;
   font-weight: 800;
@@ -90,7 +91,7 @@ body {
   letter-spacing: 0.05em;
   padding: 3px 8px;
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(14, 116, 101, 0.25);
+  box-shadow: 0 1px 3px rgba(33, 75, 61, 0.25);
 }
 
 .hub-dropdown-selected-info {
@@ -102,28 +103,28 @@ body {
 .hub-dropdown-name {
   font-size: 13.5px;
   font-weight: 700;
-  color: #1F2937;
+  color: #26372F;
   letter-spacing: -0.01em;
 }
 
 .hub-dropdown-sub {
   font-size: 11px;
   font-weight: 700;
-  color: #0E7465;
-  background-color: #E6F4F1;
+  color: #214B3D;
+  background-color: #D7E3DA;
   padding: 2px 6px;
   border-radius: 6px;
   font-family: monospace;
 }
 
 .hub-dropdown-chevron {
-  color: #64748B;
+  color: #68766E;
   transition: transform 0.2s ease, color 0.2s ease;
 }
 
 .hub-dropdown-chevron.rotated {
   transform: rotate(180deg);
-  color: #0E7465;
+  color: #214B3D;
 }
 
 /* Dropdown Backdrop & Popover Menu */
@@ -178,8 +179,8 @@ body {
 .hub-dropdown-count {
   font-size: 11px;
   font-weight: 700;
-  color: #0E7465;
-  background-color: #CCFBF1;
+  color: #214B3D;
+  background-color: #D7E3DA;
   padding: 2px 8px;
   border-radius: 9999px;
 }
@@ -214,16 +215,16 @@ body {
 }
 
 .hub-dropdown-option.selected {
-  background-color: #F0FDF4;
-  border-color: #A7F3D0;
+  background-color: #F3F6F2;
+  border-color: #8DAA99;
 }
 
 .hub-option-icon {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background-color: #F1F5F9;
-  color: #64748B;
+  background-color: #EBF0EC;
+  color: #68766E;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -232,9 +233,9 @@ body {
 }
 
 .hub-option-icon.active {
-  background: linear-gradient(135deg, #0E7465 0%, #059669 100%);
+  background: linear-gradient(135deg, #214B3D 0%, #2F6B48 100%);
   color: #FFFFFF;
-  box-shadow: 0 2px 6px rgba(14, 116, 101, 0.25);
+  box-shadow: 0 2px 6px rgba(33, 75, 61, 0.25);
 }
 
 .hub-option-content {
@@ -252,7 +253,7 @@ body {
 .hub-option-name {
   font-size: 13.5px;
   font-weight: 700;
-  color: #1F2937;
+  color: #26372F;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -261,8 +262,8 @@ body {
 .hub-option-terminal {
   font-size: 10.5px;
   font-weight: 700;
-  color: #0E7465;
-  background-color: #CCFBF1;
+  color: #214B3D;
+  background-color: #D7E3DA;
   padding: 1px 6px;
   border-radius: 4px;
   font-family: monospace;
@@ -278,7 +279,7 @@ body {
 
 .hub-option-address {
   font-size: 11.5px;
-  color: #64748B;
+  color: #68766E;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -288,14 +289,14 @@ body {
 .hub-option-stock {
   font-size: 11.5px;
   font-weight: 700;
-  color: #0284C7;
-  background-color: #F0F9FF;
+  color: #214B3D;
+  background-color: #D7E3DA;
   padding: 1px 6px;
   border-radius: 4px;
 }
 
 .hub-option-check {
-  color: #0E7465;
+  color: #214B3D;
   flex-shrink: 0;
   margin-left: 4px;
 }
@@ -304,46 +305,45 @@ body {
 .hub-inventory-ticker {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background-color: #F8FAFC;
-  padding: 6px 16px;
+  gap: 8px;
+  background-color: #F3F6F2;
+  padding: 5px 14px;
   border-radius: 9999px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #E1E7E2;
 }
 
 .hub-ticker-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   padding: 4px 10px;
   border-radius: 9999px;
+  background-color: #FFFFFF;
+  color: #26372F;
+  border: 1px solid #E1E7E2;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition: all 0.2s ease;
 }
 
-.hub-ticker-badge.food {
-  background-color: #FFF7ED;
-  color: #EA580C;
-  border: 1px solid #FED7AA;
+.hub-ticker-badge svg {
+  color: #214B3D;
+  flex-shrink: 0;
 }
 
-.hub-ticker-badge.cloth {
-  background-color: #F0F9FF;
-  color: #0284C7;
-  border: 1px solid #BAE6FD;
-}
-
-.hub-ticker-badge.books {
-  background-color: #F0FDF4;
-  color: #16A34A;
-  border: 1px solid #BBF7D0;
-}
-
+.hub-ticker-badge.food,
+.hub-ticker-badge.cloth,
+.hub-ticker-badge.books,
 .hub-ticker-badge.other {
-  background-color: #FAF5FF;
-  color: #9333EA;
-  border: 1px solid #E9D5FF;
+  background-color: #FFFFFF;
+  color: #26372F;
+  border: 1px solid #E1E7E2;
+}
+
+.hub-ticker-badge:hover {
+  background-color: #F8FAFC;
+  border-color: #8DAA99;
 }
 
 /* Web App Main Content Container */
@@ -521,7 +521,8 @@ body {
 .hub-category-card-web {
   padding: 28px 20px;
   border-radius: 20px;
-  border: 1.5px solid transparent;
+  border: 1.5px solid #E1E7E2;
+  background-color: #FFFFFF;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -533,20 +534,24 @@ body {
 
 .hub-category-card-web:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.09);
+  border-color: #214B3D;
+  box-shadow: 0 10px 24px -4px rgba(33, 75, 61, 0.1);
 }
 
-.hub-category-card-web.food { background-color: #FFF7ED; border-color: #FED7AA; }
-.hub-category-card-web.food:hover { border-color: #F97316; }
+.hub-category-card-web.food,
+.hub-category-card-web.cloth,
+.hub-category-card-web.books,
+.hub-category-card-web.other {
+  background-color: #FFFFFF;
+  border-color: #E1E7E2;
+}
 
-.hub-category-card-web.cloth { background-color: #F0F9FF; border-color: #BAE6FD; }
-.hub-category-card-web.cloth:hover { border-color: #0284C7; }
-
-.hub-category-card-web.books { background-color: #F0FDF4; border-color: #BBF7D0; }
-.hub-category-card-web.books:hover { border-color: #16A34A; }
-
-.hub-category-card-web.other { background-color: #FAF5FF; border-color: #E9D5FF; }
-.hub-category-card-web.other:hover { border-color: #9333EA; }
+.hub-category-card-web.food:hover,
+.hub-category-card-web.cloth:hover,
+.hub-category-card-web.books:hover,
+.hub-category-card-web.other:hover {
+  border-color: #214B3D;
+}
 
 .hub-category-icon-wrapper-web {
   width: 64px;
@@ -556,6 +561,14 @@ body {
   align-items: center;
   justify-content: center;
   margin-bottom: 14px;
+  background-color: #F3F6F2;
+  color: #214B3D;
+  transition: all 0.2s ease;
+}
+
+.hub-category-card-web:hover .hub-category-icon-wrapper-web {
+  background-color: #EBF0EC;
+  transform: scale(1.05);
 }
 
 /* Collection Flow List & Items matching Screen 6 & 7 */
@@ -617,9 +630,9 @@ body {
   gap: 6px;
   padding: 6px 14px;
   border-radius: 9999px;
-  background-color: #ECFDF5;
-  color: #065F46;
-  border: 1px solid #A7F3D0;
+  background-color: #E2EDE6;
+  color: #2F6B48;
+  border: 1px solid #C1DBC9;
   font-size: 12px;
   font-weight: 700;
 }
@@ -629,8 +642,8 @@ body {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  border: 2px solid #0284C7;
-  background-color: #0284C7;
+  border: 2px solid #214B3D;
+  background-color: #214B3D;
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -652,7 +665,7 @@ body {
   border-radius: var(--hub-radius-btn);
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(22, 104, 232, 0.25);
+  box-shadow: 0 4px 12px rgba(33, 75, 61, 0.25);
   transition: all 0.15s ease;
   width: 100%;
 }
@@ -660,7 +673,7 @@ body {
 .hub-btn-primary:hover {
   background-color: var(--hub-primary-blue-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(22, 104, 232, 0.35);
+  box-shadow: 0 6px 16px rgba(33, 75, 61, 0.35);
 }
 
 .hub-btn-secondary {
@@ -668,7 +681,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: #EBF3FE;
+  background-color: #D7E3DA;
   color: var(--hub-primary-blue);
   font-size: 16px;
   font-weight: 700;
@@ -681,7 +694,7 @@ body {
 }
 
 .hub-btn-secondary:hover {
-  background-color: #DBEAFE;
+  background-color: #C1D5C6;
 }
 
 /* Info Callout Box matching Screen 6 & 7 */

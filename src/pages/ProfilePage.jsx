@@ -340,10 +340,10 @@ export function ProfilePage() {
     <div style={{ maxWidth: '800px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Header */}
       <div>
-        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0' }}>
+        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0' }}>
           Profile
         </h1>
-        <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+        <p style={{ fontSize: '14px', color: '#68766E', margin: 0 }}>
           Manage your volunteer credentials, identity QR code, and personal settings.
         </p>
       </div>
@@ -355,9 +355,9 @@ export function ProfilePage() {
             borderRadius: '12px',
             fontSize: '13px',
             fontWeight: 600,
-            backgroundColor: uploadMsg.type === 'error' ? '#FEE2E2' : '#E6F4F1',
-            color: uploadMsg.type === 'error' ? '#DC2626' : '#0F766E',
-            border: `1px solid ${uploadMsg.type === 'error' ? '#FCA5A5' : '#A7F3D0'}`,
+            backgroundColor: uploadMsg.type === 'error' ? '#FEE2E2' : '#D7E3DA',
+            color: uploadMsg.type === 'error' ? '#B42332' : '#214B3D',
+            border: `1px solid ${uploadMsg.type === 'error' ? '#FCA5A5' : '#8DAA99'}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between'
@@ -374,13 +374,13 @@ export function ProfilePage() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(320px, 1.4fr)', gap: '24px', alignItems: 'start' }}>
+      <div className="profile-layout-grid">
         {/* Left Column: Profile Card */}
         <div
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '24px',
-            border: '1px solid #E5E7EB',
+            border: '1px solid #E1E7E2',
             padding: '28px 24px',
             textAlign: 'center',
             display: 'flex',
@@ -396,7 +396,7 @@ export function ProfilePage() {
                 width: '92px',
                 height: '92px',
                 borderRadius: '50%',
-                backgroundColor: '#0F766E',
+                backgroundColor: '#214B3D',
                 color: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
@@ -404,8 +404,8 @@ export function ProfilePage() {
                 fontSize: '30px',
                 fontWeight: 800,
                 overflow: 'hidden',
-                border: '3px solid #E6F4F1',
-                boxShadow: '0 4px 14px rgba(15, 118, 110, 0.15)'
+                border: '3px solid #D7E3DA',
+                boxShadow: '0 4px 14px rgba(33, 75, 61, 0.15)'
               }}
             >
               {user?.avatarUrl ? (
@@ -432,7 +432,7 @@ export function ProfilePage() {
                 width: '32px',
                 height: '32px',
                 borderRadius: '50%',
-                backgroundColor: '#0F766E',
+                backgroundColor: '#214B3D',
                 color: '#FFFFFF',
                 border: '2px solid #FFFFFF',
                 display: 'flex',
@@ -464,7 +464,7 @@ export function ProfilePage() {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#0F766E',
+                color: '#214B3D',
                 fontWeight: 700,
                 cursor: 'pointer',
                 padding: '2px 4px'
@@ -494,10 +494,10 @@ export function ProfilePage() {
             )}
           </div>
 
-          <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', margin: '0 0 4px 0' }}>
+          <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', margin: '0 0 4px 0' }}>
             {displayName}
           </h2>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F766E', backgroundColor: '#E6F4F1', padding: '3px 12px', borderRadius: '9999px', marginBottom: '16px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#214B3D', backgroundColor: '#D7E3DA', padding: '3px 12px', borderRadius: '9999px', marginBottom: '16px' }}>
             {user?.role === 'admin' ? 'Administrator' : user?.role === 'hub_operator' ? 'Hub Operator' : 'Community Volunteer'}
           </div>
 
@@ -507,28 +507,28 @@ export function ProfilePage() {
               display: 'flex',
               justifyContent: 'space-around',
               padding: '14px 0',
-              borderTop: '1px solid #F3F4F6',
-              borderBottom: '1px solid #F3F4F6',
+              borderTop: '1px solid #E1E7E2',
+              borderBottom: '1px solid #E1E7E2',
               marginBottom: '20px'
             }}
           >
             <div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>{totalPoints}</div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>Points</div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: '#26372F' }}>{totalPoints}</div>
+              <div style={{ fontSize: '11px', color: '#68766E' }}>Points</div>
             </div>
             <div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>{metrics.donationsSubmitted || 0}</div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>Contributions</div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: '#26372F' }}>{metrics.donationsSubmitted || 0}</div>
+              <div style={{ fontSize: '11px', color: '#68766E' }}>Contributions</div>
             </div>
             <div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>{metrics.distributionsRecorded || 0}</div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>Distributions</div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: '#26372F' }}>{metrics.distributionsRecorded || 0}</div>
+              <div style={{ fontSize: '11px', color: '#68766E' }}>Distributions</div>
             </div>
           </div>
 
           {/* Genuine Volunteer Scannable QR Code Pass */}
-          <div style={{ width: '100%', padding: '16px', backgroundColor: '#F8FAF9', borderRadius: '16px', border: '1px solid #E5E7EB' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#6B7280', textTransform: 'uppercase', marginBottom: '10px' }}>
+          <div style={{ width: '100%', padding: '16px', backgroundColor: '#F3F6F2', borderRadius: '16px', border: '1px solid #E1E7E2' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#68766E', textTransform: 'uppercase', marginBottom: '10px' }}>
               Volunteer Pass ID: {volunteerPassId}
             </div>
             <div
@@ -538,7 +538,7 @@ export function ProfilePage() {
                 margin: '0 auto',
                 backgroundColor: '#FFFFFF',
                 borderRadius: '12px',
-                border: '1px solid #E5E7EB',
+                border: '1px solid #E1E7E2',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -550,12 +550,12 @@ export function ProfilePage() {
                 value={resolvedQrValue}
                 size={112}
                 level="M"
-                fgColor="#0F766E"
+                fgColor="#214B3D"
                 bgColor="#FFFFFF"
                 includeMargin={false}
               />
             </div>
-            <div style={{ fontSize: '10.5px', color: '#6B7280', marginTop: '8px', fontWeight: 500 }}>
+            <div style={{ fontSize: '10.5px', color: '#68766E', marginTop: '8px', fontWeight: 500 }}>
               Scannable at any JanaSeva Hub Optical Reader
             </div>
           </div>
@@ -583,7 +583,7 @@ export function ProfilePage() {
                   padding: '16px 20px',
                   backgroundColor: '#FFFFFF',
                   borderRadius: '16px',
-                  border: '1px solid #E5E7EB',
+                  border: '1px solid #E1E7E2',
                   cursor: 'pointer',
                   transition: 'background-color 0.15s ease'
                 }}
@@ -594,8 +594,8 @@ export function ProfilePage() {
                       width: '36px',
                       height: '36px',
                       borderRadius: '10px',
-                      backgroundColor: '#F8FAF9',
-                      color: '#0F766E',
+                      backgroundColor: '#F3F6F2',
+                      color: '#214B3D',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
@@ -603,11 +603,11 @@ export function ProfilePage() {
                   >
                     <Icon size={18} />
                   </div>
-                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#1F2937' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#26372F' }}>
                     {item.label}
                   </span>
                 </div>
-                <ChevronRight size={16} color="#9CA3AF" />
+                <ChevronRight size={16} color="#68766E" />
               </button>
             );
           })}
@@ -682,9 +682,9 @@ export function ProfilePage() {
           <div
             style={{
               padding: '16px',
-              backgroundColor: '#F0FDFA',
+              backgroundColor: '#F3F6F2',
               borderRadius: '14px',
-              border: '1px solid #CCFBF1',
+              border: '1px solid #E1E7E2',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between'
@@ -696,7 +696,7 @@ export function ProfilePage() {
                   width: '42px',
                   height: '42px',
                   borderRadius: '10px',
-                  backgroundColor: '#0F766E',
+                  backgroundColor: '#214B3D',
                   color: '#FFFFFF',
                   display: 'flex',
                   alignItems: 'center',
@@ -706,10 +706,10 @@ export function ProfilePage() {
                 <ShieldCheck size={22} />
               </div>
               <div>
-                <div style={{ fontSize: '15px', fontWeight: 700, color: '#134E4A' }}>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#26372F' }}>
                   {user?.name || 'Registered Volunteer'}
                 </div>
-                <div style={{ fontSize: '12px', color: '#0F766E', fontWeight: 600 }}>
+                <div style={{ fontSize: '12px', color: '#214B3D', fontWeight: 600 }}>
                   Volunteer Pass: <span style={{ fontFamily: 'monospace' }}>{volunteerPassId}</span>
                 </div>
               </div>
@@ -721,8 +721,8 @@ export function ProfilePage() {
                 textTransform: 'uppercase',
                 padding: '4px 10px',
                 borderRadius: '9999px',
-                backgroundColor: user?.status === 'active' ? '#D1FAE5' : '#FEF3C7',
-                color: user?.status === 'active' ? '#047857' : '#B45309'
+                backgroundColor: user?.status === 'active' ? '#D7E3DA' : '#FEF3C7',
+                color: user?.status === 'active' ? '#2F6B48' : '#946200'
               }}
             >
               {user?.status === 'active' ? 'Active' : (user?.status || 'Pending')}
@@ -732,65 +732,65 @@ export function ProfilePage() {
           {/* User Details Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             {/* Full Name */}
-            <div style={{ padding: '12px 14px', backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: '4px' }}>
+            <div style={{ padding: '12px 14px', backgroundColor: '#F3F6F2', borderRadius: '12px', border: '1px solid #E1E7E2' }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', marginBottom: '4px' }}>
                 Full Name
               </div>
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#111827' }}>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#26372F' }}>
                 {user?.name || 'Not provided'}
               </div>
             </div>
 
             {/* Role */}
-            <div style={{ padding: '12px 14px', backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: '4px' }}>
+            <div style={{ padding: '12px 14px', backgroundColor: '#F3F6F2', borderRadius: '12px', border: '1px solid #E1E7E2' }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', marginBottom: '4px' }}>
                 System Role
               </div>
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F766E' }}>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#214B3D' }}>
                 {user?.role === 'admin' ? 'Administrator' : user?.role === 'hub_operator' ? 'Hub Station Operator' : 'Community Volunteer'}
               </div>
             </div>
 
             {/* Email Address */}
-            <div style={{ padding: '12px 14px', backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
+            <div style={{ padding: '12px 14px', backgroundColor: '#F3F6F2', borderRadius: '12px', border: '1px solid #E1E7E2' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase' }}>
                   Email Address
                 </span>
                 {user?.isContactVerified && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: '#059669', fontWeight: 700 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: '#2F6B48', fontWeight: 700 }}>
                     <CheckCircle2 size={12} /> Verified
                   </span>
                 )}
               </div>
-              <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#111827', wordBreak: 'break-all' }}>
+              <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#26372F', wordBreak: 'break-all' }}>
                 {user?.email || 'Not provided'}
               </div>
             </div>
 
             {/* Mobile Phone */}
-            <div style={{ padding: '12px 14px', backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
+            <div style={{ padding: '12px 14px', backgroundColor: '#F3F6F2', borderRadius: '12px', border: '1px solid #E1E7E2' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase' }}>
                   Mobile Number
                 </span>
                 {user?.isContactVerified && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: '#059669', fontWeight: 700 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: '#2F6B48', fontWeight: 700 }}>
                     <CheckCircle2 size={12} /> Verified
                   </span>
                 )}
               </div>
-              <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#111827' }}>
+              <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#26372F' }}>
                 {user?.phone || 'Not provided'}
               </div>
             </div>
 
             {/* Registration Date */}
-            <div style={{ padding: '12px 14px', backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: '4px' }}>
+            <div style={{ padding: '12px 14px', backgroundColor: '#F3F6F2', borderRadius: '12px', border: '1px solid #E1E7E2' }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', marginBottom: '4px' }}>
                 Member Since
               </div>
-              <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#26372F' }}>
                 {user?.createdAt
                   ? new Date(user.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
                   : 'Active Member'}
@@ -798,11 +798,11 @@ export function ProfilePage() {
             </div>
 
             {/* Assigned Hubs */}
-            <div style={{ padding: '12px 14px', backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: '4px' }}>
+            <div style={{ padding: '12px 14px', backgroundColor: '#F3F6F2', borderRadius: '12px', border: '1px solid #E1E7E2' }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', marginBottom: '4px' }}>
                 Assigned Hubs
               </div>
-              <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#26372F' }}>
                 {user?.assignedHubs && user.assignedHubs.length > 0
                   ? user.assignedHubs.join(', ')
                   : 'Universal District Access'}
@@ -868,9 +868,9 @@ export function ProfilePage() {
               style={{
                 padding: '12px 14px',
                 borderRadius: '10px',
-                backgroundColor: '#ECFDF5',
-                border: '1px solid #A7F3D0',
-                color: '#047857',
+                backgroundColor: '#E2EDE6',
+                border: '1px solid #D7E3DA',
+                color: '#2F6B48',
                 fontSize: '13px',
                 fontWeight: 600,
                 display: 'flex',
@@ -885,18 +885,18 @@ export function ProfilePage() {
 
           {/* Section 1: Profile & Contact Details */}
           <div>
-            <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#374151', textTransform: 'uppercase', margin: '0 0 12px 0' }}>
+            <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', textTransform: 'uppercase', margin: '0 0 12px 0' }}>
               Personal Details
             </h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {/* Full Name */}
               <div>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#374151', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#26372F', marginBottom: '5px' }}>
                   Full Name
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <User size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#9CA3AF' }} />
+                  <User size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#68766E' }} />
                   <input
                     type="text"
                     value={formData.name}
@@ -907,9 +907,10 @@ export function ProfilePage() {
                       padding: '9px 12px 9px 36px',
                       fontSize: '13.5px',
                       borderRadius: '10px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       outline: 'none',
                       backgroundColor: '#FFFFFF',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
@@ -918,11 +919,11 @@ export function ProfilePage() {
 
               {/* Email Address */}
               <div>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#374151', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#26372F', marginBottom: '5px' }}>
                   Email Address
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <Mail size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#9CA3AF' }} />
+                  <Mail size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#68766E' }} />
                   <input
                     type="email"
                     value={formData.email}
@@ -933,25 +934,26 @@ export function ProfilePage() {
                       padding: '9px 12px 9px 36px',
                       fontSize: '13.5px',
                       borderRadius: '10px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       outline: 'none',
                       backgroundColor: '#FFFFFF',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
                 </div>
-                <span style={{ fontSize: '11px', color: '#6B7280', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '11px', color: '#68766E', marginTop: '3px', display: 'block' }}>
                   Changing your email address updates your login identity.
                 </span>
               </div>
 
               {/* Mobile Number */}
               <div>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#374151', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#26372F', marginBottom: '5px' }}>
                   Mobile Number
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <Phone size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#9CA3AF' }} />
+                  <Phone size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#68766E' }} />
                   <input
                     type="tel"
                     value={formData.phone}
@@ -962,14 +964,15 @@ export function ProfilePage() {
                       padding: '9px 12px 9px 36px',
                       fontSize: '13.5px',
                       borderRadius: '10px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       outline: 'none',
                       backgroundColor: '#FFFFFF',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
                 </div>
-                <span style={{ fontSize: '11px', color: '#6B7280', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '11px', color: '#68766E', marginTop: '3px', display: 'block' }}>
                   Used for SMS notifications and hub verification.
                 </span>
               </div>
@@ -977,12 +980,12 @@ export function ProfilePage() {
           </div>
 
           {/* Section 2: Password & Security */}
-          <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '16px' }}>
+          <div style={{ borderTop: '1px solid #E1E7E2', paddingTop: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#374151', textTransform: 'uppercase', margin: 0 }}>
+              <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', textTransform: 'uppercase', margin: 0 }}>
                 Change Password
               </h3>
-              <span style={{ fontSize: '11px', color: '#6B7280' }}>
+              <span style={{ fontSize: '11px', color: '#68766E' }}>
                 Leave blank to keep current
               </span>
             </div>
@@ -990,11 +993,11 @@ export function ProfilePage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px' }}>
               {/* Current Password */}
               <div>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#374151', marginBottom: '5px' }}>
-                  Current Password {formData.newPassword && <span style={{ color: '#DC2626' }}>*</span>}
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#26372F', marginBottom: '5px' }}>
+                  Current Password {formData.newPassword && <span style={{ color: '#B42332' }}>*</span>}
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <Lock size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#9CA3AF' }} />
+                  <Lock size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#68766E' }} />
                   <input
                     type={showCurrentPassword ? 'text' : 'password'}
                     value={formData.currentPassword}
@@ -1005,9 +1008,10 @@ export function ProfilePage() {
                       padding: '9px 40px 9px 36px',
                       fontSize: '13.5px',
                       borderRadius: '10px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       outline: 'none',
                       backgroundColor: '#FFFFFF',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
@@ -1021,7 +1025,7 @@ export function ProfilePage() {
                       background: 'none',
                       border: 'none',
                       cursor: 'pointer',
-                      color: '#6B7280',
+                      color: '#68766E',
                       padding: '2px'
                     }}
                   >
@@ -1032,11 +1036,11 @@ export function ProfilePage() {
 
               {/* New Password */}
               <div>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#374151', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#26372F', marginBottom: '5px' }}>
                   New Password
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <KeyRound size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#9CA3AF' }} />
+                  <KeyRound size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#68766E' }} />
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={formData.newPassword}
@@ -1047,9 +1051,10 @@ export function ProfilePage() {
                       padding: '9px 40px 9px 36px',
                       fontSize: '13.5px',
                       borderRadius: '10px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       outline: 'none',
                       backgroundColor: '#FFFFFF',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
@@ -1063,7 +1068,7 @@ export function ProfilePage() {
                       background: 'none',
                       border: 'none',
                       cursor: 'pointer',
-                      color: '#6B7280',
+                      color: '#68766E',
                       padding: '2px'
                     }}
                   >
@@ -1074,11 +1079,11 @@ export function ProfilePage() {
 
               {/* Confirm New Password */}
               <div>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#374151', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#26372F', marginBottom: '5px' }}>
                   Confirm New Password
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <KeyRound size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#9CA3AF' }} />
+                  <KeyRound size={16} style={{ position: 'absolute', left: '12px', top: '11px', color: '#68766E' }} />
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={formData.confirmPassword}
@@ -1089,9 +1094,10 @@ export function ProfilePage() {
                       padding: '9px 40px 9px 36px',
                       fontSize: '13.5px',
                       borderRadius: '10px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       outline: 'none',
                       backgroundColor: '#FFFFFF',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
@@ -1105,7 +1111,7 @@ export function ProfilePage() {
                       background: 'none',
                       border: 'none',
                       cursor: 'pointer',
-                      color: '#6B7280',
+                      color: '#68766E',
                       padding: '2px'
                     }}
                   >

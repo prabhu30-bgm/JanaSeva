@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Button, Alert, JanaSevaLogo } from '@janaseva/ui';
+import { Button, Alert } from '@janaseva/ui';
 import { LogIn, Lock, Mail } from 'lucide-react';
 
 export function LoginPage() {
@@ -47,38 +47,36 @@ export function LoginPage() {
     <div
       style={{
         minHeight: '100vh',
-        backgroundColor: '#F8FAF9',
+        backgroundColor: '#F3F6F2',
+        backgroundImage: "url('/backImage.png')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        backgroundAttachment: 'fixed',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        alignItems: 'center',
-        padding: '32px 16px',
+        alignItems: 'flex-end',
+        padding: '32px clamp(24px, 8vw, 120px)',
         position: 'relative'
       }}
     >
       <div style={{ maxWidth: '440px', width: '100%' }}>
-        {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <NavLink to="/" style={{ textDecoration: 'none', display: 'inline-block', marginBottom: '12px' }}>
-            <JanaSevaLogo size={42} showTagline={true} />
-          </NavLink>
-        </div>
-
         {/* Unified Login Card */}
         <div
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '20px',
             padding: '36px 30px',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)',
-            border: '1px solid #E5E7EB'
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.08)',
+            border: '1px solid #E1E7E2'
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: 'var(--font-size-h2, 1.75rem)', fontWeight: 'var(--font-weight-bold, 700)', color: 'var(--color-text-primary, #26372F)', margin: '0 0 6px 0', letterSpacing: '-0.02em', lineHeight: 'var(--line-height-h2, 1.3)' }}>
               Welcome Back
             </h1>
-            <p style={{ fontSize: '13px', color: '#6B7280', margin: 0, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 'var(--font-size-secondary, 0.875rem)', color: 'var(--color-text-secondary, #68766E)', margin: 0, lineHeight: 'var(--line-height-secondary, 1.5)' }}>
               Enter your email and password to access your account.
             </p>
           </div>
@@ -91,11 +89,11 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '6px' }}>
                 Email Address
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#68766E' }}>
                   <Mail size={16} />
                 </span>
                 <input
@@ -106,8 +104,9 @@ export function LoginPage() {
                     width: '100%',
                     borderRadius: '10px',
                     height: '44px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
                     fontSize: '14px',
+                    color: '#26372F',
                     boxSizing: 'border-box'
                   }}
                   placeholder="name@example.com"
@@ -121,14 +120,14 @@ export function LoginPage() {
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <label style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>
+                <label style={{ fontSize: '13px', fontWeight: 600, color: '#26372F' }}>
                   Password
                 </label>
                 <NavLink
                   to="/forgot-password"
                   style={{
                     fontSize: '12px',
-                    color: '#0F766E',
+                    color: '#214B3D',
                     textDecoration: 'none',
                     fontWeight: 600
                   }}
@@ -137,7 +136,7 @@ export function LoginPage() {
                 </NavLink>
               </div>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#68766E' }}>
                   <Lock size={16} />
                 </span>
                 <input
@@ -148,8 +147,9 @@ export function LoginPage() {
                     width: '100%',
                     borderRadius: '10px',
                     height: '44px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
                     fontSize: '14px',
+                    color: '#26372F',
                     boxSizing: 'border-box'
                   }}
                   placeholder="Enter your password"
@@ -174,7 +174,8 @@ export function LoginPage() {
                 marginTop: '6px',
                 fontWeight: 700,
                 fontSize: '14px',
-                boxShadow: '0 2px 8px rgba(15, 118, 110, 0.25)'
+                backgroundColor: '#214B3D',
+                boxShadow: '0 2px 8px rgba(33, 75, 61, 0.25)'
               }}
             >
               Sign In
@@ -186,17 +187,17 @@ export function LoginPage() {
             style={{
               marginTop: '22px',
               paddingTop: '18px',
-              borderTop: '1px solid #F3F4F6',
+              borderTop: '1px solid #E1E7E2',
               textAlign: 'center',
               fontSize: '13px',
-              color: '#6B7280'
+              color: '#68766E'
             }}
           >
             <span>Don&apos;t have an account? </span>
             <NavLink
               to="/register"
               style={{
-                color: '#0F766E',
+                color: '#214B3D',
                 textDecoration: 'none',
                 fontWeight: 700
               }}
@@ -208,7 +209,7 @@ export function LoginPage() {
 
         {/* Back to Home Link */}
         <div style={{ textAlign: 'center', marginTop: '24px' }}>
-          <NavLink to="/" style={{ color: '#6B7280', fontSize: '12px', textDecoration: 'none' }}>
+          <NavLink to="/" style={{ color: '#68766E', fontSize: '12px', textDecoration: 'none' }}>
             ← Back to Home
           </NavLink>
         </div>

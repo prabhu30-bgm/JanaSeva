@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Button, Alert, JanaSevaLogo } from '@janaseva/ui';
+import { Button, Alert } from '@janaseva/ui';
 import { UserPlus, Lock, Mail, Phone, User } from 'lucide-react';
 
 export function RegisterPage() {
@@ -63,7 +63,8 @@ export function RegisterPage() {
           state: {
             email: formData.email.trim(),
             phone: formattedPhone,
-            message: 'Account registered! Please enter the 6-digit verification code.'
+            message: 'Account registered! Please enter the 6-digit verification code.',
+            verificationCodeHint: res?.verificationCodeHint
           }
         });
       } else {
@@ -80,37 +81,35 @@ export function RegisterPage() {
     <div
       style={{
         minHeight: '100vh',
-        backgroundColor: '#F8FAF9',
+        backgroundColor: '#F3F6F2',
+        backgroundImage: "url('/backImage.png')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        backgroundAttachment: 'fixed',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        alignItems: 'center',
-        padding: '32px 16px'
+        alignItems: 'flex-end',
+        padding: '32px clamp(24px, 8vw, 120px)',
       }}
     >
       <div style={{ maxWidth: '480px', width: '100%' }}>
-        {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <NavLink to="/" style={{ textDecoration: 'none', display: 'inline-block', marginBottom: '12px' }}>
-            <JanaSevaLogo size={42} showTagline={true} />
-          </NavLink>
-        </div>
-
         {/* Register Card */}
         <div
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '20px',
-            padding: '32px 28px',
+            padding: '28px 26px',
             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)',
-            border: '1px solid #E5E7EB'
+            border: '1px solid #E1E7E2'
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: 'var(--font-size-h2, 1.75rem)', fontWeight: 'var(--font-weight-bold, 700)', color: 'var(--color-text-primary, #26372F)', margin: '0 0 6px 0', letterSpacing: '-0.02em', lineHeight: 'var(--line-height-h2, 1.3)' }}>
               Create your account
             </h1>
-            <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+            <p style={{ fontSize: 'var(--font-size-secondary, 0.875rem)', color: 'var(--color-text-secondary, #68766E)', margin: 0, lineHeight: 'var(--line-height-secondary, 1.5)' }}>
               Join our community of changemakers.
             </p>
           </div>
@@ -123,11 +122,11 @@ export function RegisterPage() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                 Full name
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#68766E' }}>
                   <User size={16} />
                 </span>
                 <input
@@ -139,8 +138,10 @@ export function RegisterPage() {
                     width: '100%',
                     borderRadius: '10px',
                     height: '42px',
-                    border: '1px solid #D1D5DB',
-                    fontSize: '14px'
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
                   }}
                   placeholder="Enter your full name"
                   value={formData.name}
@@ -151,11 +152,11 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                 Email address
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#68766E' }}>
                   <Mail size={16} />
                 </span>
                 <input
@@ -167,8 +168,10 @@ export function RegisterPage() {
                     width: '100%',
                     borderRadius: '10px',
                     height: '42px',
-                    border: '1px solid #D1D5DB',
-                    fontSize: '14px'
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
                   }}
                   placeholder="Enter your email"
                   value={formData.email}
@@ -179,11 +182,11 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                 Mobile phone
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#68766E' }}>
                   <Phone size={16} />
                 </span>
                 <input
@@ -195,8 +198,10 @@ export function RegisterPage() {
                     width: '100%',
                     borderRadius: '10px',
                     height: '42px',
-                    border: '1px solid #D1D5DB',
-                    fontSize: '14px'
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
                   }}
                   placeholder="+91 98765 43210"
                   value={formData.phone}
@@ -207,11 +212,11 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                 Password (min 8 chars)
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#68766E' }}>
                   <Lock size={16} />
                 </span>
                 <input
@@ -223,8 +228,10 @@ export function RegisterPage() {
                     width: '100%',
                     borderRadius: '10px',
                     height: '42px',
-                    border: '1px solid #D1D5DB',
-                    fontSize: '14px'
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
                   }}
                   placeholder="Create your password"
                   value={formData.password}
@@ -235,11 +242,11 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                 Confirm password
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#68766E' }}>
                   <Lock size={16} />
                 </span>
                 <input
@@ -251,8 +258,10 @@ export function RegisterPage() {
                     width: '100%',
                     borderRadius: '10px',
                     height: '42px',
-                    border: '1px solid #D1D5DB',
-                    fontSize: '14px'
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
                   }}
                   placeholder="Confirm your password"
                   value={formData.confirmPassword}
@@ -263,13 +272,13 @@ export function RegisterPage() {
             </div>
 
             {/* Terms Checkbox */}
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#4B5563', marginTop: '4px', cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#26372F', marginTop: '4px', cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 name="agreeTerms"
                 checked={formData.agreeTerms}
                 onChange={handleChange}
-                style={{ accentColor: 'var(--color-primary, #0F766E)', width: '16px', height: '16px' }}
+                style={{ accentColor: '#214B3D', width: '16px', height: '16px' }}
               />
               <span>I agree to the Terms and Conditions</span>
             </label>
@@ -287,23 +296,24 @@ export function RegisterPage() {
                 marginTop: '6px',
                 fontWeight: 700,
                 fontSize: '14px',
-                boxShadow: '0 2px 8px rgba(15, 118, 110, 0.25)'
+                backgroundColor: '#214B3D',
+                boxShadow: '0 2px 8px rgba(33, 75, 61, 0.25)'
               }}
             >
               Create Account
             </Button>
           </form>
 
-          <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '13px', color: '#6B7280' }}>
+          <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '13px', color: '#68766E' }}>
             Already have an account?{' '}
-            <NavLink to="/login" style={{ color: 'var(--color-primary, #0F766E)', fontWeight: 700, textDecoration: 'none' }}>
+            <NavLink to="/login" style={{ color: '#214B3D', fontWeight: 700, textDecoration: 'none' }}>
               Sign In
             </NavLink>
           </div>
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '20px' }}>
-          <NavLink to="/" style={{ color: '#6B7280', fontSize: '12px', textDecoration: 'none' }}>
+          <NavLink to="/" style={{ color: '#68766E', fontSize: '12px', textDecoration: 'none' }}>
             ← Back to Home
           </NavLink>
         </div>

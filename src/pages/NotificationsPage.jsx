@@ -59,29 +59,29 @@ export function NotificationsPage() {
 
   const mappedNotifications = notifications.map((n) => {
     let Icon = Bell;
-    let color = '#0F766E';
-    let bg = '#E6F4F1';
+    let color = '#214B3D';
+    let bg = '#D7E3DA';
     let link = '/dashboard';
 
     if (n.category === 'reservation') {
       Icon = Clock;
-      color = '#D97706';
+      color = '#946200';
       bg = '#FEF3C7';
       link = '/reservations';
     } else if (n.category === 'resource' || n.category === 'donation') {
       Icon = Package;
-      color = '#0F766E';
-      bg = '#E6F4F1';
+      color = '#214B3D';
+      bg = '#D7E3DA';
       link = '/explore';
     } else if (n.category === 'badge') {
       Icon = Award;
-      color = '#2563EB';
-      bg = '#EFF6FF';
+      color = '#214B3D';
+      bg = '#D7E3DA';
       link = '/impact';
     } else if (n.category === 'distribution') {
       Icon = Truck;
-      color = '#059669';
-      bg = '#DCFCE7';
+      color = '#2F6B48';
+      bg = '#E2EDE6';
       link = '/activities';
     }
 
@@ -112,16 +112,16 @@ export function NotificationsPage() {
       {/* Header matching Showcase Screen 19 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0' }}>
             Notifications
           </h1>
-          <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+          <p style={{ fontSize: '14px', color: '#68766E', margin: 0 }}>
             Stay updated on new resource batches, pickup deadlines, and verified achievements.
           </p>
         </div>
 
         {/* Filter Pills matching Screen 19: All | Unread */}
-        <div style={{ display: 'flex', gap: '6px', backgroundColor: '#F3F4F6', padding: '4px', borderRadius: '9999px' }}>
+        <div style={{ display: 'flex', gap: '6px', backgroundColor: '#E1E7E2', padding: '4px', borderRadius: '9999px' }}>
           {['All', 'Unread'].map((filter) => {
             const isActive = activeFilter === filter;
             return (
@@ -133,8 +133,8 @@ export function NotificationsPage() {
                   padding: '6px 18px',
                   borderRadius: '9999px',
                   border: 'none',
-                  backgroundColor: isActive ? '#0F766E' : 'transparent',
-                  color: isActive ? '#FFFFFF' : '#4B5563',
+                  backgroundColor: isActive ? '#214B3D' : 'transparent',
+                  color: isActive ? '#FFFFFF' : '#68766E',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -178,7 +178,7 @@ export function NotificationsPage() {
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#68766E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Latest Notifications
           </div>
 
@@ -190,12 +190,12 @@ export function NotificationsPage() {
                 style={{
                   backgroundColor: '#FFFFFF',
                   borderRadius: '16px',
-                  border: n.unread ? '1px solid #CCFBF1' : '1px solid #E5E7EB',
+                  border: n.unread ? '1px solid #8DAA99' : '1px solid #E1E7E2',
                   padding: '18px 20px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  boxShadow: n.unread ? '0 2px 8px rgba(15, 118, 110, 0.06)' : 'none',
+                  boxShadow: n.unread ? '0 2px 8px rgba(33, 75, 61, 0.08)' : 'none',
                   position: 'relative'
                 }}
               >
@@ -217,7 +217,7 @@ export function NotificationsPage() {
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#1F2937', margin: 0 }}>
+                      <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#26372F', margin: 0 }}>
                         {n.title}
                       </h3>
                       {n.unread && (
@@ -226,19 +226,19 @@ export function NotificationsPage() {
                             width: '8px',
                             height: '8px',
                             borderRadius: '50%',
-                            backgroundColor: '#0F766E'
+                            backgroundColor: '#214B3D'
                           }}
                         />
                       )}
                     </div>
-                    <p style={{ fontSize: '13px', color: '#6B7280', margin: '4px 0 0 0' }}>
+                    <p style={{ fontSize: '13px', color: '#68766E', margin: '4px 0 0 0' }}>
                       {n.subtitle}
                     </p>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <span style={{ fontSize: '11px', color: '#9CA3AF', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: '11px', color: '#68766E', whiteSpace: 'nowrap' }}>
                     {n.time}
                   </span>
                   {n.unread && (
@@ -249,9 +249,9 @@ export function NotificationsPage() {
                         padding: '4px 8px',
                         fontSize: '11px',
                         borderRadius: '6px',
-                        border: '1px solid #E5E7EB',
-                        backgroundColor: '#F8FAF9',
-                        color: '#0F766E',
+                        border: '1px solid #E1E7E2',
+                        backgroundColor: '#F3F6F2',
+                        color: '#214B3D',
                         fontWeight: 600,
                         cursor: 'pointer'
                       }}
@@ -268,9 +268,9 @@ export function NotificationsPage() {
                       width: '32px',
                       height: '32px',
                       borderRadius: '50%',
-                      backgroundColor: '#F8FAF9',
-                      color: '#0F766E',
-                      border: '1px solid #E5E7EB',
+                      backgroundColor: '#F3F6F2',
+                      color: '#214B3D',
+                      border: '1px solid #E1E7E2',
                       textDecoration: 'none'
                     }}
                   >

@@ -117,7 +117,7 @@ export function ForgotPasswordPage() {
                 width: '44px',
                 height: '44px',
                 borderRadius: '50%',
-                backgroundColor: 'var(--color-success-soft, #D1FAE5)',
+                backgroundColor: 'var(--color-success-soft, #D7E3DA)',
                 color: 'var(--color-success)',
                 display: 'inline-flex',
                 alignItems: 'center',

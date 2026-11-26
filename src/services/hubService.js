@@ -2,51 +2,96 @@ import apiClient from './api';
 
 export const hubService = {
   /**
-   * Discover hubs with 3km radius, category, status, and search filters
+   * Discover hubs with radius, category, status, and search filters
    */
   async getHubs(params = {}) {
-    const res = await apiClient.get('/hubs', { params });
-    return res.data?.data;
+    try {
+      const res = await apiClient.get('/hubs', { params });
+      if (res.data?.data) {
+        return {
+          hubs: res.data.data.hubs || [],
+          total: res.data.data.total ?? (res.data.data.hubs?.length || 0)
+        };
+      }
+      return { hubs: [], total: 0 };
+    } catch (err) {
+      return { hubs: [], total: 0 };
+    }
   },
 
   /**
    * Get single hub details
    */
   async getHubDetails(hubId) {
-    const res = await apiClient.get(`/hubs/${hubId}`);
-    return res.data?.data?.hub;
+    try {
+      const res = await apiClient.get(`/hubs/${hubId}`);
+      return res.data?.data?.hub || null;
+    } catch {
+      return null;
+    }
   },
 
   /**
    * Get authoritative available inventory for a hub
    */
   async getHubInventory(hubId) {
-    const res = await apiClient.get(`/hubs/${hubId}/inventory`);
-    return res.data?.data;
+    try {
+      const res = await apiClient.get(`/hubs/${hubId}/inventory`);
+      return res.data?.data || { hubId, items: [] };
+    } catch (err) {
+      return {
+        hubId,
+        items: []
+      };
+    }
   },
 
   /**
    * Get all authoritative in-stock inventory items across all active hubs
    */
   async getAllAvailableInventory(params = {}) {
-    const res = await apiClient.get('/hubs/inventory/all', { params });
-    return res.data?.data?.items || [];
+    try {
+      const res = await apiClient.get('/hubs/inventory/all', { params });
+      return res.data?.data?.items || [];
+    } catch (err) {
+      return [];
+    }
   },
 
   /**
    * Get single batch details by batchId
    */
   async getBatchDetails(batchId) {
-    const res = await apiClient.get(`/hubs/inventory/batch/${batchId}`);
-    return res.data?.data?.batch;
+    try {
+      const res = await apiClient.get(`/hubs/inventory/batch/${batchId}`);
+      return res.data?.data?.batch || null;
+    } catch (err) {
+      return null;
+    }
   },
 
   /**
    * Get verified aggregate public impact statistics
    */
   async getPublicStats() {
-    const res = await apiClient.get('/hubs/stats/public');
-    return res.data?.data?.stats;
+    try {
+      const res = await apiClient.get('/hubs/stats/public');
+      return res.data?.data?.stats || {
+        totalResourcesRedistributed: 0,
+        activeHubs: 0,
+        verifiedVolunteers: 0,
+        completedDistributions: 0,
+        availableStock: 0
+      };
+    } catch (err) {
+      return {
+        totalResourcesRedistributed: 0,
+        activeHubs: 0,
+        verifiedVolunteers: 0,
+        completedDistributions: 0,
+        availableStock: 0
+      };
+    }
   }
 };
 

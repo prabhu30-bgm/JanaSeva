@@ -198,47 +198,25 @@ export function DonatePage() {
   };
 
   return (
-    <div style={{ maxWidth: '920px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '48px' }}>
+    <div className="flow-page-container">
       {/* 1. Page Header & Stepper */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '12px' }}>
+        <div className="flow-page-header">
           <div>
-            <h1 style={{ fontSize: '26px', fontWeight: 800, color: '#1F2937', margin: 0 }}>
+            <h1 className="flow-page-title">
               Contribute Resources
             </h1>
-            <p style={{ fontSize: '14px', color: '#6B7280', margin: '4px 0 0 0' }}>
+            <p className="flow-page-desc">
               Select a resource category, verify quality standards, and locate a verified JanaSeva Hub within 3 km for self-service intake.
             </p>
           </div>
-          <span
-            style={{
-              fontSize: '12px',
-              fontWeight: 700,
-              color: '#0F766E',
-              backgroundColor: '#E6F4F1',
-              padding: '6px 14px',
-              borderRadius: '9999px',
-              border: '1px solid #CCFBF1'
-            }}
-          >
+          <span className="flow-step-badge">
             Step {currentStep} of 4
           </span>
         </div>
 
         {/* Stepper Progress Bar */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            backgroundColor: '#FFFFFF',
-            padding: '16px 20px',
-            borderRadius: '16px',
-            border: '1px solid #E5E7EB',
-            marginTop: '16px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-          }}
-        >
+        <div className="stepper-bar">
           {[
             { num: 1, title: 'Resource Category' },
             { num: 2, title: 'Acceptance Guidelines' },
@@ -252,58 +230,30 @@ export function DonatePage() {
                 <button
                   type="button"
                   onClick={() => {
-                    // Allow navigating backward to completed steps
                     if (step.num < currentStep) setCurrentStep(step.num);
                   }}
                   disabled={step.num > currentStep}
+                  className="stepper-item"
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
                     cursor: step.num < currentStep ? 'pointer' : 'default',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontFamily: 'inherit'
+                    opacity: step.num > currentStep ? 0.6 : 1
                   }}
                 >
-                  <div
-                    style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '50%',
-                      backgroundColor: isDone ? '#0F766E' : isCurrent ? '#0F766E' : '#F1F5F9',
-                      color: isDone || isCurrent ? '#FFFFFF' : '#64748B',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'all 0.2s ease',
-                      border: isCurrent ? '2px solid #CCFBF1' : 'none'
-                    }}
-                  >
+                  <div className={`stepper-circle ${isCurrent ? 'active' : isDone ? 'completed' : 'idle'}`}>
                     {isDone ? <Check size={14} /> : step.num}
                   </div>
                   <span
+                    className="stepper-label"
                     style={{
-                      fontSize: '13px',
                       fontWeight: isCurrent ? 800 : isDone ? 700 : 500,
-                      color: isCurrent ? '#0F766E' : isDone ? '#1F2937' : '#94A3B8'
+                      color: isCurrent ? 'var(--color-primary)' : isDone ? 'var(--color-text-primary)' : 'var(--color-text-muted)'
                     }}
                   >
                     {step.title}
                   </span>
                 </button>
                 {idx < 3 && (
-                  <div
-                    style={{
-                      flex: 1,
-                      height: '3px',
-                      backgroundColor: currentStep > idx + 1 ? '#0F766E' : '#E2E8F0',
-                      borderRadius: '2px'
-                    }}
-                  />
+                  <div className={`stepper-divider ${currentStep > idx + 1 ? 'completed' : ''}`} />
                 )}
               </React.Fragment>
             );
@@ -315,12 +265,12 @@ export function DonatePage() {
           STEP 1: DONATION ENTRY & CATEGORY SELECTION
           ======================================================== */}
       {currentStep === 1 && (
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', border: '1px solid #E5E7EB', padding: '32px', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
+        <div className="flow-step-card">
           <div style={{ marginBottom: '24px' }}>
-            <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0' }}>
               What Resource Are You Donating?
             </h2>
-            <p style={{ fontSize: '14px', color: '#64748B', margin: 0 }}>
+            <p style={{ fontSize: '14px', color: '#68766E', margin: 0 }}>
               JanaSeva accepts four standardized resource categories. Select one to inspect community quality standards and prepare your deposit.
             </p>
           </div>
@@ -329,7 +279,7 @@ export function DonatePage() {
           {loadingCatalogue && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 0', gap: '16px' }}>
               <Spinner size="lg" />
-              <span style={{ fontSize: '14px', color: '#64748B' }}>Loading authoritative catalogue definitions...</span>
+              <span style={{ fontSize: '14px', color: '#68766E' }}>Loading authoritative catalogue definitions...</span>
             </div>
           )}
 
@@ -350,7 +300,7 @@ export function DonatePage() {
 
           {/* 4 Category Cards Grid */}
           {!loadingCatalogue && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '18px', marginBottom: '32px' }}>
+            <div className="flow-category-grid">
               {categories.map((cat) => {
                 const isSelected = selectedCategoryId === cat.id;
                 return (
@@ -362,8 +312,8 @@ export function DonatePage() {
                     style={{
                       padding: '24px',
                       borderRadius: '20px',
-                      border: isSelected ? '2px solid #0F766E' : '1.5px solid #E2E8F0',
-                      backgroundColor: isSelected ? '#F0FDF4' : '#FFFFFF',
+                      border: isSelected ? '2px solid #214B3D' : '1.5px solid #E1E7E2',
+                      backgroundColor: isSelected ? '#F3F6F2' : '#FFFFFF',
                       display: 'flex',
                       alignItems: 'flex-start',
                       gap: '16px',
@@ -371,7 +321,7 @@ export function DonatePage() {
                       transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                       textAlign: 'left',
                       outline: 'none',
-                      boxShadow: isSelected ? '0 4px 14px rgba(15, 118, 110, 0.12)' : 'none'
+                      boxShadow: isSelected ? '0 4px 14px rgba(33, 75, 61, 0.12)' : 'none'
                     }}
                   >
                     <div
@@ -379,19 +329,19 @@ export function DonatePage() {
                         width: '54px',
                         height: '54px',
                         borderRadius: '14px',
-                        backgroundColor: isSelected ? '#CCFBF1' : '#F8FAFC',
+                        backgroundColor: isSelected ? '#D7E3DA' : '#F3F6F2',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
-                        border: '1px solid #E2E8F0'
+                        border: '1px solid #E1E7E2'
                       }}
                     >
                       {renderCategoryIcon(cat.id, 28)}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                        <div style={{ fontSize: '18px', fontWeight: 800, color: isSelected ? '#0F766E' : '#1F2937' }}>
+                        <div style={{ fontSize: '18px', fontWeight: 800, color: isSelected ? '#214B3D' : '#26372F' }}>
                           {cat.name} {cat.emoji}
                         </div>
                         {isSelected && (
@@ -399,8 +349,8 @@ export function DonatePage() {
                             style={{
                               fontSize: '11px',
                               fontWeight: 800,
-                              color: '#0F766E',
-                              backgroundColor: '#CCFBF1',
+                              color: '#214B3D',
+                              backgroundColor: '#D7E3DA',
                               padding: '2px 8px',
                               borderRadius: '9999px',
                               display: 'inline-flex',
@@ -412,10 +362,10 @@ export function DonatePage() {
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#475569', marginTop: '4px' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#26372F', marginTop: '4px' }}>
                         {cat.tagline}
                       </div>
-                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '6px', lineHeight: 1.4 }}>
+                      <div style={{ fontSize: '12px', color: '#68766E', marginTop: '6px', lineHeight: 1.4 }}>
                         {cat.description}
                       </div>
                       <div style={{ marginTop: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -425,8 +375,8 @@ export function DonatePage() {
                             style={{
                               fontSize: '11px',
                               fontWeight: 600,
-                              color: '#64748B',
-                              backgroundColor: '#F1F5F9',
+                              color: '#26372F',
+                              backgroundColor: '#D7E3DA',
                               padding: '2px 6px',
                               borderRadius: '4px'
                             }}
@@ -443,14 +393,14 @@ export function DonatePage() {
           )}
 
           {/* Action Footer */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
+          <div className="flow-step-footer" style={{ justifyContent: 'flex-end' }}>
             <Button
               id="continue-to-guidelines-btn"
               variant="primary"
               size="lg"
               disabled={!selectedCategoryId || loadingCatalogue}
               onClick={() => setCurrentStep(2)}
-              style={{ borderRadius: '9999px', padding: '0 32px', backgroundColor: '#0F766E' }}
+              style={{ borderRadius: '9999px', padding: '0 32px', backgroundColor: '#214B3D' }}
             >
               <span>Review Acceptance Guidelines</span>
               <ArrowRight size={16} />
@@ -463,7 +413,7 @@ export function DonatePage() {
           STEP 2: CATEGORY-SPECIFIC ACCEPTANCE GUIDELINES
           ======================================================== */}
       {currentStep === 2 && currentCategory && (
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', border: '1px solid #E5E7EB', padding: '32px', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
+        <div className="flow-step-card">
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
             <div
@@ -471,8 +421,8 @@ export function DonatePage() {
                 width: '48px',
                 height: '48px',
                 borderRadius: '12px',
-                backgroundColor: '#F0FDF4',
-                border: '1px solid #CCFBF1',
+                backgroundColor: '#F3F6F2',
+                border: '1px solid #D7E3DA',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -481,10 +431,10 @@ export function DonatePage() {
               {renderCategoryIcon(currentCategory.id, 26)}
             </div>
             <div>
-              <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#1F2937', margin: 0 }}>
+              <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#26372F', margin: 0 }}>
                 {currentCategory.name} Acceptance Guidelines & Safety Standards
               </h2>
-              <p style={{ fontSize: '13.5px', color: '#64748B', margin: '3px 0 0 0' }}>
+              <p style={{ fontSize: '13.5px', color: '#68766E', margin: '3px 0 0 0' }}>
                 Review safety requirements before taking resources to the JanaSeva Hub intake terminal.
               </p>
             </div>
@@ -494,7 +444,7 @@ export function DonatePage() {
           {/* 1. FOOD GUIDELINES */}
           {currentCategory.id === 'food' && currentCategory.guidance && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '28px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="flow-two-col">
                 <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#FFF7ED', border: '1px solid #FFEDD5' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#C2410C', fontWeight: 800, fontSize: '14px' }}>
                     <Clock size={16} />
@@ -534,7 +484,7 @@ export function DonatePage() {
           {/* 2. CLOTH GUIDELINES */}
           {currentCategory.id === 'cloth' && currentCategory.guidance && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '28px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="flow-two-col">
                 <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0369A1', fontWeight: 800, fontSize: '14px' }}>
                     <Sparkles size={16} />
@@ -574,7 +524,7 @@ export function DonatePage() {
           {/* 3. BOOKS GUIDELINES */}
           {currentCategory.id === 'books' && currentCategory.guidance && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '28px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="flow-two-col">
                 <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#15803D', fontWeight: 800, fontSize: '14px' }}>
                     <FileCheck size={16} />
@@ -650,18 +600,18 @@ export function DonatePage() {
               gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
               gap: '16px',
               padding: '20px',
-              backgroundColor: '#F8FAFC',
+              backgroundColor: '#F3F6F2',
               borderRadius: '16px',
-              border: '1px solid #E2E8F0',
+              border: '1px solid #E1E7E2',
               marginBottom: '28px'
             }}
           >
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0F766E', fontWeight: 800, fontSize: '14px', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#214B3D', fontWeight: 800, fontSize: '14px', marginBottom: '8px' }}>
                 <CheckCircle2 size={16} />
                 <span>What You Declare (Volunteer App)</span>
               </div>
-              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: '#475569' }}>
+              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: '#68766E' }}>
                 {currentCategory.guidance?.volunteerProvidedInfo?.map((v, idx) => (
                   <li key={idx}>{v}</li>
                 )) || (
@@ -674,11 +624,11 @@ export function DonatePage() {
             </div>
 
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1E40AF', fontWeight: 800, fontSize: '14px', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#214B3D', fontWeight: 800, fontSize: '14px', marginBottom: '8px' }}>
                 <Scale size={16} />
                 <span>Physical Checks at JanaSeva Hub (Kiosk)</span>
               </div>
-              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: '#475569' }}>
+              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: '#68766E' }}>
                 {currentCategory.guidance?.hubPhysicalChecks?.map((h, idx) => (
                   <li key={idx}>{h}</li>
                 )) || (
@@ -692,13 +642,13 @@ export function DonatePage() {
           </div>
 
           {/* Volunteer Contribution Quantity & Note Input */}
-          <div style={{ padding: '20px', borderRadius: '16px', backgroundColor: '#F9FAFB', border: '1px solid #E5E7EB', marginBottom: '24px' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#1F2937', margin: '0 0 16px 0' }}>
+          <div style={{ padding: '20px', borderRadius: '16px', backgroundColor: '#F3F6F2', border: '1px solid #E1E7E2', marginBottom: '24px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#26372F', margin: '0 0 16px 0' }}>
               Estimated Contribution Details
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px', marginBottom: '16px' }}>
+            <div className="flow-two-col" style={{ marginBottom: '16px' }}>
               <div>
-                <label style={{ fontSize: '13px', fontWeight: 700, color: '#374151', display: 'block', marginBottom: '6px' }}>
+                <label style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', display: 'block', marginBottom: '6px' }}>
                   Quantity ({unit})
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -713,11 +663,11 @@ export function DonatePage() {
                       width: '100%',
                       height: '42px',
                       borderRadius: '10px',
-                      border: '1.5px solid #D1D5DB',
+                      border: '1.5px solid #E1E7E2',
                       padding: '0 14px',
                       fontSize: '15px',
                       fontWeight: 700,
-                      color: '#1F2937',
+                      color: '#26372F',
                       outline: 'none'
                     }}
                   />
@@ -727,11 +677,11 @@ export function DonatePage() {
                     style={{
                       height: '42px',
                       borderRadius: '10px',
-                      border: '1.5px solid #D1D5DB',
+                      border: '1.5px solid #E1E7E2',
                       padding: '0 12px',
                       fontSize: '13px',
                       fontWeight: 600,
-                      color: '#374151',
+                      color: '#26372F',
                       backgroundColor: '#FFFFFF',
                       outline: 'none'
                     }}
@@ -746,7 +696,7 @@ export function DonatePage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '13px', fontWeight: 700, color: '#374151', display: 'block', marginBottom: '6px' }}>
+                <label style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', display: 'block', marginBottom: '6px' }}>
                   Item Description & Preparation Notes (Optional)
                 </label>
                 <input
@@ -759,10 +709,10 @@ export function DonatePage() {
                     width: '100%',
                     height: '42px',
                     borderRadius: '10px',
-                    border: '1.5px solid #D1D5DB',
+                    border: '1.5px solid #E1E7E2',
                     padding: '0 14px',
                     fontSize: '13.5px',
-                    color: '#1F2937',
+                    color: '#26372F',
                     outline: 'none'
                   }}
                 />
@@ -785,16 +735,16 @@ export function DonatePage() {
                 type="checkbox"
                 checked={guidelinesConfirmed}
                 onChange={(e) => setGuidelinesConfirmed(e.target.checked)}
-                style={{ width: '18px', height: '18px', accentColor: '#0F766E', cursor: 'pointer' }}
+                style={{ width: '18px', height: '18px', accentColor: '#214B3D', cursor: 'pointer' }}
               />
-              <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#1F2937' }}>
+              <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#26372F' }}>
                 I confirm that my resources strictly meet the cleanliness, hygiene, and packaging requirements above.
               </span>
             </label>
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
+          <div className="flow-step-footer">
             <Button variant="secondary" size="lg" onClick={() => setCurrentStep(1)} style={{ borderRadius: '9999px' }}>
               <ArrowLeft size={16} />
               <span>Back to Categories</span>
@@ -808,7 +758,7 @@ export function DonatePage() {
               style={{
                 borderRadius: '9999px',
                 padding: '0 32px',
-                backgroundColor: guidelinesConfirmed ? '#0F766E' : '#9CA3AF'
+                backgroundColor: guidelinesConfirmed ? '#214B3D' : '#68766E'
               }}
             >
               <span>Find Eligible Hubs (3 km)</span>
@@ -822,13 +772,13 @@ export function DonatePage() {
           STEP 3: HUB SELECTION (3 KM GEOSPATIAL DISCOVERY)
           ======================================================== */}
       {currentStep === 3 && (
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', border: '1px solid #E5E7EB', padding: '32px', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
+        <div className="flow-step-card">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
             <div>
-              <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#1F2937', margin: 0 }}>
+              <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#26372F', margin: 0 }}>
                 Select Active Drop-Off Hub
               </h2>
-              <p style={{ fontSize: '13.5px', color: '#64748B', margin: '4px 0 0 0' }}>
+              <p style={{ fontSize: '13.5px', color: '#68766E', margin: '4px 0 0 0' }}>
                 Showing active JanaSeva Hubs with verified intake capacity for <strong>{currentCategory?.name}</strong>.
               </p>
             </div>
@@ -861,7 +811,7 @@ export function DonatePage() {
           {loadingHubs && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 0', gap: '14px' }}>
               <Spinner size="lg" />
-              <span style={{ fontSize: '14px', color: '#64748B' }}>Discovering nearby verified hubs supporting {currentCategory?.name}...</span>
+              <span style={{ fontSize: '14px', color: '#68766E' }}>Discovering nearby verified hubs supporting {currentCategory?.name}...</span>
             </div>
           )}
 
@@ -911,8 +861,8 @@ export function DonatePage() {
                         style={{
                           padding: '20px 24px',
                           borderRadius: '16px',
-                          border: isSelected ? '2px solid #0F766E' : '1.5px solid #E2E8F0',
-                          backgroundColor: isBlocked ? '#F8FAFC' : isSelected ? '#F0FDF4' : '#FFFFFF',
+                          border: isSelected ? '2px solid #214B3D' : '1.5px solid #E1E7E2',
+                          backgroundColor: isBlocked ? '#F3F6F2' : isSelected ? '#F3F6F2' : '#FFFFFF',
                           opacity: isBlocked ? 0.65 : 1,
                           cursor: isBlocked ? 'not-allowed' : 'pointer',
                           transition: 'all 0.18s ease',
@@ -921,7 +871,7 @@ export function DonatePage() {
                           justifyContent: 'space-between',
                           gap: '16px',
                           flexWrap: 'wrap',
-                          boxShadow: isSelected ? '0 4px 14px rgba(15, 118, 110, 0.1)' : 'none'
+                          boxShadow: isSelected ? '0 4px 14px rgba(33, 75, 61, 0.1)' : 'none'
                         }}
                       >
                         {/* Hub Left Info */}
@@ -931,8 +881,8 @@ export function DonatePage() {
                               width: '44px',
                               height: '44px',
                               borderRadius: '12px',
-                              backgroundColor: isSelected ? '#0F766E' : '#F1F5F9',
-                              color: isSelected ? '#FFFFFF' : '#0F766E',
+                              backgroundColor: isSelected ? '#214B3D' : '#D7E3DA',
+                              color: isSelected ? '#FFFFFF' : '#214B3D',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -944,35 +894,35 @@ export function DonatePage() {
 
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '16px', fontWeight: 800, color: '#1F2937' }}>
+                              <span style={{ fontSize: '16px', fontWeight: 800, color: '#26372F' }}>
                                 {hub.name}
                               </span>
-                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#0F766E', backgroundColor: '#CCFBF1', padding: '1px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#214B3D', backgroundColor: '#D7E3DA', padding: '1px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>
                                 {hub.code || hub.hubId}
                               </span>
                               {isClosed && (
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#DC2626', backgroundColor: '#FEE2E2', padding: '2px 8px', borderRadius: '9999px' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#B42332', backgroundColor: '#FBE9EB', padding: '2px 8px', borderRadius: '9999px' }}>
                                   Temporarily Closed
                                 </span>
                               )}
                               {isOverCapacity && (
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#D97706', backgroundColor: '#FEF3C7', padding: '2px 8px', borderRadius: '9999px' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#946200', backgroundColor: '#FDF4E2', padding: '2px 8px', borderRadius: '9999px' }}>
                                   Intake Paused (Full)
                                 </span>
                               )}
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12.5px', color: '#64748B', marginTop: '4px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12.5px', color: '#68766E', marginTop: '4px', flexWrap: 'wrap' }}>
                               <span>{hub.address}, {hub.locality}</span>
                               {hub.distanceKm !== null && hub.distanceKm !== undefined && (
-                                <span style={{ fontWeight: 700, color: '#0E7465' }}>
+                                <span style={{ fontWeight: 700, color: '#214B3D' }}>
                                   • {hub.distanceKm} km away
                                 </span>
                               )}
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#475569', marginTop: '6px' }}>
-                              <Clock size={13} color="#059669" />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#68766E', marginTop: '6px' }}>
+                              <Clock size={13} color="#2F6B48" />
                               <span>{hub.operatingHours?.open || '09:00'} – {hub.operatingHours?.close || '19:00'} ({hub.operatingHours?.days || 'Mon–Sat'})</span>
                             </div>
                           </div>
@@ -982,8 +932,8 @@ export function DonatePage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }}>
                           {/* Capacity Pill */}
                           <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B' }}>Storage Capacity</div>
-                            <div style={{ fontSize: '13px', fontWeight: 800, color: (hub.currentUtilizationPct || 0) > 85 ? '#D97706' : '#059669' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 600, color: '#68766E' }}>Storage Capacity</div>
+                            <div style={{ fontSize: '13px', fontWeight: 800, color: (hub.currentUtilizationPct || 0) > 85 ? '#946200' : '#2F6B48' }}>
                               {hub.currentUtilizationPct || 50}% utilized
                             </div>
                           </div>
@@ -997,8 +947,8 @@ export function DonatePage() {
                             }}
                             title="Inspect complete hub specifications & inventory"
                             style={{
-                              background: '#F1F5F9',
-                              border: '1px solid #E2E8F0',
+                              background: '#F3F6F2',
+                              border: '1px solid #E1E7E2',
                               borderRadius: '8px',
                               padding: '8px 12px',
                               cursor: 'pointer',
@@ -1007,7 +957,7 @@ export function DonatePage() {
                               gap: '6px',
                               fontSize: '12px',
                               fontWeight: 700,
-                              color: '#334155'
+                              color: '#26372F'
                             }}
                           >
                             <span>Specs</span>
@@ -1020,8 +970,8 @@ export function DonatePage() {
                               width: '28px',
                               height: '28px',
                               borderRadius: '50%',
-                              backgroundColor: isSelected ? '#0F766E' : '#FFFFFF',
-                              border: isSelected ? 'none' : '2px solid #CBD5E1',
+                              backgroundColor: isSelected ? '#214B3D' : '#FFFFFF',
+                              border: isSelected ? 'none' : '2px solid #E1E7E2',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1040,7 +990,7 @@ export function DonatePage() {
           )}
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
+          <div className="flow-step-footer">
             <Button variant="secondary" size="lg" onClick={() => setCurrentStep(2)} style={{ borderRadius: '9999px' }}>
               <ArrowLeft size={16} />
               <span>Back to Guidelines</span>
@@ -1054,7 +1004,7 @@ export function DonatePage() {
               style={{
                 borderRadius: '9999px',
                 padding: '0 32px',
-                backgroundColor: selectedHub && selectedHub.status === 'active' ? '#0F766E' : '#9CA3AF'
+                backgroundColor: selectedHub && selectedHub.status === 'active' ? '#214B3D' : '#68766E'
               }}
             >
               <span>Prepare Deposit Pass</span>
@@ -1073,16 +1023,16 @@ export function DonatePage() {
           <div
             style={{
               padding: '16px 20px',
-              backgroundColor: '#EFF6FF',
+              backgroundColor: '#D7E3DA',
               borderRadius: '16px',
-              border: '1.5px solid #BFDBFE',
+              border: '1.5px solid #8DAA99',
               display: 'flex',
               alignItems: 'flex-start',
               gap: '12px'
             }}
           >
-            <Info size={20} color="#1D4ED8" style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div style={{ fontSize: '13px', color: '#1E40AF', lineHeight: 1.5 }}>
+            <Info size={20} color="#214B3D" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <div style={{ fontSize: '13px', color: '#26372F', lineHeight: 1.5 }}>
               <strong>Notice — Physical Kiosk Verification Invariant:</strong>
               <br />
               This digital pass records your contribution intent. In accordance with JanaSeva safety rules, authoritative resource acceptance, official inventory updates in MongoDB, and community impact reward points (+10 Points) are awarded <strong>only upon physical inspection and QR verification at the JanaSeva Hub Terminal</strong>. The Volunteer Application does not increase inventory directly.
@@ -1095,27 +1045,27 @@ export function DonatePage() {
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: '24px',
-              border: '2px solid #0F766E',
+              border: '2px solid #214B3D',
               padding: '32px',
-              boxShadow: '0 8px 30px rgba(15, 118, 110, 0.08)',
+              boxShadow: '0 8px 30px rgba(33, 75, 61, 0.08)',
               position: 'relative',
               overflow: 'hidden'
             }}
           >
             {/* Top Pass Brand Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1.5px dashed #CBD5E1', paddingBottom: '20px', marginBottom: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1.5px dashed #E1E7E2', paddingBottom: '20px', marginBottom: '24px' }}>
               <div>
-                <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#0F766E' }}>
+                <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#214B3D' }}>
                   JanaSeva Official Volunteer Intake Pass
                 </span>
-                <div style={{ fontSize: '20px', fontWeight: 800, color: '#1F2937', marginTop: '2px' }}>
+                <div style={{ fontSize: '20px', fontWeight: 800, color: '#26372F', marginTop: '2px' }}>
                   Self-Service Deposit Authorization
                 </div>
               </div>
 
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Pass Token</span>
-                <div style={{ fontFamily: 'monospace', fontSize: '15px', fontWeight: 800, color: '#0F766E' }}>
+                <span style={{ fontSize: '11px', color: '#68766E', fontWeight: 600 }}>Pass Token</span>
+                <div style={{ fontFamily: 'monospace', fontSize: '15px', fontWeight: 800, color: '#214B3D' }}>
                   {depositToken}
                 </div>
               </div>
@@ -1127,43 +1077,43 @@ export function DonatePage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <span style={{ fontSize: '11.5px', color: '#64748B' }}>Volunteer Name</span>
-                    <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#1F2937' }}>
-                      {user?.name || 'Priya Sharma'}
+                    <span style={{ fontSize: '11.5px', color: '#68766E' }}>Volunteer Name</span>
+                    <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#26372F' }}>
+                      {user?.name || 'Community Donor'}
                     </div>
                   </div>
                   <div>
-                    <span style={{ fontSize: '11.5px', color: '#64748B' }}>Volunteer ID</span>
-                    <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#0F766E', fontFamily: 'monospace' }}>
-                      {user?.volunteerId || 'V-10928'}
+                    <span style={{ fontSize: '11.5px', color: '#68766E' }}>Volunteer ID</span>
+                    <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#214B3D', fontFamily: 'monospace' }}>
+                      {user?.volunteerId || user?.id || 'DONOR-DIRECT'}
                     </div>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <span style={{ fontSize: '11.5px', color: '#64748B' }}>Resource Category</span>
-                    <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#1F2937' }}>
+                    <span style={{ fontSize: '11.5px', color: '#68766E' }}>Resource Category</span>
+                    <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#26372F' }}>
                       {currentCategory?.name} {currentCategory?.emoji}
                     </div>
                   </div>
                   <div>
-                    <span style={{ fontSize: '11.5px', color: '#64748B' }}>Declared Quantity</span>
-                    <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#0F766E' }}>
+                    <span style={{ fontSize: '11.5px', color: '#68766E' }}>Declared Quantity</span>
+                    <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#214B3D' }}>
                       {quantity} {unit}
                     </div>
                   </div>
                 </div>
 
-                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px' }}>
-                  <span style={{ fontSize: '11.5px', color: '#64748B' }}>Destination Hub</span>
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#1F2937' }}>
+                <div style={{ borderTop: '1px solid #E1E7E2', paddingTop: '10px' }}>
+                  <span style={{ fontSize: '11.5px', color: '#68766E' }}>Destination Hub</span>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#26372F' }}>
                     {selectedHub.name} ({selectedHub.code || selectedHub.hubId})
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#64748B', marginTop: '2px' }}>
+                  <div style={{ fontSize: '12.5px', color: '#68766E', marginTop: '2px' }}>
                     {selectedHub.address}, {selectedHub.locality}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#059669', fontWeight: 600, marginTop: '4px' }}>
+                  <div style={{ fontSize: '12px', color: '#2F6B48', fontWeight: 600, marginTop: '4px' }}>
                     Operating Hours: {selectedHub.operatingHours?.open || '09:00'} – {selectedHub.operatingHours?.close || '19:00'} ({selectedHub.operatingHours?.days || 'Mon–Sat'})
                   </div>
                 </div>
@@ -1177,9 +1127,9 @@ export function DonatePage() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   padding: '20px',
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: '#F3F6F2',
                   borderRadius: '16px',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid #E1E7E2',
                   textAlign: 'center'
                 }}
               >
@@ -1189,7 +1139,7 @@ export function DonatePage() {
                     height: '130px',
                     backgroundColor: '#FFFFFF',
                     borderRadius: '12px',
-                    border: '2px solid #0F766E',
+                    border: '2px solid #214B3D',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1198,18 +1148,18 @@ export function DonatePage() {
                   }}
                 >
                   <QRCodeSVG
-                    value={`JS-DONATE:${selectedHub.code || selectedHub.hubId || 'HUB'}:${user?.volunteerId || 'VOL'}:${selectedCategory.id}`}
+                    value={`JS-DONATE:${selectedHub.code || selectedHub.hubId || 'HUB'}:${user?.volunteerId || 'VOL'}:${currentCategory?.id || selectedCategoryId}`}
                     size={108}
                     level="M"
-                    fgColor="#0F766E"
+                    fgColor="#214B3D"
                     bgColor="#FFFFFF"
                     includeMargin={false}
                   />
                 </div>
-                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#1E293B' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#26372F' }}>
                   Scan at JanaSeva Hub Optical Reader
                 </span>
-                <span style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                <span style={{ fontSize: '11px', color: '#68766E', marginTop: '2px' }}>
                   Self-Service Terminal: {selectedHub.terminal || 'TK-01/02'}
                 </span>
               </div>
@@ -1217,48 +1167,48 @@ export function DonatePage() {
           </div>
 
           {/* Physical Kiosk Intake Instructions Card */}
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', border: '1px solid #E5E7EB', padding: '28px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#1F2937', margin: '0 0 16px 0' }}>
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', border: '1px solid #E1E7E2', padding: '28px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#26372F', margin: '0 0 16px 0' }}>
               How Self-Service Deposit Works at the Terminal
             </h3>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
-              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#0F766E', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
+              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F3F6F2', border: '1px solid #E1E7E2' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#214B3D', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
                   1
                 </div>
-                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#1F2937' }}>Arrive at Hub</div>
-                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#26372F' }}>Arrive at Hub</div>
+                <div style={{ fontSize: '12px', color: '#68766E', marginTop: '4px' }}>
                   Visit {selectedHub.name} during open intake hours.
                 </div>
               </div>
 
-              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#0F766E', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
+              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F3F6F2', border: '1px solid #E1E7E2' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#214B3D', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
                   2
                 </div>
-                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#1F2937' }}>Scan Pass QR</div>
-                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#26372F' }}>Scan Pass QR</div>
+                <div style={{ fontSize: '12px', color: '#68766E', marginTop: '4px' }}>
                   Hold your volunteer pass QR code to the kiosk optical scanner.
                 </div>
               </div>
 
-              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#0F766E', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
+              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F3F6F2', border: '1px solid #E1E7E2' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#214B3D', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
                   3
                 </div>
-                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#1F2937' }}>Physical Inspection</div>
-                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#26372F' }}>Physical Inspection</div>
+                <div style={{ fontSize: '12px', color: '#68766E', marginTop: '4px' }}>
                   Place resources on the weighing bay for quality verification.
                 </div>
               </div>
 
-              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#0F766E', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
+              <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F3F6F2', border: '1px solid #E1E7E2' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#214B3D', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 800, marginBottom: '8px' }}>
                   4
                 </div>
-                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#1F2937' }}>Stock & Points</div>
-                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#26372F' }}>Stock & Points</div>
+                <div style={{ fontSize: '12px', color: '#68766E', marginTop: '4px' }}>
                   Kiosk records inventory in MongoDB and awards +10 points!
                 </div>
               </div>
@@ -1266,7 +1216,7 @@ export function DonatePage() {
           </div>
 
           {/* Action Navigation Buttons */}
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="flow-step-footer">
             <Button
               variant="secondary"
               size="lg"
@@ -1294,7 +1244,7 @@ export function DonatePage() {
                 variant="primary"
                 size="lg"
                 onClick={() => navigate('/dashboard')}
-                style={{ borderRadius: '9999px', padding: '0 28px', backgroundColor: '#0F766E' }}
+                style={{ borderRadius: '9999px', padding: '0 28px', backgroundColor: '#214B3D' }}
               >
                 <span>Return to Dashboard</span>
               </Button>

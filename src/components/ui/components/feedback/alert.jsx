@@ -1,6 +1,6 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, RefreshCw } from 'lucide-react';
-import { Button } from '../Button/Button';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, RefreshCw, Package } from 'lucide-react';
+import { Button } from '../button/button';
 
 function resolveIcon(icon, fallback, size = 18) {
   if (React.isValidElement(icon)) return icon;
@@ -11,10 +11,12 @@ function resolveIcon(icon, fallback, size = 18) {
 export function Alert({
   variant = 'info',
   title,
+  message,
   children,
   icon,
   className = ''
 }) {
+  const normalizedVariant = variant === 'error' ? 'danger' : variant;
   const defaultIcons = {
     success: <CheckCircle2 size={18} aria-hidden="true" />,
     warning: <AlertTriangle size={18} aria-hidden="true" />,
@@ -22,10 +24,10 @@ export function Alert({
     info: <Info size={18} aria-hidden="true" />
   };
 
-  const renderedIcon = resolveIcon(icon, defaultIcons[variant]);
+  const renderedIcon = resolveIcon(icon, defaultIcons[normalizedVariant]);
 
   return (
-    <div className={`alert alert-${variant} ${className}`.trim()} role="alert">
+    <div className={`alert alert-${normalizedVariant} ${className}`.trim()} role="alert">
       {renderedIcon && (
         <span className="alert-icon" style={{ flexShrink: 0, marginTop: '2px' }}>
           {renderedIcon}
@@ -33,7 +35,7 @@ export function Alert({
       )}
       <div className="alert-content">
         {title && <div style={{ fontWeight: 600, marginBottom: '2px' }}>{title}</div>}
-        <div>{children}</div>
+        <div>{children || message}</div>
       </div>
     </div>
   );
@@ -114,18 +116,20 @@ export function Skeleton({ width = '100%', height = '20px', borderRadius = '6px'
 
 export function EmptyState({
   icon,
-  title,
+  title = 'No items found',
   description,
+  message,
   action,
   className = ''
 }) {
-  const renderedIcon = resolveIcon(icon, null, 40);
+  const descText = message || description;
+  const renderedIcon = resolveIcon(icon, <Package size={40} aria-hidden="true" />, 40);
 
   return (
     <div className={`empty-state ${className}`.trim()}>
       {renderedIcon && <div className="state-icon">{renderedIcon}</div>}
       {title && <h3 className="state-title">{title}</h3>}
-      {description && <p className="state-desc">{description}</p>}
+      {descText && <p className="state-desc">{descText}</p>}
       {action && <div className="state-action">{action}</div>}
     </div>
   );
@@ -133,22 +137,26 @@ export function EmptyState({
 
 export function ErrorState({
   title = 'Something went wrong',
-  description = 'An error occurred while loading this view. Please try again.',
+  description,
+  message,
+  action,
   onRetry,
   className = ''
 }) {
+  const descText = message || description || 'An error occurred while loading this view. Please try again.';
+
   return (
     <div className={`error-state ${className}`.trim()} role="alert">
       <div className="state-icon" style={{ color: 'var(--color-danger)' }}>
         <AlertCircle size={40} aria-hidden="true" />
       </div>
       <h3 className="state-title">{title}</h3>
-      <p className="state-desc">{description}</p>
-      {onRetry && (
+      <p className="state-desc">{descText}</p>
+      {action || (onRetry && (
         <Button variant="secondary" onClick={onRetry} icon={<RefreshCw size={16} />}>
           Try Again
         </Button>
-      )}
+      ))}
     </div>
   );
 }

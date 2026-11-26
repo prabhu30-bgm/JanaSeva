@@ -12,32 +12,32 @@ export function OnboardingModal({ isOpen, onClose }) {
       title: 'Give what you can.',
       desc: 'Contribute food, clothes, books and useful resources. Every contribution is inspected and stored transparently.',
       icon: Package,
-      iconBg: '#E6F4F1',
-      iconColor: '#0F766E',
+      iconBg: '#D7E3DA',
+      iconColor: '#214B3D',
       badge: 'Step 1 of 4: Direct Donations'
     },
     {
       title: 'Find resources nearby.',
       desc: 'Locate verified JanaSeva Points within your 3 km community perimeter and check live inventory availability.',
       icon: MapPin,
-      iconBg: '#FEF3C7',
-      iconColor: '#D97706',
+      iconBg: '#F3F6F2',
+      iconColor: '#214B3D',
       badge: 'Step 2 of 4: 3 km Discovery'
     },
     {
       title: 'Help someone today.',
       desc: 'Be a part of real, dignified community redistribution. Collect reserved rations and distribute directly to families.',
       icon: Users,
-      iconBg: '#D1FAE5',
-      iconColor: '#059669',
+      iconBg: '#D7E3DA',
+      iconColor: '#2F6B48',
       badge: 'Step 3 of 4: Community Delivery'
     },
     {
       title: 'Together, we create real impact.',
       desc: 'Small actions. Big change. Track your contribution points, earn badges, and build trust in your neighborhood.',
       icon: Globe,
-      iconBg: '#DBEAFE',
-      iconColor: '#1D4ED8',
+      iconBg: '#F3F6F2',
+      iconColor: '#8DAA99',
       badge: 'Step 4 of 4: Verified Traceability'
     }
   ];
@@ -91,7 +91,7 @@ export function OnboardingModal({ isOpen, onClose }) {
             right: '16px',
             background: 'none',
             border: 'none',
-            color: '#9CA3AF',
+            color: '#68766E',
             cursor: 'pointer',
             padding: '4px'
           }}
@@ -104,8 +104,8 @@ export function OnboardingModal({ isOpen, onClose }) {
         <div style={{ marginBottom: '16px' }}>
           <span
             style={{
-              backgroundColor: '#F3F4F6',
-              color: '#4B5563',
+              backgroundColor: '#F3F6F2',
+              color: '#26372F',
               fontSize: '11px',
               fontWeight: 700,
               padding: '4px 12px',
@@ -142,7 +142,7 @@ export function OnboardingModal({ isOpen, onClose }) {
           style={{
             fontSize: '22px',
             fontWeight: 800,
-            color: '#1F2937',
+            color: '#26372F',
             marginBottom: '10px',
             letterSpacing: '-0.01em'
           }}
@@ -152,7 +152,7 @@ export function OnboardingModal({ isOpen, onClose }) {
         <p
           style={{
             fontSize: '14px',
-            color: '#6B7280',
+            color: '#68766E',
             lineHeight: 1.6,
             marginBottom: '28px',
             minHeight: '66px'
@@ -171,7 +171,7 @@ export function OnboardingModal({ isOpen, onClose }) {
                 width: currentSlide === idx ? '24px' : '8px',
                 height: '8px',
                 borderRadius: '4px',
-                backgroundColor: currentSlide === idx ? 'var(--color-primary, #0F766E)' : '#E5E7EB',
+                backgroundColor: currentSlide === idx ? 'var(--color-primary, #214B3D)' : '#E1E7E2',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease'
               }}
@@ -200,7 +200,7 @@ export function OnboardingModal({ isOpen, onClose }) {
               borderRadius: '9999px',
               height: '44px',
               fontWeight: 700,
-              boxShadow: '0 2px 8px rgba(15, 118, 110, 0.25)'
+              boxShadow: '0 2px 8px rgba(33, 75, 61, 0.25)'
             }}
           >
             {currentSlide === slides.length - 1 ? 'Get Started' : 'Next'} <ArrowRight size={15} style={{ marginLeft: '4px' }} />

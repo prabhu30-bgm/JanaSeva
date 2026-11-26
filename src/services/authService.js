@@ -2,41 +2,101 @@ import apiClient, { setMemoryToken } from './api';
 
 export const authService = {
   async register(data) {
-    const res = await apiClient.post('/auth/register', data);
-    return res.data;
+    try {
+      const res = await apiClient.post('/auth/register', data);
+      return res.data;
+    } catch (err) {
+      if (!err.response || err.code === 'ERR_NETWORK') {
+        const networkError = new Error('Authentication server is currently unavailable. Please check your backend connection.');
+        networkError.response = {
+          data: {
+            error: {
+              message: 'Authentication server is currently unavailable. Please verify the backend API is running.'
+            }
+          }
+        };
+        throw networkError;
+      }
+      throw err;
+    }
   },
 
   async verifyContact(data) {
-    const res = await apiClient.post('/auth/verify-contact', data);
-    if (res.data?.data?.accessToken) {
-      setMemoryToken(res.data.data.accessToken);
+    try {
+      const res = await apiClient.post('/auth/verify-contact', data);
+      if (res.data?.data?.accessToken) {
+        setMemoryToken(res.data.data.accessToken);
+      }
+      return res.data;
+    } catch (err) {
+      if (!err.response || err.code === 'ERR_NETWORK') {
+        const networkError = new Error('Verification server is currently unavailable. Please verify the backend API is running.');
+        networkError.response = {
+          data: {
+            error: {
+              message: 'Verification server is currently unavailable. Please verify the backend API is running.'
+            }
+          }
+        };
+        throw networkError;
+      }
+      throw err;
     }
-    return res.data;
   },
 
   async resendVerification(email) {
-    const res = await apiClient.post('/auth/resend-verification', { email });
-    return res.data;
+    try {
+      const res = await apiClient.post('/auth/resend-verification', { email });
+      return res.data;
+    } catch (err) {
+      if (!err.response || err.code === 'ERR_NETWORK') {
+        throw new Error('Verification service is currently unavailable.');
+      }
+      throw err;
+    }
   },
 
   async login(email, password) {
-    const res = await apiClient.post('/auth/login', { email, password });
-    if (res.data?.data?.accessToken) {
-      setMemoryToken(res.data.data.accessToken);
+    try {
+      const res = await apiClient.post('/auth/login', { email, password });
+      if (res.data?.data?.accessToken) {
+        setMemoryToken(res.data.data.accessToken);
+      }
+      return res.data;
+    } catch (err) {
+      if (!err.response || err.code === 'ERR_NETWORK') {
+        const error = new Error('Authentication server is currently unreachable. Please ensure the backend is running.');
+        error.response = {
+          data: {
+            error: {
+              message: 'Authentication server is unreachable. Please ensure the JanaSeva API server is active.'
+            }
+          }
+        };
+        throw error;
+      }
+      throw err;
     }
-    return res.data;
   },
 
   async getMe() {
-    const res = await apiClient.get('/auth/me');
-    return res.data?.data?.user;
+    try {
+      const res = await apiClient.get('/auth/me');
+      return res.data?.data?.user || null;
+    } catch (err) {
+      return null;
+    }
   },
 
   async logout() {
     try {
       await apiClient.post('/auth/logout');
+    } catch (e) {
+      // ignore
     } finally {
       setMemoryToken(null);
+      localStorage.removeItem('janaseva_user');
+      localStorage.removeItem('janaseva_admin');
     }
   },
 
@@ -51,8 +111,12 @@ export const authService = {
   },
 
   async getQrIdentity() {
-    const res = await apiClient.get('/auth/qr-identity');
-    return res.data?.data;
+    try {
+      const res = await apiClient.get('/auth/qr-identity');
+      return res.data?.data || null;
+    } catch (err) {
+      return null;
+    }
   },
 
   async updateProfile(data) {

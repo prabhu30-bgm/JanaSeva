@@ -59,8 +59,8 @@ export function ImpactPage() {
       desc: 'Pledged or deposited verified resource packages',
       icon: '🌱',
       earned: metrics.donationsSubmitted >= 1,
-      color: metrics.donationsSubmitted >= 1 ? '#0F766E' : '#9CA3AF',
-      bg: metrics.donationsSubmitted >= 1 ? '#E6F4F1' : '#F3F4F6'
+      color: metrics.donationsSubmitted >= 1 ? '#214B3D' : '#68766E',
+      bg: metrics.donationsSubmitted >= 1 ? '#D7E3DA' : '#F3F6F2'
     },
     {
       id: 'collector',
@@ -69,8 +69,8 @@ export function ImpactPage() {
       desc: 'Completed resource pickups from JanaSeva Hub',
       icon: '📦',
       earned: metrics.collectionsCompleted >= 1,
-      color: metrics.collectionsCompleted >= 1 ? '#D97706' : '#9CA3AF',
-      bg: metrics.collectionsCompleted >= 1 ? '#FEF3C7' : '#F3F4F6'
+      color: metrics.collectionsCompleted >= 1 ? '#946200' : '#68766E',
+      bg: metrics.collectionsCompleted >= 1 ? '#FEF3C7' : '#F3F6F2'
     },
     {
       id: 'helper',
@@ -79,8 +79,8 @@ export function ImpactPage() {
       desc: 'Completed direct community distributions with proof',
       icon: '🤝',
       earned: metrics.distributionsRecorded >= 1,
-      color: metrics.distributionsRecorded >= 1 ? '#059669' : '#9CA3AF',
-      bg: metrics.distributionsRecorded >= 1 ? '#DCFCE7' : '#F3F4F6'
+      color: metrics.distributionsRecorded >= 1 ? '#2F6B48' : '#68766E',
+      bg: metrics.distributionsRecorded >= 1 ? '#D7E3DA' : '#F3F6F2'
     },
     {
       id: 'community-leader',
@@ -89,8 +89,8 @@ export function ImpactPage() {
       desc: 'Reach 500 points to unlock zonal coordinator privileges',
       icon: '👑',
       earned: currentPoints >= 500,
-      color: currentPoints >= 500 ? '#2563EB' : '#9CA3AF',
-      bg: currentPoints >= 500 ? '#EFF6FF' : '#F3F4F6'
+      color: currentPoints >= 500 ? '#214B3D' : '#68766E',
+      bg: currentPoints >= 500 ? '#D7E3DA' : '#F3F6F2'
     }
   ];
 
@@ -130,10 +130,10 @@ export function ImpactPage() {
     <div style={{ maxWidth: '840px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Header matching Showcase Screen 18 */}
       <div>
-        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0' }}>
+        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0' }}>
           Impact & Rewards
         </h1>
-        <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+        <p style={{ fontSize: '14px', color: '#68766E', margin: 0 }}>
           Celebrate your community milestones, earned badges, and volunteer standing.
         </p>
       </div>
@@ -143,50 +143,50 @@ export function ImpactPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '24px',
-          border: '1px solid #E5E7EB',
+          border: '1px solid #E1E7E2',
           padding: '28px',
           boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F766E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: '#214B3D', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Current Standing
             </div>
-            <div style={{ fontSize: '22px', fontWeight: 800, color: '#1F2937', marginTop: '2px' }}>
+            <div style={{ fontSize: '22px', fontWeight: 800, color: '#26372F', marginTop: '2px' }}>
               Level {level} • {getRankTitle(level)}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <span style={{ fontSize: '26px', fontWeight: 800, color: '#0F766E' }}>
+            <span style={{ fontSize: '26px', fontWeight: 800, color: '#214B3D' }}>
               {currentPoints}
             </span>
-            <span style={{ fontSize: '14px', color: '#6B7280' }}> / {targetPoints} Points</span>
+            <span style={{ fontSize: '14px', color: '#68766E' }}> / {targetPoints} Points</span>
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div style={{ height: '10px', backgroundColor: '#F3F4F6', borderRadius: '5px', overflow: 'hidden', marginBottom: '12px' }}>
+        <div style={{ height: '10px', backgroundColor: '#E1E7E2', borderRadius: '5px', overflow: 'hidden', marginBottom: '12px' }}>
           <div
             style={{
               width: `${progressPct}%`,
               height: '100%',
-              backgroundColor: '#0F766E',
+              backgroundColor: '#214B3D',
               borderRadius: '5px',
               transition: 'width 0.5s ease'
             }}
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#6B7280' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#68766E' }}>
           <span>{pointsToNext} points remaining to Level {level + 1}</span>
-          <span style={{ fontWeight: 700, color: '#0F766E' }}>{progressPct}% Completed</span>
+          <span style={{ fontWeight: 700, color: '#214B3D' }}>{progressPct}% Completed</span>
         </div>
       </div>
 
       {/* Badges Showcase matching Screen 18 */}
       <div>
-        <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', marginBottom: '16px' }}>
+        <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', marginBottom: '16px' }}>
           Earned Badges
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
@@ -196,7 +196,7 @@ export function ImpactPage() {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: '20px',
-                border: '1px solid #E5E7EB',
+                border: '1px solid #E1E7E2',
                 padding: '20px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -220,20 +220,20 @@ export function ImpactPage() {
               >
                 {b.icon}
               </div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: '#1F2937' }}>{b.name}</div>
+              <div style={{ fontSize: '16px', fontWeight: 800, color: '#26372F' }}>{b.name}</div>
               <span
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
                   padding: '3px 10px',
                   borderRadius: '9999px',
-                  backgroundColor: b.earned ? '#D1FAE5' : '#F3F4F6',
-                  color: b.earned ? '#059669' : '#6B7280'
+                  backgroundColor: b.earned ? '#D7E3DA' : '#F3F6F2',
+                  color: b.earned ? '#2F6B48' : '#68766E'
                 }}
               >
                 {b.status}
               </span>
-              <p style={{ fontSize: '12px', color: '#6B7280', margin: 0 }}>
+              <p style={{ fontSize: '12px', color: '#68766E', margin: 0 }}>
                 {b.desc}
               </p>
             </div>
@@ -246,11 +246,11 @@ export function ImpactPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '24px',
-          border: '1px solid #E5E7EB',
+          border: '1px solid #E1E7E2',
           padding: '28px'
         }}
       >
-        <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', marginBottom: '20px' }}>
+        <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', marginBottom: '20px' }}>
           Your Impact Journey
         </h2>
 
@@ -262,7 +262,7 @@ export function ImpactPage() {
                   width: '36px',
                   height: '36px',
                   borderRadius: '50%',
-                  backgroundColor: '#0F766E',
+                  backgroundColor: '#214B3D',
                   color: '#FFFFFF',
                   display: 'flex',
                   alignItems: 'center',
@@ -270,13 +270,13 @@ export function ImpactPage() {
                   fontSize: '14px',
                   fontWeight: 700,
                   marginBottom: '8px',
-                  boxShadow: '0 2px 6px rgba(15, 118, 110, 0.2)'
+                  boxShadow: '0 2px 6px rgba(33, 75, 61, 0.2)'
                 }}
               >
                 <CheckCircle2 size={18} />
               </div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#1F2937' }}>{m.label}</div>
-              <div style={{ fontSize: '11px', color: '#6B7280' }}>{m.desc}</div>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#26372F' }}>{m.label}</div>
+              <div style={{ fontSize: '11px', color: '#68766E' }}>{m.desc}</div>
             </div>
           ))}
         </div>

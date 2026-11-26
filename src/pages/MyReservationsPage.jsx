@@ -166,6 +166,41 @@ export function MyReservationsPage() {
         </Alert>
       )}
 
+      {/* KPI Cards Row (StarAdmin / H-Care Inspired) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '18px 20px', border: '1px solid #E1E7E2' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: '#68766E', marginBottom: '6px' }}>Active Reservations</div>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#26372F', letterSpacing: '-0.02em' }}>
+            {activeReservations.length}
+          </div>
+          <div style={{ fontSize: '12px', color: '#68766E', marginTop: '2px' }}>Awaiting locker pickup</div>
+        </div>
+
+        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '18px 20px', border: '1px solid #E1E7E2' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: '#68766E', marginBottom: '6px' }}>Reserved Units</div>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#214B3D', letterSpacing: '-0.02em' }}>
+            {totalReservedUnits}
+          </div>
+          <div style={{ fontSize: '12px', color: '#68766E', marginTop: '2px' }}>Portions allocated</div>
+        </div>
+
+        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '18px 20px', border: '1px solid #E1E7E2' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: '#68766E', marginBottom: '6px' }}>Designated Points</div>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#946200', letterSpacing: '-0.02em' }}>
+            {distinctHubs.length}
+          </div>
+          <div style={{ fontSize: '12px', color: '#68766E', marginTop: '2px' }}>JanaSeva Hub locations</div>
+        </div>
+
+        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '18px 20px', border: '1px solid #E1E7E2' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: '#68766E', marginBottom: '6px' }}>Total In Ledger</div>
+          <div style={{ fontSize: '26px', fontWeight: 800, color: '#26372F', letterSpacing: '-0.02em' }}>
+            {reservations.length}
+          </div>
+          <div style={{ fontSize: '12px', color: '#68766E', marginTop: '2px' }}>All-time reservations</div>
+        </div>
+      </div>
+
       {/* Status Filter Tabs */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', overflowX: 'auto', paddingBottom: '4px' }}>
         {[
@@ -229,14 +264,14 @@ export function MyReservationsPage() {
         <>
           {/* Combined Collection Plan Summary */}
           {activeReservations.length > 0 && statusFilter !== 'cancelled' && statusFilter !== 'expired' && (
-            <Card style={{ marginBottom: '24px', backgroundColor: 'var(--color-primary-soft)', borderColor: '#BBEFDF' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#0F514C', marginBottom: '8px' }}>
+            <Card style={{ marginBottom: '24px', backgroundColor: 'var(--color-primary-soft)', borderColor: 'var(--color-border)' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-primary)', marginBottom: '8px' }}>
                 Combined Collection Plan ({distinctHubs.length} Active {distinctHubs.length === 1 ? 'Hub' : 'Hubs'})
               </h3>
-              <p style={{ fontSize: '13px', color: '#0F514C', lineHeight: 1.5, marginBottom: '12px' }}>
+              <p style={{ fontSize: '13px', color: 'var(--color-text-primary)', lineHeight: 1.5, marginBottom: '12px' }}>
                 You have {totalReservedUnits} units reserved across {distinctHubs.length} {distinctHubs.length === 1 ? 'Hub' : 'Hubs'}. Please plan your visit according to the earliest collection deadline.
               </p>
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', color: '#0F514C' }}>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', color: 'var(--color-text-primary)' }}>
                 {activeReservations.map((r, idx) => (
                   <div key={r._id || idx}>
                     <strong>Stop {idx + 1}:</strong> {r.hubName || r.hubId} ({r.quantity} {r.unit || 'units'}) • Deadline: {getDeadlineText(r.deadline)}
@@ -452,8 +487,8 @@ export function MyReservationsPage() {
               </div>
 
               <div>
-                <div style={{ color: '#6B7280' }}>Reserved Quantity</div>
-                <div style={{ fontWeight: 700, color: '#0F766E', fontSize: '15px' }}>
+                <div style={{ color: '#68766E' }}>Reserved Quantity</div>
+                <div style={{ fontWeight: 700, color: '#214B3D', fontSize: '15px' }}>
                   {selectedRes.quantity} {selectedRes.unit || 'units'}
                 </div>
               </div>

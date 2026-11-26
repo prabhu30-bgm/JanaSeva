@@ -3,14 +3,14 @@
  */
 
 // Buttons
-export { Button } from './components/Button/Button';
+export { Button } from './components/button/button';
 
 // Form Components
-export { FormField, ValidationError } from './components/Form/FormField';
-export { Input, Textarea, Select, Checkbox, Radio } from './components/Form/Input';
+export { FormField, ValidationError } from './components/form/formfield';
+export { Input, Textarea, Select, Checkbox, Radio } from './components/form/input';
 
 // Feedback Components
-export { StatusBadge } from './components/Feedback/StatusBadge';
+export { StatusBadge } from './components/feedback/statusbadge';
 export {
   Alert,
   Banner,
@@ -18,7 +18,7 @@ export {
   Skeleton,
   EmptyState,
   ErrorState
-} from './components/Feedback/Alert';
+} from './components/feedback/alert';
 
 // Layout Components
 export {
@@ -26,14 +26,13 @@ export {
   PageHeader,
   SectionHeader,
   Divider
-} from './components/Layout/Card';
+} from './components/layout/card';
 export {
   Modal,
   Table,
   Pagination
-} from './components/Layout/Modal';
+} from './components/layout/modal';
 
-// Brand & Community Illustrations
 export {
   JanaSevaLogo,
   JanaSevaLogoImg,
@@ -41,4 +40,7 @@ export {
   HeroHandoverImg,
   SaplingHandsIllustration,
   HandsHeartIllustration
-} from './components/Illustrations/JanaSevaIllustrations';
+} from './components/illustrations/janasevaillustrations';
+
+// Interactive OpenStreetMap Integration
+export { JanaSevaMap } from '../Map/JanaSevaMap';

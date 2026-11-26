@@ -8,7 +8,10 @@ import {
   X,
   Navigation,
   Compass,
-  Building
+  Building,
+  Plus,
+  Clock,
+  Edit2
 } from 'lucide-react';
 
 export function HubsPage() {
@@ -39,31 +42,35 @@ export function HubsPage() {
       if (res.ok) {
         const json = await res.json();
         const rawHubs = json.data?.hubs || [];
-        const formatted = rawHubs.map((h, idx) => ({
-          id: h.hubId,
-          code: h.code || `Point ${idx + 1}`,
-          name: h.name,
-          address: h.address,
-          locality: h.locality,
-          lat: h.location?.coordinates?.[1] || 12.9716,
-          lng: h.location?.coordinates?.[0] || 77.5946,
-          mapX: 45 + ((idx % 3) * 20),
-          mapY: 35 + ((idx % 4) * 15),
-          status: h.status === 'active' ? 'Active' : 'Inactive',
-          capacityPct: h.currentUtilizationPct || 0,
-          resourcesCount: 0,
-          coordinator: h.coordinatorName,
-          phone: h.contactPhone,
-          hours: `${h.operatingHours?.open || '08:00 AM'} – ${h.operatingHours?.close || '08:00 PM'}`,
-          categories: h.supportedCategories || ['Food', 'Clothes', 'Books', 'Other']
-        }));
-        setPoints(formatted);
-        if (formatted.length > 0 && !selectedPointId) {
-          setSelectedPointId(formatted[0].id);
+        if (rawHubs.length > 0) {
+          const formatted = rawHubs.map((h, idx) => ({
+            id: h.hubId,
+            code: h.code || `Point ${idx + 1}`,
+            name: h.name,
+            address: h.address,
+            locality: h.locality,
+            lat: h.location?.coordinates?.[1] || 12.9716,
+            lng: h.location?.coordinates?.[0] || 77.5946,
+            mapX: 45 + ((idx % 3) * 20),
+            mapY: 35 + ((idx % 4) * 15),
+            status: h.status === 'active' ? 'Active' : 'Inactive',
+            capacityPct: h.currentUtilizationPct || 0,
+            resourcesCount: 0,
+            coordinator: h.coordinatorName,
+            phone: h.contactPhone,
+            hours: `${h.operatingHours?.open || '08:00 AM'} – ${h.operatingHours?.close || '08:00 PM'}`,
+            categories: h.supportedCategories || ['Food', 'Clothes', 'Books', 'Other']
+          }));
+          setPoints(formatted);
+          if (!selectedPointId) setSelectedPointId(formatted[0].id);
+          return;
         }
       }
+      setPoints([]);
+      setSelectedPointId(null);
     } catch (e) {
-      console.warn('Failed to load hubs from backend:', e);
+      setPoints([]);
+      setSelectedPointId(null);
     } finally {
       setLoading(false);
     }
@@ -130,10 +137,10 @@ export function HubsPage() {
       {/* Page Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
             JanaSeva Points & Hubs
           </h1>
-          <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+          <p style={{ fontSize: '14px', color: '#68766E', margin: 0 }}>
             Operational intake hubs, capacity limits, and geographic distribution network.
           </p>
         </div>
@@ -148,7 +155,7 @@ export function HubsPage() {
                 left: '14px',
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: '#9CA3AF'
+                color: '#68766E'
               }}
             />
             <input
@@ -160,10 +167,10 @@ export function HubsPage() {
                 width: '100%',
                 padding: '9px 14px 9px 40px',
                 borderRadius: '9999px',
-                border: '1px solid #D1D5DB',
+                border: '1px solid #E1E7E2',
                 backgroundColor: '#FFFFFF',
                 fontSize: '14px',
-                color: '#1F2937',
+                color: '#26372F',
                 outline: 'none',
                 boxSizing: 'border-box'
               }}
@@ -177,7 +184,7 @@ export function HubsPage() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
-              backgroundColor: '#0E7465',
+              backgroundColor: '#214B3D',
               color: '#FFFFFF',
               border: 'none',
               borderRadius: '9999px',
@@ -185,11 +192,9 @@ export function HubsPage() {
               fontSize: '14px',
               fontWeight: 600,
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(14, 116, 101, 0.25)',
+              boxShadow: '0 2px 6px rgba(33, 75, 61, 0.25)',
               transition: 'all 0.15s ease'
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#0A5247')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#0E7465')}
           >
             <Plus size={16} />
             <span>Add JanaSeva Hub</span>
@@ -198,20 +203,13 @@ export function HubsPage() {
       </div>
 
       {/* Main Split Layout */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(400px, 1.8fr) minmax(320px, 1fr)',
-          gap: '24px',
-          alignItems: 'stretch'
-        }}
-      >
+      <div className="admin-hubs-grid">
         {/* Left Side: Map matching Screen 24 */}
         <div
           style={{
-            backgroundColor: '#EBF4F1',
+            backgroundColor: '#F3F6F2',
             borderRadius: '20px',
-            border: '1px solid #D1E5DF',
+            border: '1px solid #E1E7E2',
             position: 'relative',
             overflow: 'hidden',
             minHeight: '520px',
@@ -226,9 +224,9 @@ export function HubsPage() {
             style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}
             preserveAspectRatio="xMidYMid slice"
           >
-            <rect width="800" height="600" fill="#E8F4F1" />
-            <path d="M 100 80 Q 220 50 280 140 T 180 280 Q 80 220 100 80 Z" fill="#D6EEDB" opacity="0.8" />
-            <path d="M 520 280 Q 640 240 700 340 T 600 480 Q 480 440 520 280 Z" fill="#D6EEDB" opacity="0.8" />
+            <rect width="800" height="600" fill="#F3F6F2" />
+            <path d="M 100 80 Q 220 50 280 140 T 180 280 Q 80 220 100 80 Z" fill="#D7E3DA" opacity="0.8" />
+            <path d="M 520 280 Q 640 240 700 340 T 600 480 Q 480 440 520 280 Z" fill="#D7E3DA" opacity="0.8" />
             <path d="M 0 350 Q 200 320 400 380 T 800 360" fill="none" stroke="#FFFFFF" strokeWidth="8" />
             <path d="M 450 0 Q 480 200 420 400 T 500 600" fill="none" stroke="#FFFFFF" strokeWidth="6" />
           </svg>
@@ -247,7 +245,7 @@ export function HubsPage() {
               alignItems: 'center',
               justifyContent: 'center',
               boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-              color: '#0E7465',
+              color: '#214B3D',
               zIndex: 10
             }}
           >
@@ -269,7 +267,7 @@ export function HubsPage() {
               boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
               fontSize: '12px',
               fontWeight: 700,
-              color: '#0E7465',
+              color: '#214B3D',
               zIndex: 10
             }}
           >
@@ -298,20 +296,20 @@ export function HubsPage() {
                   height: '64px',
                   borderRadius: '50%',
                   backgroundColor: '#FFFFFF',
-                  color: '#0E7465',
+                  color: '#214B3D',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginBottom: '16px',
-                  boxShadow: '0 4px 12px rgba(14, 116, 101, 0.15)'
+                  boxShadow: '0 4px 12px rgba(33, 75, 61, 0.15)'
                 }}
               >
                 <MapPin size={32} />
               </div>
-              <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0' }}>
                 No JanaSeva Hubs Registered Yet
               </h3>
-              <p style={{ fontSize: '14px', color: '#6B7280', maxWidth: '380px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '14px', color: '#68766E', maxWidth: '380px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
                 There are currently no active community hubs. As the administrator, add and configure your initial JanaSeva points in Bangalore.
               </p>
               <button
@@ -320,7 +318,7 @@ export function HubsPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  backgroundColor: '#0E7465',
+                  backgroundColor: '#214B3D',
                   color: '#FFFFFF',
                   border: 'none',
                   borderRadius: '9999px',
@@ -328,7 +326,7 @@ export function HubsPage() {
                   fontSize: '14px',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(14, 116, 101, 0.25)'
+                  boxShadow: '0 4px 12px rgba(33, 75, 61, 0.25)'
                 }}
               >
                 <Plus size={16} />
@@ -358,23 +356,23 @@ export function HubsPage() {
                         position: 'absolute',
                         inset: '-12px',
                         borderRadius: '50%',
-                        backgroundColor: 'rgba(14, 116, 101, 0.25)'
+                        backgroundColor: 'rgba(33, 75, 61, 0.25)'
                       }}
                     />
                   )}
                   <div
                     style={{
-                      backgroundColor: isSelected ? '#0E7465' : '#FFFFFF',
-                      color: isSelected ? '#FFFFFF' : '#0E7465',
+                      backgroundColor: isSelected ? '#214B3D' : '#FFFFFF',
+                      color: isSelected ? '#FFFFFF' : '#214B3D',
                       borderRadius: '9999px',
                       padding: '8px 14px',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px',
                       boxShadow: isSelected
-                        ? '0 8px 16px rgba(14, 116, 101, 0.35)'
+                        ? '0 8px 16px rgba(33, 75, 61, 0.35)'
                         : '0 4px 10px rgba(0,0,0,0.12)',
-                      border: isSelected ? '2px solid #FFFFFF' : '2px solid #0E7465',
+                      border: isSelected ? '2px solid #FFFFFF' : '2px solid #214B3D',
                       fontWeight: 700,
                       fontSize: '13px',
                       whiteSpace: 'nowrap'
@@ -394,7 +392,7 @@ export function HubsPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '20px',
-            border: '1px solid #E5E7EB',
+            border: '1px solid #E1E7E2',
             padding: '28px 24px',
             display: 'flex',
             flexDirection: 'column',
@@ -404,16 +402,16 @@ export function HubsPage() {
         >
           {selectedPoint ? (
             <div>
-              <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', margin: '0 0 20px 0' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', margin: '0 0 20px 0' }}>
                 Point Details
               </h2>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                 <div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E7465', margin: '0 0 4px 0' }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#214B3D', margin: '0 0 4px 0' }}>
                     {selectedPoint.code}
                   </h3>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#26372F' }}>
                     {selectedPoint.name}
                   </div>
                 </div>
@@ -427,30 +425,30 @@ export function HubsPage() {
                     borderRadius: '9999px',
                     fontSize: '12px',
                     fontWeight: 600,
-                    backgroundColor: '#ECFDF5',
-                    color: '#065F46'
+                    backgroundColor: '#D7E3DA',
+                    color: '#2F6B48'
                   }}
                 >
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981' }} />
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#2F6B48' }} />
                   Status: {selectedPoint.status}
                 </span>
               </div>
 
-              <p style={{ fontSize: '13px', color: '#6B7280', margin: '0 0 24px 0', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '13px', color: '#68766E', margin: '0 0 24px 0', lineHeight: 1.5 }}>
                 {selectedPoint.address}
               </p>
 
-              <div style={{ borderTop: '1px solid #F3F4F6', paddingTop: '20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ borderTop: '1px solid #E1E7E2', paddingTop: '20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '6px' }}>
-                    <span style={{ fontWeight: 600, color: '#374151' }}>Capacity Utilization</span>
-                    <span style={{ fontWeight: 700, color: '#0E7465' }}>{selectedPoint.capacityPct}%</span>
+                    <span style={{ fontWeight: 600, color: '#26372F' }}>Capacity Utilization</span>
+                    <span style={{ fontWeight: 700, color: '#214B3D' }}>{selectedPoint.capacityPct}%</span>
                   </div>
                   <div
                     style={{
                       width: '100%',
                       height: '8px',
-                      backgroundColor: '#E5E7EB',
+                      backgroundColor: '#E1E7E2',
                       borderRadius: '9999px',
                       overflow: 'hidden'
                     }}
@@ -459,7 +457,7 @@ export function HubsPage() {
                       style={{
                         width: `${selectedPoint.capacityPct}%`,
                         height: '100%',
-                        backgroundColor: '#0E7465',
+                        backgroundColor: '#214B3D',
                         borderRadius: '9999px'
                       }}
                     />
@@ -472,42 +470,42 @@ export function HubsPage() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '14px 16px',
-                    backgroundColor: '#F9FAFB',
+                    backgroundColor: '#F3F6F2',
                     borderRadius: '12px',
-                    border: '1px solid #E5E7EB'
+                    border: '1px solid #E1E7E2'
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <Package size={18} color="#0E7465" />
-                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>
+                    <Package size={18} color="#214B3D" />
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#26372F' }}>
                       Available Stock
                     </span>
                   </div>
-                  <span style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>
+                  <span style={{ fontSize: '18px', fontWeight: 800, color: '#26372F' }}>
                     {selectedPoint.resourcesCount} units
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: '#4B5563' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: '#26372F' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <User size={15} color="#9CA3AF" />
+                    <User size={15} color="#68766E" />
                     <span><strong>Coordinator:</strong> {selectedPoint.coordinator}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Phone size={15} color="#9CA3AF" />
+                    <Phone size={15} color="#68766E" />
                     <span>{selectedPoint.phone}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Clock size={15} color="#9CA3AF" />
+                    <Clock size={15} color="#68766E" />
                     <span>{selectedPoint.hours}</span>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#6B7280' }}>
-              <Building size={36} color="#9CA3AF" style={{ marginBottom: '12px' }} />
-              <div style={{ fontWeight: 700, fontSize: '15px', color: '#374151', marginBottom: '4px' }}>
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#68766E' }}>
+              <Building size={36} color="#68766E" style={{ marginBottom: '12px' }} />
+              <div style={{ fontWeight: 700, fontSize: '15px', color: '#26372F', marginBottom: '4px' }}>
                 No Point Selected
               </div>
               <div style={{ fontSize: '13px' }}>
@@ -525,7 +523,7 @@ export function HubsPage() {
                   padding: '12px 20px',
                   borderRadius: '9999px',
                   border: 'none',
-                  backgroundColor: '#0E7465',
+                  backgroundColor: '#214B3D',
                   color: '#FFFFFF',
                   fontSize: '14px',
                   fontWeight: 600,
@@ -534,7 +532,7 @@ export function HubsPage() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  boxShadow: '0 2px 6px rgba(14, 116, 101, 0.25)'
+                  boxShadow: '0 2px 6px rgba(33, 75, 61, 0.25)'
                 }}
               >
                 <Edit2 size={16} />
@@ -570,12 +568,12 @@ export function HubsPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#26372F' }}>
                 Add New JanaSeva Hub / Point
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#68766E' }}
               >
                 <X size={20} />
               </button>
@@ -583,7 +581,7 @@ export function HubsPage() {
 
             <form onSubmit={handleCreateHub} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                   Hub Name *
                 </label>
                 <input
@@ -596,15 +594,16 @@ export function HubsPage() {
                     width: '100%',
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
                     fontSize: '14px',
+                    color: '#26372F',
                     boxSizing: 'border-box'
                   }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                   Locality / Area *
                 </label>
                 <input
@@ -617,15 +616,16 @@ export function HubsPage() {
                     width: '100%',
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
                     fontSize: '14px',
+                    color: '#26372F',
                     boxSizing: 'border-box'
                   }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                   Full Physical Address *
                 </label>
                 <input
@@ -638,8 +638,9 @@ export function HubsPage() {
                     width: '100%',
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
                     fontSize: '14px',
+                    color: '#26372F',
                     boxSizing: 'border-box'
                   }}
                 />
@@ -647,7 +648,7 @@ export function HubsPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                     Coordinator Name
                   </label>
                   <input
@@ -658,14 +659,15 @@ export function HubsPage() {
                       width: '100%',
                       padding: '10px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       fontSize: '14px',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                     Contact Phone
                   </label>
                   <input
@@ -676,8 +678,9 @@ export function HubsPage() {
                       width: '100%',
                       padding: '10px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
                       fontSize: '14px',
+                      color: '#26372F',
                       boxSizing: 'border-box'
                     }}
                   />
@@ -691,8 +694,9 @@ export function HubsPage() {
                   style={{
                     padding: '10px 16px',
                     borderRadius: '9999px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
                     backgroundColor: '#FFFFFF',
+                    color: '#26372F',
                     fontSize: '14px',
                     fontWeight: 600,
                     cursor: 'pointer'
@@ -706,7 +710,7 @@ export function HubsPage() {
                     padding: '10px 20px',
                     borderRadius: '9999px',
                     border: 'none',
-                    backgroundColor: '#0E7465',
+                    backgroundColor: '#214B3D',
                     color: '#FFFFFF',
                     fontSize: '14px',
                     fontWeight: 600,
@@ -723,4 +727,5 @@ export function HubsPage() {
     </div>
   );
 }
+
 export default HubsPage;

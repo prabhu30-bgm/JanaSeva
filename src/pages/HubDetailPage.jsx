@@ -9,7 +9,8 @@ import {
   Spinner,
   ErrorState,
   EmptyState,
-  Alert
+  Alert,
+  JanaSevaMap
 } from '@janaseva/ui';
 import {
   MapPin,
@@ -149,7 +150,7 @@ export function HubDetailPage() {
       )}
 
       {/* Main Hub Information & Spec Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px', marginBottom: '28px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '28px' }}>
         {/* Hub Specs & Contact */}
         <Card title="Hub Facility Specifications">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -272,6 +273,35 @@ export function HubDetailPage() {
             >
               Donate at This Hub
             </NavLink>
+          </div>
+        </Card>
+
+        {/* Facility Geolocation Map */}
+        <Card title="Facility Geolocation & Access">
+          <div style={{ marginBottom: '14px' }}>
+            <JanaSevaMap
+              hubs={[hub]}
+              selectedHubId={hub.hubId}
+              center={[coords[1], coords[0]]}
+              showRadius={true}
+              radiusKm={1}
+              height="180px"
+              zoom={14}
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '11px', color: 'var(--color-text-secondary)', fontFamily: 'var(--font-family-mono)' }}>
+              {coords[1].toFixed(4)}° N, {coords[0].toFixed(4)}° E
+            </span>
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-sm btn-primary"
+              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', padding: '4px 10px' }}
+            >
+              Directions <ExternalLink size={11} />
+            </a>
           </div>
         </Card>
       </div>

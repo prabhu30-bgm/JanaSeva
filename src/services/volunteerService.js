@@ -1,12 +1,33 @@
 import apiClient from './api';
 
+const EMPTY_METRICS = {
+  resourcesContributed: 0,
+  donationsSubmitted: 0,
+  collectionsCompleted: 0,
+  distributionsRecorded: 0
+};
+
 export const volunteerService = {
   /**
    * Get volunteer dashboard data (metrics, upcoming reservations, recent activities, unread notifications)
    */
   async getDashboard() {
-    const res = await apiClient.get('/volunteers/dashboard');
-    return res.data?.data;
+    try {
+      const res = await apiClient.get('/volunteers/dashboard');
+      return res.data?.data || {
+        volunteer: null,
+        metrics: EMPTY_METRICS,
+        activeReservations: [],
+        recentActivities: []
+      };
+    } catch (err) {
+      return {
+        volunteer: null,
+        metrics: EMPTY_METRICS,
+        activeReservations: [],
+        recentActivities: []
+      };
+    }
   },
 
   /**
@@ -14,9 +35,13 @@ export const volunteerService = {
    * @param {string} [status] Optional filter by status ('all', 'active', 'completed', 'cancelled', 'expired')
    */
   async getReservations(status) {
-    const params = status && status !== 'all' ? { status } : {};
-    const res = await apiClient.get('/volunteers/reservations', { params });
-    return res.data?.data?.reservations || [];
+    try {
+      const params = status && status !== 'all' ? { status } : {};
+      const res = await apiClient.get('/volunteers/reservations', { params });
+      return res.data?.data?.reservations || [];
+    } catch (err) {
+      return [];
+    }
   },
 
   /**
@@ -24,8 +49,12 @@ export const volunteerService = {
    * @param {string} id Reservation ID or _id
    */
   async getReservationById(id) {
-    const res = await apiClient.get(`/volunteers/reservations/${id}`);
-    return res.data?.data?.reservation;
+    try {
+      const res = await apiClient.get(`/volunteers/reservations/${id}`);
+      return res.data?.data?.reservation || null;
+    } catch (err) {
+      return null;
+    }
   },
 
   /**
@@ -51,40 +80,60 @@ export const volunteerService = {
    * Get activity history
    */
   async getActivities() {
-    const res = await apiClient.get('/volunteers/activities');
-    return res.data?.data?.activities || [];
+    try {
+      const res = await apiClient.get('/volunteers/activities');
+      return res.data?.data?.activities || [];
+    } catch (err) {
+      return [];
+    }
   },
 
   /**
    * Get notifications
    */
   async getNotifications() {
-    const res = await apiClient.get('/volunteers/notifications');
-    return res.data?.data?.notifications || [];
+    try {
+      const res = await apiClient.get('/volunteers/notifications');
+      return res.data?.data?.notifications || [];
+    } catch (err) {
+      return [];
+    }
   },
 
   /**
    * Mark notification as read
    */
   async markNotificationRead(id) {
-    const res = await apiClient.patch(`/volunteers/notifications/${id}/read`);
-    return res.data;
+    try {
+      const res = await apiClient.patch(`/volunteers/notifications/${id}/read`);
+      return res.data;
+    } catch (err) {
+      return { success: false };
+    }
   },
 
   /**
    * Get collected items eligible or tracked for distribution
    */
   async getCollectedItems() {
-    const res = await apiClient.get('/volunteers/collections');
-    return res.data?.data?.items || [];
+    try {
+      const res = await apiClient.get('/volunteers/collections');
+      return res.data?.data?.items || [];
+    } catch (err) {
+      return [];
+    }
   },
 
   /**
    * Get volunteer distribution records
    */
   async getDistributions() {
-    const res = await apiClient.get('/volunteers/distributions');
-    return res.data?.data?.distributions || [];
+    try {
+      const res = await apiClient.get('/volunteers/distributions');
+      return res.data?.data?.distributions || [];
+    } catch (err) {
+      return [];
+    }
   },
 
   /**
@@ -92,8 +141,12 @@ export const volunteerService = {
    * @param {string} id
    */
   async getDistributionById(id) {
-    const res = await apiClient.get(`/volunteers/distributions/${id}`);
-    return res.data?.data?.distribution;
+    try {
+      const res = await apiClient.get(`/volunteers/distributions/${id}`);
+      return res.data?.data?.distribution || null;
+    } catch (err) {
+      return null;
+    }
   },
 
   /**

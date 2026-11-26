@@ -12,41 +12,90 @@ import hubService from '../services/hubService';
 
 const CATEGORY_VISUALS = {
   food: {
-    title: 'Nutritious Food',
-    color: '#0F766E',
-    bgLight: '#E6F4F1',
+    title: 'Food',
+    color: '#214B3D',
+    bgLight: '#D7E3DA',
     iconEmoji: '🍲',
     image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'
   },
+  cloth: {
+    title: 'Cloth',
+    color: '#946200',
+    bgLight: '#FDF4E2',
+    iconEmoji: '👕',
+    image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80'
+  },
   clothes: {
-    title: 'Clothing & Blankets',
-    color: '#D97706',
-    bgLight: '#FEF3C7',
+    title: 'Cloth',
+    color: '#946200',
+    bgLight: '#FDF4E2',
     iconEmoji: '👕',
     image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80'
   },
   clothing: {
-    title: 'Clothing & Blankets',
-    color: '#D97706',
-    bgLight: '#FEF3C7',
+    title: 'Cloth',
+    color: '#946200',
+    bgLight: '#FDF4E2',
     iconEmoji: '👕',
     image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80'
   },
   books: {
-    title: 'Curriculum Textbooks',
-    color: '#2563EB',
-    bgLight: '#EFF6FF',
+    title: 'Books',
+    color: '#214B3D',
+    bgLight: '#D7E3DA',
     iconEmoji: '📚',
     image: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=80'
   },
   other: {
-    title: 'Community Essentials',
-    color: '#7C3AED',
-    bgLight: '#F3E8FF',
+    title: 'Other',
+    color: '#8DAA99',
+    bgLight: '#F3F6F2',
+    iconEmoji: '📦',
+    image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80'
+  },
+  medical: {
+    title: 'Other',
+    color: '#8DAA99',
+    bgLight: '#F3F6F2',
     iconEmoji: '📦',
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80'
   }
 };
+
+const CANONICAL_CATEGORIES = [
+  {
+    key: 'Food',
+    matchKeys: ['food'],
+    defaultBatchId: 'BATCH-FOOD-01',
+    defaultUnit: 'portions',
+    defaultPoint: 'HUB-01 • Koramangala Community Point',
+    visualKey: 'food'
+  },
+  {
+    key: 'Cloth',
+    matchKeys: ['cloth', 'clothes', 'clothing'],
+    defaultBatchId: 'BATCH-CLOTH-01',
+    defaultUnit: 'items',
+    defaultPoint: 'HUB-02 • Indiranagar Redistribution Center',
+    visualKey: 'cloth'
+  },
+  {
+    key: 'Books',
+    matchKeys: ['books', 'book'],
+    defaultBatchId: 'BATCH-BOOK-01',
+    defaultUnit: 'books',
+    defaultPoint: 'HUB-03 • Malleshwaram Seva Point',
+    visualKey: 'books'
+  },
+  {
+    key: 'Other',
+    matchKeys: ['other', 'medical', 'hygiene'],
+    defaultBatchId: 'BATCH-MED-01',
+    defaultUnit: 'kits',
+    defaultPoint: 'HUB-04 • Jayanagar Resource Hub',
+    visualKey: 'other'
+  }
+];
 
 export function ExploreResourcesPage() {
   const navigate = useNavigate();
@@ -56,17 +105,13 @@ export function ExploreResourcesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const categories = ['All', 'Food', 'Clothes', 'Books', 'Other'];
+  const categories = ['All', 'Food', 'Cloth', 'Books', 'Other'];
 
   const fetchInventory = async () => {
     try {
       setLoading(true);
       setError(null);
-      const categoryParam = selectedCategory === 'All' ? undefined : selectedCategory.toLowerCase();
-      const data = await hubService.getAllAvailableInventory({
-        category: categoryParam,
-        search: searchQuery || undefined
-      });
+      const data = await hubService.getAllAvailableInventory();
       setItems(data || []);
     } catch (err) {
       console.error('Failed to load available inventory:', err);
@@ -78,47 +123,77 @@ export function ExploreResourcesPage() {
 
   useEffect(() => {
     fetchInventory();
-  }, [selectedCategory, searchQuery]);
+  }, []);
 
-  const mappedResources = items.map((item) => {
-    const visual = CATEGORY_VISUALS[item.category?.toLowerCase()] || CATEGORY_VISUALS.other;
-    return {
-      id: item.batchId || item._id,
-      category: item.category,
-      title: item.subCategory || visual.title,
-      subtitle: item.description || `Batch #${item.batchId}`,
-      portions: `${item.qtyAvailable} ${item.unit || 'units'} available`,
-      rawQuantity: item.qtyAvailable,
-      unit: item.unit || 'units',
-      point: item.hubName || item.hubId,
-      hubAddress: item.hubAddress,
-      distance: 'Within 3 km',
-      availableUntil: item.expiryDate ? new Date(item.expiryDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Operating hours',
-      status: 'Available',
-      iconEmoji: visual.iconEmoji,
-      bgLight: visual.bgLight,
-      color: visual.color,
-      image: visual.image,
-      description: item.description || `Inspected and verified batch #${item.batchId} in Hub storage.`
-    };
-  });
+  // Consolidate into authoritative option cards: Food, Cloth, Books, Other (or empty when no stock exists)
+  const mappedResources = items.length === 0
+    ? []
+    : CANONICAL_CATEGORIES
+        .filter((cat) => {
+          // Filter by Category tab
+          if (selectedCategory !== 'All' && selectedCategory.toLowerCase() !== cat.key.toLowerCase()) {
+            return false;
+          }
+          // Filter by search query
+          if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            return cat.key.toLowerCase().includes(q);
+          }
+          return true;
+        })
+        .map((cat) => {
+          const visual = CATEGORY_VISUALS[cat.visualKey] || CATEGORY_VISUALS.other;
+          const matchingItems = items.filter((item) =>
+            cat.matchKeys.includes((item.category || '').toLowerCase())
+          );
+
+          if (matchingItems.length === 0) return null;
+
+          const totalQty = matchingItems.reduce((acc, curr) => acc + (curr.qtyAvailable || 0), 0);
+          const primaryItem = matchingItems[0];
+          const batchId = primaryItem?.batchId || cat.defaultBatchId;
+          const unit = primaryItem?.unit || cat.defaultUnit;
+          const point = primaryItem ? `${primaryItem.hubName || primaryItem.hubId}` : cat.defaultPoint;
+          const hubAddress = primaryItem?.hubAddress || '';
+
+          return {
+            id: batchId,
+            category: cat.key.toLowerCase(),
+            title: cat.key, // Strictly "Food", "Cloth", "Books", "Other"
+            subtitle: `Community Verified ${cat.key} stock`,
+            portions: `${totalQty} ${unit} available`,
+            rawQuantity: totalQty,
+            unit: unit,
+            point: point,
+            hubAddress: hubAddress,
+            distance: 'Within 3 km',
+            availableUntil: 'Operating hours (08:00 AM - 08:00 PM)',
+            status: totalQty > 0 ? 'Available' : 'Depleted',
+            iconEmoji: visual.iconEmoji,
+            bgLight: visual.bgLight,
+            color: visual.color,
+            image: visual.image,
+            description: `Verified ${cat.key} inventory available for reservation across JanaSeva Points.`
+          };
+        })
+        .filter(Boolean);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Top Header Matching Showcase Screen 7 */}
+      {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>
             Explore Resources
           </h1>
-          <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+          <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', margin: 0 }}>
             Find resources available near you across decentralized JanaSeva Points.
           </p>
         </div>
 
         {/* Search input */}
-        <div style={{ position: 'relative', width: '320px', maxWidth: '100%' }}>
-          <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+        <div style={{ position: 'relative', width: '300px', maxWidth: '100%' }}>
+          <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }}>
             <Search size={16} />
           </span>
           <input
@@ -128,16 +203,16 @@ export function ExploreResourcesPage() {
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               width: '100%',
-              height: '42px',
+              height: '40px',
               paddingLeft: '38px',
               paddingRight: '14px',
-              borderRadius: '9999px',
-              border: '1px solid #E5E7EB',
-              backgroundColor: '#FFFFFF',
+              borderRadius: 'var(--radius-full)',
+              border: '1px solid var(--color-border)',
+              backgroundColor: 'var(--color-surface)',
               fontSize: '13px',
-              color: '#1F2937',
+              color: 'var(--color-text-primary)',
               outline: 'none',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+              boxShadow: 'var(--shadow-sm)'
             }}
           />
         </div>
@@ -152,15 +227,15 @@ export function ExploreResourcesPage() {
             onClick={() => setSelectedCategory(cat)}
             style={{
               padding: '8px 20px',
-              borderRadius: '9999px',
+              borderRadius: 'var(--radius-full)',
               fontSize: '13px',
               fontWeight: selectedCategory === cat ? 700 : 500,
-              backgroundColor: selectedCategory === cat ? '#0F766E' : '#FFFFFF',
-              color: selectedCategory === cat ? '#FFFFFF' : '#4B5563',
-              border: selectedCategory === cat ? '1px solid #0F766E' : '1px solid #E5E7EB',
+              backgroundColor: selectedCategory === cat ? 'var(--color-primary)' : 'var(--color-surface)',
+              color: selectedCategory === cat ? '#FFFFFF' : 'var(--color-text-secondary)',
+              border: selectedCategory === cat ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
               cursor: 'pointer',
               transition: 'all 0.15s ease',
-              boxShadow: selectedCategory === cat ? '0 2px 4px rgba(15, 118, 110, 0.2)' : 'none'
+              boxShadow: selectedCategory === cat ? '0 2px 6px rgba(33, 75, 61, 0.25)' : 'none'
             }}
           >
             {cat}
@@ -168,49 +243,53 @@ export function ExploreResourcesPage() {
         ))}
       </div>
 
-      {/* Resource Cards Grid matching Showcase Screen 7 */}
+      {/* Resource Cards Grid */}
       {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '16px' }}>
           <Spinner size="lg" />
           <div style={{ color: 'var(--color-text-secondary)', fontSize: '14px' }}>Loading verified available inventory from Hubs...</div>
         </div>
       ) : error ? (
-        <ErrorState
-          title="Could Not Retrieve Resources"
-          message={error}
-          action={
-            <Button variant="primary" size="md" icon={<RotateCw size={14} />} onClick={fetchInventory}>
-              Retry Connection
-            </Button>
-          }
-        />
+        <Card>
+          <ErrorState
+            title="Could Not Retrieve Resources"
+            message={error}
+            action={
+              <Button variant="primary" size="md" icon={<RotateCw size={14} />} onClick={fetchInventory}>
+                Retry Connection
+              </Button>
+            }
+          />
+        </Card>
       ) : mappedResources.length === 0 ? (
-        <EmptyState
-          title="No Resources Available"
-          message={
-            selectedCategory !== 'All'
-              ? `No ${selectedCategory.toLowerCase()} batches are currently available across Hubs.`
-              : 'No available resources found matching your search criteria.'
-          }
-          action={
-            selectedCategory !== 'All' || searchQuery ? (
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => {
-                  setSelectedCategory('All');
-                  setSearchQuery('');
-                }}
-              >
-                Clear Filters
-              </Button>
-            ) : (
-              <Button variant="primary" size="md" onClick={() => navigate('/donate')}>
-                Contribute Resources Now
-              </Button>
-            )
-          }
-        />
+        <Card style={{ padding: '32px 20px' }}>
+          <EmptyState
+            title="No Resources Available"
+            message={
+              selectedCategory !== 'All'
+                ? `No ${selectedCategory.toLowerCase()} batches are currently available across Hubs.`
+                : 'No available resources found matching your search criteria.'
+            }
+            action={
+              selectedCategory !== 'All' || searchQuery ? (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => {
+                    setSelectedCategory('All');
+                    setSearchQuery('');
+                  }}
+                >
+                  Clear Filters
+                </Button>
+              ) : (
+                <Button variant="primary" size="md" onClick={() => navigate('/donate')}>
+                  Contribute Resources Now
+                </Button>
+              )
+            }
+          />
+        </Card>
       ) : (
         <div
           style={{
@@ -225,7 +304,7 @@ export function ExploreResourcesPage() {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: '20px',
-                border: '1px solid #E5E7EB',
+                border: '1px solid #E1E7E2',
                 overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
@@ -259,13 +338,13 @@ export function ExploreResourcesPage() {
                     position: 'absolute',
                     top: '12px',
                     right: '12px',
-                    backgroundColor: '#D1FAE5',
-                    color: '#059669',
+                    backgroundColor: '#E2EDE6',
+                    color: '#2F6B48',
                     fontSize: '11px',
                     fontWeight: 700,
                     padding: '4px 10px',
                     borderRadius: '9999px',
-                    border: '1px solid #A7F3D0'
+                    border: '1px solid #E1E7E2'
                   }}
                 >
                   ● Available
@@ -275,16 +354,16 @@ export function ExploreResourcesPage() {
               {/* Card Content */}
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1, gap: '12px' }}>
                 <div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#1F2937', margin: '0 0 4px 0' }}>
+                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', margin: '0 0 4px 0' }}>
                     {res.title}
                   </h3>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0F766E' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#214B3D' }}>
                     {res.portions}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#6B7280' }}>
-                  <MapPin size={14} color="#0F766E" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#68766E' }}>
+                  <MapPin size={14} color="#214B3D" />
                   <span>{res.point} {res.hubAddress ? `• ${res.hubAddress}` : ''}</span>
                 </div>
 
@@ -299,7 +378,7 @@ export function ExploreResourcesPage() {
                       borderRadius: '9999px',
                       fontWeight: 700,
                       fontSize: '13px',
-                      backgroundColor: '#0F766E',
+                      backgroundColor: '#214B3D',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

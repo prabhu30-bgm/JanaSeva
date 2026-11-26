@@ -34,6 +34,9 @@ import AdminHubsPage from './pages/admin/AdminHubsPage';
 import AdminInventoryPage from './pages/admin/AdminInventoryPage';
 import AdminApprovalsPage from './pages/admin/AdminApprovalsPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminDispatchesPage from './pages/admin/AdminDispatchesPage';
+import AdminReportsPage from './pages/admin/AdminReportsPage';
+import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
 
 // Self-Service Hub Kiosk Terminal
@@ -50,6 +53,7 @@ export function App() {
           {/* 2. Unified Authentication Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/signup" element={<RegisterPage />} />
           <Route path="/verify-contact" element={<VerifyContactPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
@@ -89,6 +93,8 @@ export function App() {
             <Route path="requests" element={<AdminApprovalsPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="volunteers" element={<AdminUsersPage />} />
+            <Route path="dispatches" element={<AdminDispatchesPage />} />
+            <Route path="distributions" element={<AdminDispatchesPage />} />
             <Route
               path="organizations"
               element={
@@ -99,26 +105,8 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="reports"
-              element={
-                <AdminPlaceholderPage
-                  title="Public Transparency & Impact Reports"
-                  description="Generate monthly distribution certificates and donor impact statements."
-                  category="Governance"
-                />
-              }
-            />
-            <Route
-              path="settings"
-              element={
-                <AdminPlaceholderPage
-                  title="System Settings & Feature Flags"
-                  description="Global platform parameters, notification gateways, and Hub operational hours."
-                  category="System"
-                />
-              }
-            />
+            <Route path="reports" element={<AdminReportsPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="*" element={<Navigate to="/admin/overview" replace />} />
           </Route>
 

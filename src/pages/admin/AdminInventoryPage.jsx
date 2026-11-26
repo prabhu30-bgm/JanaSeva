@@ -6,7 +6,8 @@ import {
   BookOpen,
   Package,
   Edit2,
-  X
+  X,
+  Plus
 } from 'lucide-react';
 
 export function InventoryPage() {
@@ -26,26 +27,30 @@ export function InventoryPage() {
         if (res.ok) {
           const json = await res.json();
           const items = json.data?.items || [];
-          setResources(
-            items.map((i) => ({
-              id: i.batchId || i._id,
-              category: i.category === 'clothing' ? 'Clothes' : i.category.charAt(0).toUpperCase() + i.category.slice(1),
-              name: i.subCategory || i.category,
-              description: i.description || 'Verified intake batch',
-              pointId: i.hubId,
-              pointName: i.hubName || i.hubId,
-              quantity: i.qtyAvailable || 0,
-              unit: i.unit || 'units',
-              status: i.qtyAvailable > 0 ? 'Available' : 'Depleted',
-              icon: i.category === 'food' ? Utensils : i.category === 'clothing' ? Shirt : i.category === 'books' ? BookOpen : Package,
-              color: i.category === 'food' ? '#EA580C' : i.category === 'clothing' ? '#0284C7' : i.category === 'books' ? '#059669' : '#7C3AED',
-              bgLight: i.category === 'food' ? '#FFF7ED' : i.category === 'clothing' ? '#F0F9FF' : i.category === 'books' ? '#ECFDF5' : '#F5F3FF',
-              lastUpdated: 'Live'
-            }))
-          );
+          if (items.length > 0) {
+            setResources(
+              items.map((i) => ({
+                id: i.batchId || i._id,
+                category: i.category === 'clothing' ? 'Clothes' : i.category.charAt(0).toUpperCase() + i.category.slice(1),
+                name: i.subCategory || i.category,
+                description: i.description || 'Verified intake batch',
+                pointId: i.hubId,
+                pointName: i.hubName || i.hubId,
+                quantity: i.qtyAvailable || 0,
+                unit: i.unit || 'units',
+                status: i.qtyAvailable > 0 ? 'Available' : 'Depleted',
+                icon: i.category === 'food' ? Utensils : i.category === 'clothing' ? Shirt : i.category === 'books' ? BookOpen : Package,
+                color: i.category === 'food' ? '#EA580C' : i.category === 'clothing' ? '#0284C7' : i.category === 'books' ? '#059669' : '#7C3AED',
+                bgLight: i.category === 'food' ? '#FFF7ED' : i.category === 'clothing' ? '#F0F9FF' : i.category === 'books' ? '#ECFDF5' : '#F5F3FF',
+                lastUpdated: 'Live'
+              }))
+            );
+            return;
+          }
         }
+        setResources([]);
       } catch (err) {
-        console.warn('Failed to load live inventory:', err);
+        setResources([]);
       } finally {
         setLoading(false);
       }
@@ -69,9 +74,9 @@ export function InventoryPage() {
     category: 'Food',
     name: '',
     description: '',
-    pointId: 'P-04',
-    pointName: 'Indiranagar Central',
-    quantity: 10,
+    pointId: '',
+    pointName: '',
+    quantity: 1,
     unit: 'portions'
   });
 
@@ -162,10 +167,10 @@ export function InventoryPage() {
       {/* Header matching Master Design Showcase Screen 23 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#1F2937', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
             Resources
           </h1>
-          <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
+          <p style={{ fontSize: '14px', color: '#68766E', margin: 0 }}>
             Track real-time inventory balances, stock limits, and intake points.
           </p>
         </div>
@@ -176,7 +181,7 @@ export function InventoryPage() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            backgroundColor: '#0E7465',
+            backgroundColor: '#214B3D',
             color: '#FFFFFF',
             border: 'none',
             borderRadius: '9999px',
@@ -184,11 +189,9 @@ export function InventoryPage() {
             fontSize: '14px',
             fontWeight: 600,
             cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(14, 116, 101, 0.25)',
+            boxShadow: '0 2px 6px rgba(33, 75, 61, 0.25)',
             transition: 'all 0.15s ease'
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#0A5247')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#0E7465')}
         >
           <Plus size={16} />
           <span>Add Resource</span>
@@ -206,7 +209,7 @@ export function InventoryPage() {
           backgroundColor: '#FFFFFF',
           padding: '16px 20px',
           borderRadius: '16px',
-          border: '1px solid #E5E7EB'
+          border: '1px solid #E1E7E2'
         }}
       >
         {/* Category Filter Pills matching Master Showcase */}
@@ -222,8 +225,8 @@ export function InventoryPage() {
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
-                backgroundColor: activeCategory === cat ? '#0E7465' : '#F3F4F6',
-                color: activeCategory === cat ? '#FFFFFF' : '#4B5563',
+                backgroundColor: activeCategory === cat ? '#214B3D' : '#F3F6F2',
+                color: activeCategory === cat ? '#FFFFFF' : '#68766E',
                 transition: 'all 0.15s ease'
               }}
             >
@@ -241,7 +244,7 @@ export function InventoryPage() {
               left: '14px',
               top: '50%',
               transform: 'translateY(-50%)',
-              color: '#9CA3AF'
+              color: '#68766E'
             }}
           />
           <input
@@ -253,10 +256,10 @@ export function InventoryPage() {
               width: '100%',
               padding: '8px 14px 8px 40px',
               borderRadius: '9999px',
-              border: '1px solid #D1D5DB',
-              backgroundColor: '#F9FAFB',
+              border: '1px solid #E1E7E2',
+              backgroundColor: '#F3F6F2',
               fontSize: '14px',
-              color: '#1F2937',
+              color: '#26372F',
               outline: 'none',
               boxSizing: 'border-box'
             }}
@@ -269,27 +272,27 @@ export function InventoryPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '16px',
-          border: '1px solid #E5E7EB',
+          border: '1px solid #E1E7E2',
           overflow: 'hidden',
           boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
         }}
       >
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid #E5E7EB', backgroundColor: '#FAFAFA' }}>
-              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <tr style={{ borderBottom: '1px solid #E1E7E2', backgroundColor: '#F3F6F2' }}>
+              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Resource
               </th>
-              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Point
               </th>
-              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Quantity
               </th>
-              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Status
               </th>
-              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>
+              <th style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 600, color: '#68766E', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>
                 Action
               </th>
             </tr>
@@ -297,7 +300,7 @@ export function InventoryPage() {
           <tbody>
             {filteredResources.length === 0 ? (
               <tr>
-                <td colSpan={5} style={{ padding: '40px 20px', textAlign: 'center', color: '#6B7280' }}>
+                <td colSpan={5} style={{ padding: '40px 20px', textAlign: 'center', color: '#68766E' }}>
                   No resources found in this category.
                 </td>
               </tr>
@@ -311,10 +314,10 @@ export function InventoryPage() {
                   <tr
                     key={item.id}
                     style={{
-                      borderBottom: idx === filteredResources.length - 1 ? 'none' : '1px solid #F3F4F6',
+                      borderBottom: idx === filteredResources.length - 1 ? 'none' : '1px solid #E1E7E2',
                       transition: 'background-color 0.15s ease'
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F9FAFB')}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F3F6F2')}
                     onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                   >
                     {/* Resource Name and Icon */}
@@ -336,10 +339,10 @@ export function InventoryPage() {
                           <IconComponent size={20} />
                         </div>
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: '14px', color: '#1F2937' }}>
+                          <div style={{ fontWeight: 700, fontSize: '14px', color: '#26372F' }}>
                             {item.name}
                           </div>
-                          <div style={{ fontSize: '12px', color: '#6B7280' }}>
+                          <div style={{ fontSize: '12px', color: '#68766E' }}>
                             {item.description}
                           </div>
                         </div>
@@ -354,15 +357,15 @@ export function InventoryPage() {
                             fontFamily: 'monospace',
                             fontWeight: 700,
                             fontSize: '12px',
-                            color: '#0E7465',
-                            backgroundColor: '#E6F4F1',
+                            color: '#214B3D',
+                            backgroundColor: '#D7E3DA',
                             padding: '2px 8px',
                             borderRadius: '6px'
                           }}
                         >
                           {item.pointId}
                         </span>
-                        <span style={{ fontSize: '14px', color: '#374151' }}>
+                        <span style={{ fontSize: '14px', color: '#26372F' }}>
                           {item.pointName}
                         </span>
                       </div>
@@ -370,13 +373,13 @@ export function InventoryPage() {
 
                     {/* Quantity */}
                     <td style={{ padding: '16px 20px' }}>
-                      <div style={{ fontWeight: 700, fontSize: '14px', color: '#1F2937' }}>
+                      <div style={{ fontWeight: 700, fontSize: '14px', color: '#26372F' }}>
                         {item.quantity}{' '}
-                        <span style={{ fontWeight: 400, fontSize: '12px', color: '#6B7280' }}>
+                        <span style={{ fontWeight: 400, fontSize: '12px', color: '#68766E' }}>
                           {item.unit}
                         </span>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#9CA3AF' }}>
+                      <div style={{ fontSize: '11px', color: '#68766E' }}>
                         Updated {item.lastUpdated}
                       </div>
                     </td>
@@ -392,8 +395,8 @@ export function InventoryPage() {
                           borderRadius: '9999px',
                           fontSize: '12px',
                           fontWeight: 600,
-                          backgroundColor: isAvailable ? '#ECFDF5' : isLimited ? '#FFFBEB' : '#FEF2F2',
-                          color: isAvailable ? '#065F46' : isLimited ? '#B45309' : '#991B1B'
+                          backgroundColor: isAvailable ? '#D7E3DA' : isLimited ? '#FEF3C7' : '#FEE2E2',
+                          color: isAvailable ? '#2F6B48' : isLimited ? '#946200' : '#B42332'
                         }}
                       >
                         <span
@@ -401,7 +404,7 @@ export function InventoryPage() {
                             width: '6px',
                             height: '6px',
                             borderRadius: '50%',
-                            backgroundColor: isAvailable ? '#10B981' : isLimited ? '#F59E0B' : '#EF4444'
+                            backgroundColor: isAvailable ? '#2F6B48' : isLimited ? '#946200' : '#B42332'
                           }}
                         />
                         {item.status}
@@ -415,11 +418,11 @@ export function InventoryPage() {
                         style={{
                           padding: '6px 14px',
                           borderRadius: '8px',
-                          border: '1px solid #D1D5DB',
+                          border: '1px solid #E1E7E2',
                           backgroundColor: '#FFFFFF',
                           fontSize: '12px',
                           fontWeight: 600,
-                          color: '#374151',
+                          color: '#26372F',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -463,23 +466,23 @@ export function InventoryPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#26372F' }}>
                 Adjust Inventory Count
               </h3>
               <button
                 onClick={() => setEditingResource(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#68766E' }}
               >
                 <X size={20} />
               </button>
             </div>
 
-            <p style={{ fontSize: '13px', color: '#6B7280', margin: '0 0 16px 0' }}>
+            <p style={{ fontSize: '13px', color: '#68766E', margin: '0 0 16px 0' }}>
               Updating count for <strong>{editingResource.name}</strong> at {editingResource.pointName} ({editingResource.pointId}).
             </p>
 
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '6px' }}>
                 Current Quantity ({editingResource.unit})
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -495,8 +498,9 @@ export function InventoryPage() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
-                    backgroundColor: '#F3F4F6',
+                    border: '1px solid #E1E7E2',
+                    backgroundColor: '#F3F6F2',
+                    color: '#26372F',
                     fontSize: '18px',
                     fontWeight: 700,
                     cursor: 'pointer'
@@ -518,7 +522,8 @@ export function InventoryPage() {
                     textAlign: 'center',
                     padding: '8px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
+                    color: '#26372F',
                     fontSize: '16px',
                     fontWeight: 700
                   }}
@@ -535,8 +540,9 @@ export function InventoryPage() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
-                    backgroundColor: '#F3F4F6',
+                    border: '1px solid #E1E7E2',
+                    backgroundColor: '#F3F6F2',
+                    color: '#26372F',
                     fontSize: '18px',
                     fontWeight: 700,
                     cursor: 'pointer'
@@ -554,8 +560,9 @@ export function InventoryPage() {
                 style={{
                   padding: '8px 16px',
                   borderRadius: '9999px',
-                  border: '1px solid #D1D5DB',
+                  border: '1px solid #E1E7E2',
                   backgroundColor: '#FFFFFF',
+                  color: '#26372F',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -570,7 +577,7 @@ export function InventoryPage() {
                   padding: '8px 20px',
                   borderRadius: '9999px',
                   border: 'none',
-                  backgroundColor: '#0E7465',
+                  backgroundColor: '#214B3D',
                   color: '#FFFFFF',
                   fontSize: '13px',
                   fontWeight: 600,
@@ -609,12 +616,12 @@ export function InventoryPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#1F2937' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#26372F' }}>
                 Add New Resource Item
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#68766E' }}
               >
                 <X size={20} />
               </button>
@@ -622,7 +629,7 @@ export function InventoryPage() {
 
             <form onSubmit={handleAddResource} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                   Category
                 </label>
                 <select
@@ -639,7 +646,9 @@ export function InventoryPage() {
                     width: '100%',
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
+                    color: '#26372F',
+                    backgroundColor: '#FFFFFF',
                     fontSize: '14px',
                     boxSizing: 'border-box'
                   }}
@@ -652,7 +661,7 @@ export function InventoryPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                   Resource Title
                 </label>
                 <input
@@ -665,7 +674,9 @@ export function InventoryPage() {
                     width: '100%',
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
+                    color: '#26372F',
+                    backgroundColor: '#FFFFFF',
                     fontSize: '14px',
                     boxSizing: 'border-box'
                   }}
@@ -673,7 +684,7 @@ export function InventoryPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                   Assigned JanaSeva Point
                 </label>
                 <select
@@ -690,7 +701,9 @@ export function InventoryPage() {
                     width: '100%',
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
+                    color: '#26372F',
+                    backgroundColor: '#FFFFFF',
                     fontSize: '14px',
                     boxSizing: 'border-box'
                   }}
@@ -704,7 +717,7 @@ export function InventoryPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                     Quantity
                   </label>
                   <input
@@ -717,14 +730,16 @@ export function InventoryPage() {
                       width: '100%',
                       padding: '10px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
+                      color: '#26372F',
+                      backgroundColor: '#FFFFFF',
                       fontSize: '14px',
                       boxSizing: 'border-box'
                     }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
                     Unit of Measurement
                   </label>
                   <input
@@ -735,7 +750,9 @@ export function InventoryPage() {
                       width: '100%',
                       padding: '10px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #D1D5DB',
+                      border: '1px solid #E1E7E2',
+                      color: '#26372F',
+                      backgroundColor: '#FFFFFF',
                       fontSize: '14px',
                       boxSizing: 'border-box'
                     }}
@@ -750,8 +767,9 @@ export function InventoryPage() {
                   style={{
                     padding: '10px 16px',
                     borderRadius: '9999px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid #E1E7E2',
                     backgroundColor: '#FFFFFF',
+                    color: '#26372F',
                     fontSize: '14px',
                     fontWeight: 600,
                     cursor: 'pointer'
@@ -765,7 +783,7 @@ export function InventoryPage() {
                     padding: '10px 20px',
                     borderRadius: '9999px',
                     border: 'none',
-                    backgroundColor: '#0E7465',
+                    backgroundColor: '#214B3D',
                     color: '#FFFFFF',
                     fontSize: '14px',
                     fontWeight: 600,
