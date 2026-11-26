@@ -54,8 +54,13 @@ export const getCookieOptions = () => ({
   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
 });
 
-export const generateVerificationCode = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+export const generateVerificationCode = (excludeCode = null) => {
+  let code;
+  do {
+    // Generate cryptographically secure random 6-digit integer [100000, 999999]
+    code = crypto.randomInt(100000, 1000000).toString();
+  } while (excludeCode && code === String(excludeCode));
+  return code;
 };
 
 export const generateQrIdentityPayload = (user) => {

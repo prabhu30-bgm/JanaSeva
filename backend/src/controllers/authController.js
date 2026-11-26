@@ -40,6 +40,7 @@ export const register = async (req, res, next) => {
     const userRole = 'volunteer';
     const volunteerId = `VOL-${Math.floor(1000 + Math.random() * 9000)}`;
 
+    // Generate initial cryptographically secure unique OTP
     const verificationCode = generateVerificationCode();
     const verificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
 
@@ -164,7 +165,8 @@ export const resendVerification = async (req, res, next) => {
       return errorResponse(res, 'Account not found.', 404, 'USER_NOT_FOUND');
     }
 
-    const verificationCode = generateVerificationCode();
+    // Generate a fresh cryptographically secure unique OTP guaranteed to differ from previous
+    const verificationCode = generateVerificationCode(user.verificationCode);
     user.verificationCode = verificationCode;
     user.verificationExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
