@@ -114,10 +114,6 @@ export function HubsPage() {
       console.warn('Failed to create hub:', err);
     }
   };
-    } catch (err) {
-      console.error('Error creating hub:', err);
-    }
-  };
 
   const selectedPoint = points.find((p) => p.id === selectedPointId) || points[0] || null;
 
