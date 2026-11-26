@@ -17,6 +17,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import apiClient from '../../services/api';
+import { JanaSevaMap } from '../../components/Map/JanaSevaMap';
 
 export function HubsPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -337,7 +338,7 @@ export function HubsPage() {
 
       {/* Main Split Layout */}
       <div className="admin-hubs-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '20px' }}>
-        {/* Left Side: Interactive Map */}
+        {/* Left Side: Real OpenStreetMap Powered Leaflet Map */}
         <div
           style={{
             backgroundColor: '#F3F6F2',
@@ -351,100 +352,101 @@ export function HubsPage() {
             flexDirection: 'column'
           }}
         >
-          {/* Vector Map Background */}
-          <svg
-            viewBox="0 0 800 600"
-            style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}
-            preserveAspectRatio="xMidYMid slice"
-          >
-            <rect width="800" height="600" fill="#F3F6F2" />
-            <path d="M 100 80 Q 220 50 280 140 T 180 280 Q 80 220 100 80 Z" fill="#D7E3DA" opacity="0.8" />
-            <path d="M 520 280 Q 640 240 700 340 T 600 480 Q 480 440 520 280 Z" fill="#D7E3DA" opacity="0.8" />
-            <path d="M 0 350 Q 200 320 400 380 T 800 360" fill="none" stroke="#FFFFFF" strokeWidth="8" />
-            <path d="M 450 0 Q 480 200 420 400 T 500 600" fill="none" stroke="#FFFFFF" strokeWidth="6" />
-          </svg>
-
-          {/* Compass Rose */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '20px',
-              right: '20px',
-              backgroundColor: '#FFFFFF',
-              borderRadius: '50%',
-              width: '42px',
-              height: '42px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-              color: '#214B3D',
-              zIndex: 10
-            }}
-          >
-            <Compass size={22} />
-          </div>
-
           {/* Map Badge Indicator */}
           <div
             style={{
               position: 'absolute',
-              top: '20px',
-              left: '20px',
+              top: '16px',
+              left: '16px',
               backgroundColor: '#FFFFFF',
               borderRadius: '9999px',
               padding: '6px 14px',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
               fontSize: '12px',
               fontWeight: 700,
               color: '#214B3D',
-              zIndex: 10
+              zIndex: 1000
             }}
           >
             <Navigation size={14} />
             <span>Interactive Point Network • {points.length} Registered Hubs</span>
           </div>
 
-          {/* Empty State when 0 Hubs */}
-          {points.length === 0 ? (
+          {/* Compass / Location Indicator */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '16px',
+              right: '16px',
+              backgroundColor: '#FFFFFF',
+              borderRadius: '50%',
+              width: '38px',
+              height: '38px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+              color: '#214B3D',
+              zIndex: 1000
+            }}
+            title="Bangalore Hub Network"
+          >
+            <Compass size={20} />
+          </div>
+
+          {/* Real Leaflet Map */}
+          <div style={{ width: '100%', height: '520px', position: 'relative' }}>
+            <JanaSevaMap
+              hubs={filteredPoints.map((p) => ({
+                hubId: p.id,
+                name: p.name,
+                locality: p.locality,
+                address: p.address,
+                status: p.status === 'Active' ? 'active' : 'inactive',
+                operatingStatus: p.operatingStatus,
+                operatingHours: p.hours,
+                location: {
+                  type: 'Point',
+                  coordinates: [p.lng, p.lat]
+                }
+              }))}
+              selectedHubId={selectedPointId}
+              onSelectHub={(id) => setSelectedPointId(id)}
+              center={selectedPoint ? [selectedPoint.lat, selectedPoint.lng] : [12.9716, 77.5946]}
+              zoom={12}
+              height="520px"
+              interactive={true}
+              showRadius={false}
+            />
+          </div>
+
+          {/* Overlay when 0 hubs */}
+          {points.length === 0 && (
             <div
               style={{
-                position: 'relative',
-                zIndex: 10,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
-                padding: '40px',
-                textAlign: 'center'
+                position: 'absolute',
+                bottom: '24px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                backdropFilter: 'blur(8px)',
+                borderRadius: '16px',
+                padding: '16px 24px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+                textAlign: 'center',
+                zIndex: 1000,
+                maxWidth: '380px'
               }}
             >
-              <div
-                style={{
-                  width: '64px',
-                  height: '64px',
-                  borderRadius: '50%',
-                  backgroundColor: '#FFFFFF',
-                  color: '#214B3D',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: '16px',
-                  boxShadow: '0 4px 12px rgba(33, 75, 61, 0.15)'
-                }}
-              >
-                <MapPin size={32} />
-              </div>
-              <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#26372F', margin: '0 0 6px 0' }}>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#26372F', marginBottom: '4px' }}>
                 No JanaSeva Hubs Registered Yet
-              </h3>
-              <p style={{ fontSize: '14px', color: '#68766E', maxWidth: '380px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
-                There are currently no active community hubs. As the administrator, add and configure your initial JanaSeva points in Bangalore.
-              </p>
+              </div>
+              <div style={{ fontSize: '12px', color: '#68766E', marginBottom: '12px', lineHeight: 1.4 }}>
+                Click below to add and configure your initial JanaSeva points in Bangalore.
+              </div>
               <button
                 onClick={() => {
                   setModalError('');
@@ -453,73 +455,21 @@ export function HubsPage() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '6px',
                   backgroundColor: '#214B3D',
                   color: '#FFFFFF',
                   border: 'none',
                   borderRadius: '9999px',
-                  padding: '10px 22px',
-                  fontSize: '14px',
+                  padding: '8px 18px',
+                  fontSize: '13px',
                   fontWeight: 600,
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(33, 75, 61, 0.25)'
+                  cursor: 'pointer'
                 }}
               >
-                <Plus size={16} />
+                <Plus size={14} />
                 <span>Add First Hub</span>
               </button>
             </div>
-          ) : (
-            filteredPoints.map((pt) => {
-              const isSelected = pt.id === selectedPointId;
-              return (
-                <div
-                  key={pt.id}
-                  onClick={() => setSelectedPointId(pt.id)}
-                  style={{
-                    position: 'absolute',
-                    left: `${pt.mapX}%`,
-                    top: `${pt.mapY}%`,
-                    transform: 'translate(-50%, -50%)',
-                    cursor: 'pointer',
-                    zIndex: isSelected ? 20 : 10,
-                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-                  }}
-                >
-                  {isSelected && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        inset: '-12px',
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(33, 75, 61, 0.25)'
-                      }}
-                    />
-                  )}
-                  <div
-                    style={{
-                      backgroundColor: isSelected ? '#214B3D' : '#FFFFFF',
-                      color: isSelected ? '#FFFFFF' : '#214B3D',
-                      borderRadius: '9999px',
-                      padding: '8px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      boxShadow: isSelected
-                        ? '0 8px 16px rgba(33, 75, 61, 0.35)'
-                        : '0 4px 10px rgba(0,0,0,0.12)',
-                      border: isSelected ? '2px solid #FFFFFF' : '2px solid #214B3D',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    <MapPin size={16} />
-                    <span>{pt.code}</span>
-                  </div>
-                </div>
-              );
-            })
           )}
         </div>
 
