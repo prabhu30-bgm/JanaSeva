@@ -106,7 +106,8 @@ export const confirmCollectionSession = async (req, res, next) => {
 
     const upperHub = hubId.toUpperCase();
 
-    const reservation = await Reservation.findOne({
+    // 1. Identify candidate reservation record
+    const candidate = await Reservation.findOne({
       hubId: upperHub,
       $or: [
         { reservationId },
@@ -115,18 +116,48 @@ export const confirmCollectionSession = async (req, res, next) => {
       ]
     });
 
-    if (!reservation) {
+    if (!candidate) {
       return errorResponse(res, 'Reservation not found at this Hub.', 404, 'RESERVATION_NOT_FOUND');
     }
 
-    // Idempotency: If already collected, return successful idempotently
-    if (reservation.status === 'collected') {
-      return successResponse(res, { reservation: reservation.toJSON() }, 'Collection already confirmed');
+    if (candidate.status === 'collected') {
+      return errorResponse(res, 'This reservation pass has already been collected.', 409, 'ALREADY_COLLECTED');
     }
 
-    // Concurrency-safe stock transition: qtyReserved -> qtyDistributed
+    if (candidate.status === 'cancelled') {
+      return errorResponse(res, 'This reservation has been cancelled.', 400, 'RESERVATION_CANCELLED');
+    }
+
+    if (candidate.expiresAt && candidate.expiresAt < new Date()) {
+      return errorResponse(res, 'This reservation pass has expired.', 400, 'PASS_EXPIRED');
+    }
+
+    // 2. Concurrency-safe atomic claim on reservation
+    const now = new Date();
+    const reservation = await Reservation.findOneAndUpdate(
+      {
+        _id: candidate._id,
+        status: { $in: ['confirmed', 'ready', 'pending'] }
+      },
+      {
+        $set: {
+          status: 'collected',
+          collectedAt: now
+        }
+      },
+      { new: true }
+    );
+
+    if (!reservation) {
+      return errorResponse(res, 'Reservation already collected, expired or invalid.', 409, 'ALREADY_COLLECTED');
+    }
+
+    // 3. Conditional atomic inventory shift (qtyReserved -> qtyDistributed)
     const batch = await Inventory.findOneAndUpdate(
-      { batchId: reservation.batchId },
+      {
+        batchId: reservation.batchId,
+        qtyReserved: { $gte: reservation.quantity }
+      },
       {
         $inc: {
           qtyReserved: -reservation.quantity,
@@ -136,16 +167,28 @@ export const confirmCollectionSession = async (req, res, next) => {
       { new: true }
     );
 
-    reservation.status = 'collected';
-    reservation.collectedAt = new Date();
-    await reservation.save();
+    if (!batch) {
+      // Rollback compensation in case of inventory inconsistency
+      await Reservation.findByIdAndUpdate(candidate._id, {
+        $set: {
+          status: candidate.status,
+          collectedAt: null
+        }
+      });
+      return errorResponse(
+        res,
+        'Inventory stock error during collection. Please contact Hub coordinator.',
+        500,
+        'INVENTORY_UPDATE_FAILED'
+      );
+    }
 
     // Reward volunteer points
     if (reservation.userId) {
       await User.findByIdAndUpdate(reservation.userId, { $inc: { points: 20 } });
     }
 
-    // Log Activity
+    // Log Activity (logged once on successful collection)
     const act = new Activity({
       activityId: `ACT-${Date.now()}`,
       userId: reservation.userId,

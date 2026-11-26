@@ -264,7 +264,23 @@ export const cancelReservation = async (req, res, next) => {
       return errorResponse(res, `Reservation ${id} not found.`, 404, 'RESERVATION_NOT_FOUND');
     }
 
-    if (!['pending', 'confirmed', 'ready'].includes(reservation.status)) {
+    // Atomically claim the cancellation: update status from active to cancelled
+    const updatedReservation = await Reservation.findOneAndUpdate(
+      {
+        _id: reservation._id,
+        status: { $in: ['pending', 'confirmed', 'ready'] }
+      },
+      {
+        $set: {
+          status: 'cancelled',
+          cancelledAt: new Date(),
+          cancellationReason: reason || 'Cancelled by volunteer'
+        }
+      },
+      { new: true }
+    );
+
+    if (!updatedReservation) {
       return errorResponse(
         res,
         `Cannot cancel reservation with status: ${reservation.status}`,
@@ -273,9 +289,12 @@ export const cancelReservation = async (req, res, next) => {
       );
     }
 
-    // Atomic return of stock
+    // Atomic return of reserved stock with conditional quantity check
     const batch = await Inventory.findOneAndUpdate(
-      { batchId: reservation.batchId },
+      {
+        batchId: reservation.batchId,
+        qtyReserved: { $gte: reservation.quantity }
+      },
       {
         $inc: {
           qtyAvailable: reservation.quantity,
@@ -284,11 +303,6 @@ export const cancelReservation = async (req, res, next) => {
       },
       { new: true }
     );
-
-    reservation.status = 'cancelled';
-    reservation.cancelledAt = new Date();
-    reservation.cancellationReason = reason || 'Cancelled by volunteer';
-    await reservation.save();
 
     // Log Activity
     const act = new Activity({
@@ -306,12 +320,12 @@ export const cancelReservation = async (req, res, next) => {
     if (batch) {
       emitInventoryUpdated({ hubId: reservation.hubId, batchId: reservation.batchId, qtyAvailable: batch.qtyAvailable });
     }
-    emitReservationUpdated(user.volunteerId || user._id.toString(), reservation.toJSON());
+    emitReservationUpdated(user.volunteerId || user._id.toString(), updatedReservation.toJSON());
     emitActivity(act.toJSON());
 
     return successResponse(
       res,
-      { reservation: reservation.toJSON() },
+      { reservation: updatedReservation.toJSON(), releasedStock: reservation.quantity },
       'Reservation cancelled and inventory released back to hub stock.'
     );
   } catch (err) {
