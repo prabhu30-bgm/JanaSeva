@@ -318,8 +318,11 @@ export const verifyQrIdentity = async (req, res, next) => {
     let parsed = verifyQrIdentityPayload(qrPayload);
     let identifier = parsed?.volunteerId;
 
-    // Fallback: If raw volunteerId (e.g. "V-2026-001" or user ID) was typed directly into Kiosk
+    // If signed QR format (contains ':') failed HMAC or timestamp check, reject immediately
     if (!identifier && typeof qrPayload === 'string') {
+      if (qrPayload.includes(':')) {
+        return errorResponse(res, 'Invalid or expired QR identity signature.', 401, 'INVALID_QR_SIGNATURE');
+      }
       identifier = qrPayload.trim();
     }
 

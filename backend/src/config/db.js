@@ -5,8 +5,19 @@ import logger from '../utils/logger.js';
 let mongodInstance = null;
 
 export const connectDB = async () => {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  // Safety guard against connecting to live database in test mode
+  if (process.env.NODE_ENV === 'test') {
+    if (process.env.MONGODB_URI && !process.env.MONGODB_URI.includes('127.0.0.1') && !process.env.MONGODB_URI.includes('localhost')) {
+      throw new Error(`CRITICAL GUARD: Test attempted to connect to non-local MongoDB URI: ${process.env.MONGODB_URI}`);
+    }
+  }
+
   const primaryUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/janaseva';
-  const forceInMemory = process.env.USE_IN_MEMORY_DB === 'true';
+  const forceInMemory = process.env.USE_IN_MEMORY_DB === 'true' || process.env.NODE_ENV === 'test';
 
   if (!forceInMemory) {
     try {
@@ -50,6 +61,10 @@ export const connectDB = async () => {
 
 export const disconnectDB = async () => {
   try {
+    if (process.env.NODE_ENV === 'test') {
+      // In test mode, global test setup handles teardown
+      return;
+    }
     await mongoose.disconnect();
     if (mongodInstance) {
       await mongodInstance.stop();

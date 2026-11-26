@@ -123,6 +123,17 @@ export const confirmCollectionSession = async (req, res, next) => {
     }
 
     if (candidate.status === 'collected') {
+      // Idempotent replay: if submitted with the same idempotency key, return success
+      if (headerKey && candidate.idempotencyKey === headerKey) {
+        return successResponse(
+          res,
+          {
+            reservation: candidate.toJSON(),
+            alreadyCollected: true
+          },
+          'Collection already confirmed.'
+        );
+      }
       return errorResponse(res, 'This reservation pass has already been collected.', 409, 'ALREADY_COLLECTED');
     }
 
@@ -144,7 +155,8 @@ export const confirmCollectionSession = async (req, res, next) => {
       {
         $set: {
           status: 'collected',
-          collectedAt: now
+          collectedAt: now,
+          idempotencyKey: headerKey || null
         }
       },
       { new: true }
