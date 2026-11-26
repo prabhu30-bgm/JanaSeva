@@ -123,7 +123,7 @@ describe('Phase-1 Security, Inventory & Feature Regression Tests', () => {
 
     it('Profile update cannot elevate role or change account status', async () => {
       const res = await request(app)
-        .patch('/api/auth/profile')
+        .put('/api/users/profile')
         .set('Authorization', `Bearer ${volunteerToken}`)
         .send({
           role: 'admin',
@@ -147,18 +147,18 @@ describe('Phase-1 Security, Inventory & Feature Regression Tests', () => {
   // =========================================================================
   describe('A5: QR Identity Verification & Cryptographic HMAC Integrity', () => {
     it('Valid HMAC signed QR payload is verified successfully', async () => {
-      const validPayload = generateQrIdentityPayload(testVolunteerUser);
+      const validPayload = generateQrIdentityPayload('VOL-1001');
       const res = await request(app)
         .post('/api/auth/verify-qr-identity')
         .send({ qrPayload: validPayload });
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.user.volunteerId).toBe('VOL-1001');
+      expect(res.body.data.volunteer.volunteerId).toBe('VOL-1001');
     });
 
     it('Forged or tampered QR signature fails verification', async () => {
-      const validPayload = generateQrIdentityPayload(testVolunteerUser);
+      const validPayload = generateQrIdentityPayload('VOL-1001');
       // Tamper signature portion
       const parts = validPayload.split(':');
       const forgedPayload = `${parts[0]}:${parts[1]}:bad0000000000000000000000000dead`;
@@ -243,7 +243,7 @@ describe('Phase-1 Security, Inventory & Feature Regression Tests', () => {
     it('Cannot distribute more quantity than remaining balance and Hub inventory is never touched', async () => {
       // 1. Check collected items for volunteer
       const collectedRes = await request(app)
-        .get('/api/volunteers/collections')
+        .get('/api/volunteers/collected-items')
         .set('Authorization', `Bearer ${volunteerToken}`);
 
       expect(collectedRes.status).toBe(200);
@@ -269,7 +269,7 @@ describe('Phase-1 Security, Inventory & Feature Regression Tests', () => {
         });
 
       expect(overDistributeRes.status).toBe(400);
-      expect(overDistributeRes.body.error.code).toBe('EXCEEDS_REMAINING_QUANTITY');
+      expect(overDistributeRes.body.code).toBe('EXCEEDS_AVAILABLE_QUANTITY');
 
       // 3. Valid distribution of 1 unit
       if (remaining > 0) {
@@ -284,7 +284,7 @@ describe('Phase-1 Security, Inventory & Feature Regression Tests', () => {
           });
 
         expect(validDistributeRes.status).toBe(201);
-        expect(validDistributeRes.body.data.updatedReservation.remainingQuantity).toBe(remaining - 1);
+        expect(validDistributeRes.body.data.distribution.remainingQuantity).toBe(remaining - 1);
       }
 
       // 4. Verify Hub inventory was untouched by distribution
@@ -308,7 +308,7 @@ describe('Phase-1 Security, Inventory & Feature Regression Tests', () => {
         });
 
       expect(res.status).toBe(400);
-      expect(res.body.error.code).toBe('INVALID_CATEGORY');
+      expect(res.body.code).toBe('INVALID_CATEGORY');
     });
 
     it('Duplicate donation request with same idempotencyKey returns replay and does not duplicate inventory', async () => {
@@ -426,3 +426,4 @@ describe('Phase-1 Security, Inventory & Feature Regression Tests', () => {
     });
   });
 });
+
