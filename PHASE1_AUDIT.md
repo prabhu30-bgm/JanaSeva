@@ -407,3 +407,43 @@ flowchart TD
    In non-production environments, `authController.js` returns `verificationCodeHint` in the JSON response, easing manual verification without checking terminal logs.
 5. **Maker-Checker UI Placeholders:**  
    `src/pages/admin/AdminApprovalsPage.jsx` and `src/components/AdminShell.jsx` feature UI elements for a dual-auth maker-checker workflow (not backed by a second-person approval schema on the backend).
+
+---
+
+## 9. Re-Audit Summary (Post-Remediation on `fix/phase1-audit`)
+
+Following the execution of remediation phases A through E on branch `fix/phase1-audit`, all critical security flaws, race conditions, donation intake gaps, and test architecture non-hermeticities were successfully resolved with 11 atomic commits.
+
+### Updated Completion Metrics
+
+| Metric | Baseline Audit | Post-Remediation (`fix/phase1-audit`) | Change |
+| :--- | :---: | :---: | :---: |
+| **Implemented Features** | 79 | **111** | **+32** |
+| **Partial Features** | 35 | **9** | **-26** |
+| **Missing Features** | 8 | **2** | **-6** |
+| **Unclear Features** | 0 | **0** | 0 |
+| **Total Features Evaluated** | 122 | **122** | 0 |
+| **Strict Implementation Rate** | **64.75%** | **90.98%** | **+26.23%** |
+| **Weighted Rate (Partial = 0.5)** | **79.10%** | **94.67%** | **+15.57%** |
+
+### Verified Test & Build Results
+
+1. **Backend Automated Test Suite:**
+   - **Command:** `npm --prefix backend test` / `cd backend; npx vitest run`
+   - **Status:** **PASSED (100% Pass Rate)**
+   - **Metrics:** **4 test files passed, 33 tests passed, 0 failed**
+   - **Hermetic Architecture:** Tested against in-memory MongoDB (`MongoMemoryServer` with system binary fallback) with automatic collection isolation and fixture seeding.
+2. **Main Frontend & Standalone Hub Kiosk Production Build:**
+   - **Command:** `npm run build`
+   - **Status:** **PASSED (1,727 modules transformed in 5.31s)**
+3. **Top 10 Critical Gaps Closed:**
+   - [x] **Gap 1 (Admin API Unprotected):** Protected via `authenticateUser` and `requireRole('admin', 'super_admin')`.
+   - [x] **Gap 2 (Admin UI Route Unprotected):** Wrapped `<AdminShell />` in `<ProtectedRoute requireAdmin={true}>`.
+   - [x] **Gap 3 (Admin Role Self-Assignment):** Registration hardcoded to `'volunteer'`; profile updates whitelisted.
+   - [x] **Gap 4 (Hub CRUD Unauthenticated):** Modification endpoints role-gated to administrators.
+   - [x] **Gap 5 (QR HMAC Bypass):** Timing-safe HMAC recalculation using `crypto.timingSafeEqual` and TTL checks failing closed.
+   - [x] **Gap 6 (Activity Data Leak):** Socket activity broadcast restricted to `admin` and per-volunteer rooms.
+   - [x] **Gap 7 (Double Deduction Race Condition):** Atomic reservation locking and conditional inventory decrement with rollback compensation.
+   - [x] **Gap 8 (Unlimited Volunteer Distribution):** Atomic limit validation against remaining quantity; zero impact on Hub inventory.
+   - [x] **Gap 9 (Unchecked Donation Intake):** Category normalization, food freshness/expiry thresholds, and idempotency key replays.
+   - [x] **Gap 10 (Non-Hermetic Backend Tests):** Rebuilt with isolated in-memory Mongo test runner and 19 regression tests.
