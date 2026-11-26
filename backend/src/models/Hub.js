@@ -19,6 +19,16 @@ const hubSchema = new mongoose.Schema(
       required: [true, 'Address is required'],
       trim: true
     },
+    locality: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    coordinatorName: {
+      type: String,
+      default: 'JanaSeva Operations Team',
+      trim: true
+    },
     city: {
       type: String,
       default: 'Bengaluru',

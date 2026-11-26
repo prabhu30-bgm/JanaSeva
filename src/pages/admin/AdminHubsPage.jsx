@@ -11,7 +11,10 @@ import {
   Building,
   Plus,
   Clock,
-  Edit2
+  Edit2,
+  Trash2,
+  CheckCircle2,
+  AlertTriangle
 } from 'lucide-react';
 import apiClient from '../../services/api';
 
@@ -22,18 +25,36 @@ export function HubsPage() {
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
 
   // New Hub Form State
   const [newHub, setNewHub] = useState({
+    hubId: '',
     name: '',
     locality: '',
     address: '',
     coordinatorName: '',
     contactPhone: '',
+    capacity: 500,
     openHours: '08:00 AM',
     closeHours: '08:00 PM',
     lat: 12.9716,
     lng: 77.6412
+  });
+
+  // Edit Hub Form State
+  const [editHub, setEditHub] = useState({
+    id: '',
+    name: '',
+    locality: '',
+    address: '',
+    coordinatorName: '',
+    contactPhone: '',
+    capacity: 500,
+    operatingStatus: 'active',
+    operatingHours: '08:00 AM - 08:00 PM'
   });
 
   const loadHubs = async () => {
@@ -42,31 +63,38 @@ export function HubsPage() {
       const res = await apiClient.get('/hubs');
       const rawHubs = res.data?.data?.hubs || [];
       if (rawHubs.length > 0) {
-        const formatted = rawHubs.map((h, idx) => ({
-          id: h.hubId,
-          code: h.code || `Point ${idx + 1}`,
-          name: h.name,
-          address: h.address,
-          locality: h.locality,
-          lat: h.location?.coordinates?.[1] || 12.9716,
-          lng: h.location?.coordinates?.[0] || 77.5946,
-          mapX: 45 + ((idx % 3) * 20),
-          mapY: 35 + ((idx % 4) * 15),
-          status: h.status === 'active' ? 'Active' : 'Inactive',
-          capacityPct: h.currentUtilizationPct || 0,
-          resourcesCount: 0,
-          coordinator: h.coordinatorName,
-          phone: h.contactPhone,
-          hours: `${h.operatingHours?.open || '08:00 AM'} – ${h.operatingHours?.close || '08:00 PM'}`,
-          categories: h.supportedCategories || ['Food', 'Clothes', 'Books', 'Other']
-        }));
+        const formatted = rawHubs.map((h, idx) => {
+          const isActive = (h.operatingStatus || 'active').toLowerCase() === 'active';
+          return {
+            id: h.hubId,
+            code: h.hubId || `Point ${idx + 1}`,
+            name: h.name,
+            address: h.address,
+            locality: h.locality || '',
+            lat: h.location?.coordinates?.[1] || h.lat || 12.9716,
+            lng: h.location?.coordinates?.[0] || h.lng || 77.5946,
+            mapX: 35 + ((idx % 3) * 25),
+            mapY: 30 + ((idx % 3) * 22),
+            status: isActive ? 'Active' : 'Inactive',
+            operatingStatus: h.operatingStatus || 'active',
+            capacityPct: h.capacity ? Math.min(100, Math.round(((h.currentOccupancy || 0) / h.capacity) * 100)) : 0,
+            capacity: h.capacity || 500,
+            currentOccupancy: h.currentOccupancy || 0,
+            resourcesCount: h.currentOccupancy || 0,
+            coordinator: h.coordinatorName || 'JanaSeva Operations Team',
+            phone: h.contactPhone || '+91 80 2553 0001',
+            hours: typeof h.operatingHours === 'string' ? h.operatingHours : `${h.operatingHours?.open || '08:00 AM'} – ${h.operatingHours?.close || '08:00 PM'}`,
+            categories: h.categories || ['Food', 'Cloth', 'Books', 'Other']
+          };
+        });
         setPoints(formatted);
-        if (!selectedPointId) setSelectedPointId(formatted[0].id);
+        setSelectedPointId((prev) => (prev && formatted.some((p) => p.id === prev) ? prev : formatted[0].id));
         return;
       }
       setPoints([]);
       setSelectedPointId(null);
     } catch (e) {
+      console.warn('Could not load hubs:', e);
       setPoints([]);
       setSelectedPointId(null);
     } finally {
@@ -78,51 +106,137 @@ export function HubsPage() {
     loadHubs();
   }, []);
 
-  const handleCreateHub = async (e) => {
-    e.preventDefault();
-    if (!newHub.name || !newHub.locality || !newHub.address) return;
-
-    try {
-      await apiClient.post('/hubs', {
-        name: newHub.name,
-        locality: newHub.locality,
-        address: newHub.address,
-        coordinatorName: newHub.coordinatorName,
-        contactPhone: newHub.contactPhone,
-        operatingHours: {
-          open: newHub.openHours,
-          close: newHub.closeHours,
-          days: 'Monday – Saturday'
-        },
-        coordinates: [Number(newHub.lng), Number(newHub.lat)]
-      });
-
-      setShowAddModal(false);
-      setNewHub({
-        name: '',
-        locality: '',
-        address: '',
-        coordinatorName: '',
-        contactPhone: '',
-        openHours: '08:00 AM',
-        closeHours: '08:00 PM',
-        lat: 12.9716,
-        lng: 77.6412
-      });
-      await loadHubs();
-    } catch (err) {
-      console.warn('Failed to create hub:', err);
-    }
-  };
-
   const selectedPoint = points.find((p) => p.id === selectedPointId) || points[0] || null;
 
   const filteredPoints = points.filter(
     (p) =>
       p.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.address.toLowerCase().includes(searchQuery.toLowerCase())
+      p.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.locality.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Open Edit Modal with selected point data
+  const handleOpenEdit = () => {
+    if (!selectedPoint) return;
+    setEditHub({
+      id: selectedPoint.id,
+      name: selectedPoint.name,
+      locality: selectedPoint.locality,
+      address: selectedPoint.address,
+      coordinatorName: selectedPoint.coordinator,
+      contactPhone: selectedPoint.phone,
+      capacity: selectedPoint.capacity,
+      operatingStatus: selectedPoint.operatingStatus || 'active',
+      operatingHours: selectedPoint.hours
+    });
+    setModalError('');
+    setShowEditModal(true);
+  };
+
+  // Submit Edit Hub
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editHub.name || !editHub.address) {
+      setModalError('Hub name and physical address are required.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setModalError('');
+      await apiClient.patch(`/hubs/${editHub.id}`, {
+        name: editHub.name.trim(),
+        locality: editHub.locality.trim(),
+        address: editHub.address.trim(),
+        coordinatorName: editHub.coordinatorName.trim(),
+        contactPhone: editHub.contactPhone.trim(),
+        capacity: Number(editHub.capacity) || 500,
+        operatingStatus: editHub.operatingStatus,
+        operatingHours: editHub.operatingHours
+      });
+
+      setShowEditModal(false);
+      setActionSuccess(`Hub "${editHub.name}" updated successfully.`);
+      setTimeout(() => setActionSuccess(''), 4000);
+      await loadHubs();
+    } catch (err) {
+      setModalError(err.response?.data?.error?.message || 'Failed to update hub. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Delete Hub
+  const handleDeleteHub = async () => {
+    if (!selectedPoint) return;
+    if (!window.confirm(`Are you sure you want to delete Hub "${selectedPoint.name}" (${selectedPoint.id})?`)) {
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      await apiClient.delete(`/hubs/${selectedPoint.id}`);
+      setShowEditModal(false);
+      setActionSuccess(`Hub "${selectedPoint.name}" removed successfully.`);
+      setTimeout(() => setActionSuccess(''), 4000);
+      await loadHubs();
+    } catch (err) {
+      setModalError(err.response?.data?.error?.message || 'Failed to delete hub.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Create New Hub
+  const handleCreateHub = async (e) => {
+    e.preventDefault();
+    if (!newHub.name || !newHub.address) {
+      setModalError('Hub name and address are required.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setModalError('');
+      const autoCode = newHub.hubId?.trim() || `HUB-${String(points.length + 1).padStart(2, '0')}`;
+      await apiClient.post('/hubs', {
+        hubId: autoCode.toUpperCase(),
+        name: newHub.name.trim(),
+        locality: newHub.locality?.trim() || '',
+        address: newHub.address.trim(),
+        coordinatorName: newHub.coordinatorName?.trim() || 'JanaSeva Operations Team',
+        contactPhone: newHub.contactPhone?.trim() || '+91 80 2553 0001',
+        capacity: Number(newHub.capacity) || 500,
+        operatingStatus: 'active',
+        operatingHours: `${newHub.openHours} - ${newHub.closeHours}`,
+        lat: Number(newHub.lat) || 12.9716,
+        lng: Number(newHub.lng) || 77.6412
+      });
+
+      setShowAddModal(false);
+      setNewHub({
+        hubId: '',
+        name: '',
+        locality: '',
+        address: '',
+        coordinatorName: '',
+        contactPhone: '',
+        capacity: 500,
+        openHours: '08:00 AM',
+        closeHours: '08:00 PM',
+        lat: 12.9716,
+        lng: 77.6412
+      });
+      setActionSuccess(`New Hub "${newHub.name}" created successfully.`);
+      setTimeout(() => setActionSuccess(''), 4000);
+      await loadHubs();
+    } catch (err) {
+      setModalError(err.response?.data?.error?.message || 'Failed to create hub. Check your inputs.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -171,7 +285,14 @@ export function HubsPage() {
 
           {/* Add Hub Button */}
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => {
+              setModalError('');
+              setNewHub((prev) => ({
+                ...prev,
+                hubId: `HUB-${String(points.length + 1).padStart(2, '0')}`
+              }));
+              setShowAddModal(true);
+            }}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -194,9 +315,29 @@ export function HubsPage() {
         </div>
       </div>
 
+      {actionSuccess && (
+        <div
+          style={{
+            backgroundColor: '#DCFCE7',
+            border: '1px solid #86EFAC',
+            color: '#166534',
+            padding: '12px 18px',
+            borderRadius: '12px',
+            fontSize: '14px',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
+          <CheckCircle2 size={18} color="#15803D" />
+          <span>{actionSuccess}</span>
+        </div>
+      )}
+
       {/* Main Split Layout */}
-      <div className="admin-hubs-grid">
-        {/* Left Side: Map matching Screen 24 */}
+      <div className="admin-hubs-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '20px' }}>
+        {/* Left Side: Interactive Map */}
         <div
           style={{
             backgroundColor: '#F3F6F2',
@@ -305,7 +446,10 @@ export function HubsPage() {
                 There are currently no active community hubs. As the administrator, add and configure your initial JanaSeva points in Bangalore.
               </p>
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={() => {
+                  setModalError('');
+                  setShowAddModal(true);
+                }}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -416,12 +560,19 @@ export function HubsPage() {
                     padding: '4px 10px',
                     borderRadius: '9999px',
                     fontSize: '12px',
-                    fontWeight: 600,
-                    backgroundColor: '#D7E3DA',
-                    color: '#2F6B48'
+                    fontWeight: 700,
+                    backgroundColor: selectedPoint.status === 'Active' ? '#DCFCE7' : '#FEE2E2',
+                    color: selectedPoint.status === 'Active' ? '#15803D' : '#B91C1C'
                   }}
                 >
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#2F6B48' }} />
+                  <span
+                    style={{
+                      width: '6px',
+                      height: '6px',
+                      borderRadius: '50%',
+                      backgroundColor: selectedPoint.status === 'Active' ? '#15803D' : '#B91C1C'
+                    }}
+                  />
                   Status: {selectedPoint.status}
                 </span>
               </div>
@@ -478,7 +629,7 @@ export function HubsPage() {
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: '#26372F' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#26372F' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <User size={15} color="#68766E" />
                     <span><strong>Coordinator:</strong> {selectedPoint.coordinator}</span>
@@ -501,7 +652,7 @@ export function HubsPage() {
                 No Point Selected
               </div>
               <div style={{ fontSize: '13px' }}>
-                Create a JanaSeva Point to manage its capacity, resources, and coordinator details.
+                Select a registered Hub to view and manage its configuration.
               </div>
             </div>
           )}
@@ -509,7 +660,7 @@ export function HubsPage() {
           {selectedPoint && (
             <div style={{ marginTop: '24px' }}>
               <button
-                onClick={() => setShowEditModal(true)}
+                onClick={handleOpenEdit}
                 style={{
                   width: '100%',
                   padding: '12px 20px',
@@ -524,7 +675,8 @@ export function HubsPage() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  boxShadow: '0 2px 6px rgba(33, 75, 61, 0.25)'
+                  boxShadow: '0 2px 6px rgba(33, 75, 61, 0.25)',
+                  transition: 'background 0.15s ease'
                 }}
               >
                 <Edit2 size={16} />
@@ -534,6 +686,285 @@ export function HubsPage() {
           )}
         </div>
       </div>
+
+      {/* Edit Hub Modal */}
+      {showEditModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '20px',
+              padding: '24px',
+              maxWidth: '520px',
+              width: '100%',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+              maxHeight: '90vh',
+              overflowY: 'auto'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#26372F' }}>
+                Edit JanaSeva Hub ({editHub.id})
+              </h3>
+              <button
+                onClick={() => setShowEditModal(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#68766E' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div style={{ padding: '10px 14px', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '8px', fontSize: '13px', marginBottom: '14px' }}>
+                {modalError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEdit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                  Hub Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editHub.name}
+                  onChange={(e) => setEditHub({ ...editHub, name: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                  Locality / Area
+                </label>
+                <input
+                  type="text"
+                  value={editHub.locality}
+                  onChange={(e) => setEditHub({ ...editHub, locality: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                  Full Physical Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editHub.address}
+                  onChange={(e) => setEditHub({ ...editHub, address: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Coordinator Name
+                  </label>
+                  <input
+                    type="text"
+                    value={editHub.coordinatorName}
+                    onChange={(e) => setEditHub({ ...editHub, coordinatorName: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Contact Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={editHub.contactPhone}
+                    onChange={(e) => setEditHub({ ...editHub, contactPhone: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Operating Status
+                  </label>
+                  <select
+                    value={editHub.operatingStatus}
+                    onChange={(e) => setEditHub({ ...editHub, operatingStatus: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box',
+                      backgroundColor: '#FFFFFF'
+                    }}
+                  >
+                    <option value="active">Active (Operational)</option>
+                    <option value="inactive">Inactive (Paused)</option>
+                    <option value="maintenance">Maintenance</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Locker Capacity
+                  </label>
+                  <input
+                    type="number"
+                    min="50"
+                    max="5000"
+                    value={editHub.capacity}
+                    onChange={(e) => setEditHub({ ...editHub, capacity: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                  Operating Hours
+                </label>
+                <input
+                  type="text"
+                  value={editHub.operatingHours}
+                  onChange={(e) => setEditHub({ ...editHub, operatingHours: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #E1E7E2',
+                    fontSize: '14px',
+                    color: '#26372F',
+                    boxSizing: 'border-box'
+                  }}
+                  placeholder="08:00 AM - 08:00 PM"
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #E1E7E2' }}>
+                <button
+                  type="button"
+                  onClick={handleDeleteHub}
+                  disabled={submitting}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '8px',
+                    border: '1px solid #FCA5A5',
+                    backgroundColor: '#FEF2F2',
+                    color: '#B91C1C',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Trash2 size={14} />
+                  <span>Delete Hub</span>
+                </button>
+
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditModal(false)}
+                    style={{
+                      padding: '9px 18px',
+                      borderRadius: '9999px',
+                      border: '1px solid #E1E7E2',
+                      backgroundColor: '#FFFFFF',
+                      color: '#26372F',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    style={{
+                      padding: '9px 22px',
+                      borderRadius: '9999px',
+                      border: 'none',
+                      backgroundColor: '#214B3D',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {submitting ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add Hub Modal */}
       {showAddModal && (
@@ -554,14 +985,16 @@ export function HubsPage() {
               backgroundColor: '#FFFFFF',
               borderRadius: '20px',
               padding: '24px',
-              maxWidth: '480px',
+              maxWidth: '520px',
               width: '100%',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+              maxHeight: '90vh',
+              overflowY: 'auto'
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#26372F' }}>
-                Add New JanaSeva Hub / Point
+                Add New JanaSeva Hub Point
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}
@@ -571,27 +1004,56 @@ export function HubsPage() {
               </button>
             </div>
 
+            {modalError && (
+              <div style={{ padding: '10px 14px', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '8px', fontSize: '13px', marginBottom: '14px' }}>
+                {modalError}
+              </div>
+            )}
+
             <form onSubmit={handleCreateHub} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
-                  Hub Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Indiranagar Central Hub"
-                  value={newHub.name}
-                  onChange={(e) => setNewHub({ ...newHub, name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #E1E7E2',
-                    fontSize: '14px',
-                    color: '#26372F',
-                    boxSizing: 'border-box'
-                  }}
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Hub Code *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. HUB-03"
+                    value={newHub.hubId}
+                    onChange={(e) => setNewHub({ ...newHub, hubId: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Hub Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Whitefield Community Seva Hub"
+                    value={newHub.name}
+                    onChange={(e) => setNewHub({ ...newHub, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
               </div>
 
               <div>
@@ -601,7 +1063,7 @@ export function HubsPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Indiranagar"
+                  placeholder="e.g. Whitefield"
                   value={newHub.locality}
                   onChange={(e) => setNewHub({ ...newHub, locality: e.target.value })}
                   style={{
@@ -623,7 +1085,7 @@ export function HubsPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 100ft Road, HAL 2nd Stage, Indiranagar, Bangalore"
+                  placeholder="e.g. ITPL Main Road, Whitefield, Bengaluru"
                   value={newHub.address}
                   onChange={(e) => setNewHub({ ...newHub, address: e.target.value })}
                   style={{
@@ -645,6 +1107,7 @@ export function HubsPage() {
                   </label>
                   <input
                     type="text"
+                    placeholder="e.g. Suresh Gowda"
                     value={newHub.coordinatorName}
                     onChange={(e) => setNewHub({ ...newHub, coordinatorName: e.target.value })}
                     style={{
@@ -664,6 +1127,7 @@ export function HubsPage() {
                   </label>
                   <input
                     type="text"
+                    placeholder="+91 80 2841 0001"
                     value={newHub.contactPhone}
                     onChange={(e) => setNewHub({ ...newHub, contactPhone: e.target.value })}
                     style={{
@@ -679,12 +1143,60 @@ export function HubsPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Locker Capacity
+                  </label>
+                  <input
+                    type="number"
+                    min="50"
+                    max="5000"
+                    value={newHub.capacity}
+                    onChange={(e) => setNewHub({ ...newHub, capacity: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#26372F', marginBottom: '4px' }}>
+                    Operating Hours
+                  </label>
+                  <input
+                    type="text"
+                    value={`${newHub.openHours} - ${newHub.closeHours}`}
+                    onChange={(e) => {
+                      const parts = e.target.value.split('-');
+                      if (parts.length === 2) {
+                        setNewHub({ ...newHub, openHours: parts[0].trim(), closeHours: parts[1].trim() });
+                      }
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #E1E7E2',
+                      fontSize: '14px',
+                      color: '#26372F',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '14px' }}>
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
                   style={{
-                    padding: '10px 16px',
+                    padding: '10px 18px',
                     borderRadius: '9999px',
                     border: '1px solid #E1E7E2',
                     backgroundColor: '#FFFFFF',
@@ -698,18 +1210,19 @@ export function HubsPage() {
                 </button>
                 <button
                   type="submit"
+                  disabled={submitting}
                   style={{
-                    padding: '10px 20px',
+                    padding: '10px 22px',
                     borderRadius: '9999px',
                     border: 'none',
                     backgroundColor: '#214B3D',
                     color: '#FFFFFF',
                     fontSize: '14px',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     cursor: 'pointer'
                   }}
                 >
-                  Create JanaSeva Hub
+                  {submitting ? 'Creating...' : 'Create Hub Point'}
                 </button>
               </div>
             </form>

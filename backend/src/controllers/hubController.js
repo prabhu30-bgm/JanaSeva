@@ -83,6 +83,8 @@ export const createHub = async (req, res, next) => {
       hubId,
       name,
       address,
+      locality,
+      coordinatorName,
       city,
       lat,
       lng,
@@ -93,22 +95,26 @@ export const createHub = async (req, res, next) => {
       categories
     } = req.body;
 
-    if (!hubId || !name || !address) {
-      return errorResponse(res, 'hubId, name, and address are required.', 400, 'VALIDATION_ERROR');
+    if (!name || !address) {
+      return errorResponse(res, 'Name and address are required.', 400, 'VALIDATION_ERROR');
     }
 
-    const existing = await Hub.findOne({ hubId: hubId.toUpperCase().trim() });
+    const finalHubId = (hubId || `HUB-${Date.now().toString().slice(-4)}`).toUpperCase().trim();
+
+    const existing = await Hub.findOne({ hubId: finalHubId });
     if (existing) {
-      return errorResponse(res, `A hub with code ${hubId} already exists.`, 409, 'HUB_EXISTS');
+      return errorResponse(res, `A hub with code ${finalHubId} already exists.`, 409, 'HUB_EXISTS');
     }
 
     const parsedLng = lng !== undefined ? parseFloat(lng) : 77.6245;
     const parsedLat = lat !== undefined ? parseFloat(lat) : 12.9352;
 
     const hub = new Hub({
-      hubId: hubId.toUpperCase().trim(),
+      hubId: finalHubId,
       name: name.trim(),
       address: address.trim(),
+      locality: locality ? locality.trim() : (address.split(',')[1] || '').trim(),
+      coordinatorName: coordinatorName ? coordinatorName.trim() : 'JanaSeva Operations Team',
       city: city ? city.trim() : 'Bengaluru',
       location: {
         type: 'Point',
@@ -116,9 +122,9 @@ export const createHub = async (req, res, next) => {
       },
       capacity: capacity ? parseInt(capacity, 10) : 500,
       operatingStatus: operatingStatus || 'active',
-      operatingHours: operatingHours || '08:00 AM - 08:00 PM',
+      operatingHours: typeof operatingHours === 'string' ? operatingHours : '08:00 AM - 08:00 PM',
       contactPhone: contactPhone || '+91 80 2553 0001',
-      categories: categories || ['food', 'clothing', 'books', 'medical']
+      categories: categories || ['food', 'cloth', 'books', 'other']
     });
 
     await hub.save();
@@ -146,6 +152,8 @@ export const updateHub = async (req, res, next) => {
     const {
       name,
       address,
+      locality,
+      coordinatorName,
       city,
       lat,
       lng,
@@ -158,9 +166,13 @@ export const updateHub = async (req, res, next) => {
 
     if (name) hub.name = name.trim();
     if (address) hub.address = address.trim();
+    if (locality) hub.locality = locality.trim();
+    if (coordinatorName) hub.coordinatorName = coordinatorName.trim();
     if (city) hub.city = city.trim();
     if (operatingStatus) hub.operatingStatus = operatingStatus;
-    if (operatingHours) hub.operatingHours = operatingHours;
+    if (operatingHours) {
+      hub.operatingHours = typeof operatingHours === 'string' ? operatingHours : `${operatingHours?.open || '08:00 AM'} - ${operatingHours?.close || '08:00 PM'}`;
+    }
     if (contactPhone) hub.contactPhone = contactPhone;
     if (capacity !== undefined) hub.capacity = parseInt(capacity, 10);
     if (categories) hub.categories = categories;
