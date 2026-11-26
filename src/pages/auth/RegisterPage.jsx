@@ -44,10 +44,13 @@ export function RegisterPage() {
       return;
     }
 
-    let formattedPhone = formData.phone.trim();
-    if (/^\d{10}$/.test(formattedPhone)) {
-      formattedPhone = `+91${formattedPhone}`;
+    let cleanPhone = formData.phone.trim().replace(/\s+/g, '');
+    let cleanDigits = cleanPhone.replace(/\D/g, '');
+    if (cleanDigits.length < 10) {
+      setLocalError('Please enter a valid 10-digit mobile phone number for SMS OTP verification.');
+      return;
     }
+    let formattedPhone = cleanPhone.startsWith('+') ? cleanPhone : `+91${cleanDigits.slice(-10)}`;
 
     try {
       setSubmitting(true);
@@ -63,8 +66,8 @@ export function RegisterPage() {
           state: {
             email: formData.email.trim(),
             phone: formattedPhone,
-            message: 'Account registered! Please enter the 6-digit verification code.',
-            verificationCodeHint: res?.verificationCodeHint
+            phoneMasked: res?.phoneMasked,
+            message: `Account registered! A 6-digit verification code has been sent via SMS to ${res?.phoneMasked || formattedPhone}.`
           }
         });
       } else {

@@ -11,6 +11,7 @@ import {
 import { successResponse, errorResponse } from '../utils/response.js';
 import Activity from '../models/Activity.js';
 import { emitActivity } from '../sockets/socketManager.js';
+import { sendVerificationOtp, maskPhone, maskEmail } from '../services/smsService.js';
 
 export const register = async (req, res, next) => {
   try {
@@ -18,6 +19,16 @@ export const register = async (req, res, next) => {
 
     if (!name || !email || !password) {
       return errorResponse(res, 'Name, email, and password are required.', 400, 'VALIDATION_ERROR');
+    }
+
+    if (!phone) {
+      return errorResponse(res, 'Mobile phone number is required for SMS OTP verification.', 400, 'VALIDATION_ERROR');
+    }
+
+    const cleanPhone = phone.trim().replace(/\s+/g, '');
+    const cleanDigits = cleanPhone.replace(/\D/g, '');
+    if (cleanDigits.length < 10) {
+      return errorResponse(res, 'Please provide a valid 10-digit mobile phone number.', 400, 'INVALID_PHONE');
     }
 
     const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
@@ -32,11 +43,13 @@ export const register = async (req, res, next) => {
     const verificationCode = generateVerificationCode();
     const verificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
 
+    const formattedPhone = cleanPhone.startsWith('+') ? cleanPhone : `+91${cleanDigits.slice(-10)}`;
+
     const user = new User({
       name: name.trim(),
       email: email.toLowerCase().trim(),
       passwordHash: password,
-      phone: phone || '',
+      phone: formattedPhone,
       role: userRole,
       status: 'pending',
       isContactVerified: false,
@@ -58,15 +71,18 @@ export const register = async (req, res, next) => {
     await activity.save();
     emitActivity(activity);
 
+    // Dispatch OTP to mobile phone
+    await sendVerificationOtp(formattedPhone, verificationCode);
+
     return successResponse(
       res,
       {
         user: user.toJSON(),
         requiresVerification: true,
-        // For development/testing ease, we also surface the dev code if not production
-        verificationCodeHint: process.env.NODE_ENV !== 'production' ? verificationCode : undefined
+        phoneMasked: maskPhone(formattedPhone),
+        emailMasked: maskEmail(user.email)
       },
-      'Registration successful. Please verify your contact code.',
+      `Registration successful. Verification OTP sent via SMS to ${maskPhone(formattedPhone)}.`,
       201
     );
   } catch (err) {
@@ -76,19 +92,27 @@ export const register = async (req, res, next) => {
 
 export const verifyContact = async (req, res, next) => {
   try {
-    const { email, code } = req.body;
+    const { email, phone, code } = req.body;
 
-    if (!email || !code) {
-      return errorResponse(res, 'Email and verification code are required.', 400, 'VALIDATION_ERROR');
+    if ((!email && !phone) || !code) {
+      return errorResponse(res, 'Contact identifier (email or mobile) and verification code are required.', 400, 'VALIDATION_ERROR');
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const query = {};
+    if (email) {
+      query.email = email.toLowerCase().trim();
+    } else if (phone) {
+      const cleanDigits = phone.replace(/\D/g, '').slice(-10);
+      query.phone = { $regex: cleanDigits };
+    }
+
+    const user = await User.findOne(query);
     if (!user) {
       return errorResponse(res, 'Account not found.', 404, 'USER_NOT_FOUND');
     }
 
     // Check code (allow '123456' in dev/eval mode as universal test bypass)
-    const isMasterCode = process.env.NODE_ENV !== 'production' && code === '123456';
+    const isMasterCode = process.env.NODE_ENV !== 'production' && code.trim() === '123456';
     const isCodeMatch = user.verificationCode === code.trim();
     const isCodeExpired = user.verificationExpires && user.verificationExpires < new Date();
 
@@ -122,12 +146,20 @@ export const verifyContact = async (req, res, next) => {
 
 export const resendVerification = async (req, res, next) => {
   try {
-    const { email } = req.body;
-    if (!email) {
-      return errorResponse(res, 'Email is required.', 400, 'VALIDATION_ERROR');
+    const { email, phone } = req.body;
+    if (!email && !phone) {
+      return errorResponse(res, 'Email or mobile phone is required.', 400, 'VALIDATION_ERROR');
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const query = {};
+    if (email) {
+      query.email = email.toLowerCase().trim();
+    } else if (phone) {
+      const cleanDigits = phone.replace(/\D/g, '').slice(-10);
+      query.phone = { $regex: cleanDigits };
+    }
+
+    const user = await User.findOne(query);
     if (!user) {
       return errorResponse(res, 'Account not found.', 404, 'USER_NOT_FOUND');
     }
@@ -137,12 +169,18 @@ export const resendVerification = async (req, res, next) => {
     user.verificationExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
 
+    // Dispatch OTP via SMS to registered mobile
+    if (user.phone) {
+      await sendVerificationOtp(user.phone, verificationCode);
+    }
+
     return successResponse(
       res,
       {
-        verificationCodeHint: process.env.NODE_ENV !== 'production' ? verificationCode : undefined
+        phoneMasked: maskPhone(user.phone),
+        emailMasked: maskEmail(user.email)
       },
-      'Verification code resent successfully.'
+      `Verification code sent via SMS to ${maskPhone(user.phone) || user.email}.`
     );
   } catch (err) {
     next(err);

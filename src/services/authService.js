@@ -44,9 +44,14 @@ export const authService = {
     }
   },
 
-  async resendVerification(email) {
+  async resendVerification(identifier) {
     try {
-      const res = await apiClient.post('/auth/resend-verification', { email });
+      const payload = typeof identifier === 'object'
+        ? identifier
+        : identifier?.includes('@')
+          ? { email: identifier }
+          : { phone: identifier };
+      const res = await apiClient.post('/auth/resend-verification', payload);
       return res.data;
     } catch (err) {
       if (!err.response || err.code === 'ERR_NETWORK') {

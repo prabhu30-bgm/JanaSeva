@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../services/authService';
 import { Card, Button, Alert } from '@janaseva/ui';
-import { ShieldCheck, ArrowRight, RotateCw, Mail } from 'lucide-react';
+import { ShieldCheck, ArrowRight, RotateCw, Mail, Smartphone, MessageSquare } from 'lucide-react';
 
 export function VerifyContactPage() {
   const { verifyContact, authError, clearAuthError } = useAuth();
@@ -11,37 +11,63 @@ export function VerifyContactPage() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState(location.state?.email || '');
-  const [code, setCode] = useState(location.state?.verificationCodeHint || '');
-  const [codeHint, setCodeHint] = useState(location.state?.verificationCodeHint || '');
+  const [phone, setPhone] = useState(location.state?.phone || '');
+  const [phoneMasked, setPhoneMasked] = useState(
+    location.state?.phoneMasked ||
+    (location.state?.phone ? location.state.phone.replace(/(\+\d{2})\d+(\d{4})/, '$1 ••••• ••$2') : '')
+  );
+  const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendStatus, setResendStatus] = useState('');
   const [localError, setLocalError] = useState('');
+  const [countdown, setCountdown] = useState(30);
+
+  // Countdown timer for resending OTP
+  useEffect(() => {
+    let timer;
+    if (countdown > 0) {
+      timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    }
+    return () => clearTimeout(timer);
+  }, [countdown]);
 
   const handleVerify = async (e) => {
     e.preventDefault();
     clearAuthError();
     setLocalError('');
 
-    if (!email.trim() || !code.trim()) {
-      setLocalError('Please provide your email and 6-digit verification code.');
+    const trimmedCode = code.trim();
+    if (!trimmedCode) {
+      setLocalError('Please enter the 6-digit verification code received on your mobile phone.');
+      return;
+    }
+
+    if (trimmedCode.length !== 6) {
+      setLocalError('Verification code must be exactly 6 digits.');
       return;
     }
 
     try {
       setSubmitting(true);
-      await verifyContact({ email: email.trim(), code: code.trim() });
+      await verifyContact({
+        email: email.trim(),
+        phone: phone.trim(),
+        code: trimmedCode
+      });
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      // Auth error is set in context
+      // Auth error is captured in context
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleResend = async () => {
-    if (!email.trim()) {
-      setLocalError('Please enter your email to request a new code.');
+    if (countdown > 0) return;
+
+    if (!email.trim() && !phone.trim()) {
+      setLocalError('Please enter your email or registered mobile phone to request a new OTP.');
       return;
     }
 
@@ -49,55 +75,109 @@ export function VerifyContactPage() {
       setResending(true);
       setResendStatus('');
       setLocalError('');
-      const res = await authService.resendVerification(email.trim());
-      const newHint = res?.data?.verificationCodeHint;
-      if (newHint) {
-        setCodeHint(newHint);
-        setCode(newHint);
+      const res = await authService.resendVerification({
+        email: email.trim(),
+        phone: phone.trim()
+      });
+
+      if (res?.data?.phoneMasked) {
+        setPhoneMasked(res.data.phoneMasked);
       }
-      setResendStatus(res.message || 'Verification code resent. Check your inbox or phone.');
+      setResendStatus(res.message || 'A fresh 6-digit verification code has been dispatched to your mobile phone.');
+      setCountdown(30);
     } catch (err) {
-      setLocalError(err.response?.data?.error?.message || 'Failed to resend code. Please try again.');
+      setLocalError(err.response?.data?.error?.message || 'Failed to resend SMS code. Please try again.');
     } finally {
       setResending(false);
     }
   };
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      backgroundColor: 'var(--color-bg-app)',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: '24px 16px'
-    }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        backgroundColor: 'var(--color-bg-app, #F8FAFC)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '24px 16px'
+      }}
+    >
       <div style={{ maxWidth: '440px', width: '100%' }}>
         {/* Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: 'var(--color-primary-soft)',
-            color: 'var(--color-primary)',
-            marginBottom: '12px'
-          }}>
-            <ShieldCheck size={28} />
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '52px',
+              height: '52px',
+              borderRadius: '14px',
+              backgroundColor: 'var(--color-primary-soft, #D7E3DA)',
+              color: 'var(--color-primary, #214B3D)',
+              marginBottom: '14px'
+            }}
+          >
+            <ShieldCheck size={30} />
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 6px 0' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-text-primary, #0F172A)', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
             Verify Volunteer Contact
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', margin: 0 }}>
-            Enter the 6-digit security code sent to your registered contact
+          <p style={{ fontSize: '14px', color: 'var(--color-text-secondary, #64748B)', margin: 0, lineHeight: 1.5 }}>
+            Enter the 6-digit security code sent to your registered mobile device
           </p>
         </div>
 
-        <Card style={{ padding: '28px 24px', boxShadow: 'var(--shadow-sm)' }}>
+        <Card style={{ padding: '28px 24px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)', borderRadius: '18px' }}>
+          {/* SMS Notification Banner */}
+          <div
+            style={{
+              marginBottom: '20px',
+              padding: '14px 16px',
+              borderRadius: '12px',
+              backgroundColor: '#F0FDF4',
+              border: '1px solid #BBF7D0',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '12px'
+            }}
+          >
+            <div
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                backgroundColor: '#DCFCE7',
+                color: '#15803D',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                marginTop: '2px'
+              }}
+            >
+              <Smartphone size={18} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#166534', marginBottom: '2px' }}>
+                SMS Dispatched to Mobile
+              </div>
+              <div style={{ fontSize: '12px', color: '#15803D', lineHeight: 1.4 }}>
+                We sent a 6-digit OTP code to:
+              </div>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#14532D', marginTop: '2px', letterSpacing: '0.02em' }}>
+                {phoneMasked || phone || 'Your registered mobile number'}
+              </div>
+              {email && (
+                <div style={{ fontSize: '11px', color: '#166534', marginTop: '4px', opacity: 0.9 }}>
+                  Account email: {email}
+                </div>
+              )}
+            </div>
+          </div>
+
           {(authError || localError) && (
             <div style={{ marginBottom: '16px' }}>
               <Alert variant="error" message={localError || authError} />
@@ -110,92 +190,57 @@ export function VerifyContactPage() {
             </div>
           )}
 
-          {location.state?.message && !resendStatus && (
-            <div style={{ marginBottom: '16px' }}>
-              <Alert variant="info" message={location.state.message} />
-            </div>
-          )}
-
-          {(codeHint || true) && (
-            <div
-              style={{
-                marginBottom: '16px',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                backgroundColor: 'rgba(33, 75, 61, 0.08)',
-                border: '1px solid rgba(33, 75, 61, 0.25)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '8px'
-              }}
-            >
+          <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            {/* If email wasn't provided via route state, allow manual entry */}
+            {!location.state?.email && (
               <div>
-                <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, color: '#214B3D' }}>
-                  Verification Code (OTP)
-                </div>
-                <div style={{ fontSize: '14px', color: '#26372F', marginTop: '2px' }}>
-                  Code: <strong style={{ letterSpacing: '2px', color: '#214B3D', fontSize: '16px' }}>{codeHint || '123456'}</strong>
-                </div>
-                <div style={{ fontSize: '11px', color: '#68766E', marginTop: '2px' }}>
-                  {codeHint ? 'Sent for this session' : 'Demo universal bypass code: 123456'}
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary, #0F172A)', marginBottom: '5px' }}>
+                  Registered Email
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}>
+                    <Mail size={16} />
+                  </span>
+                  <input
+                    type="email"
+                    className="input"
+                    style={{ paddingLeft: '38px', width: '100%', height: '42px', borderRadius: '10px' }}
+                    placeholder="name@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setCode(codeHint || '123456')}
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#214B3D',
-                  background: '#FFFFFF',
-                  border: '1px solid rgba(33, 75, 61, 0.3)',
-                  padding: '5px 10px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                Auto-fill
-              </button>
-            </div>
-          )}
+            )}
 
-          <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '4px' }}>
-                Registered Email
-              </label>
-              <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }}>
-                  <Mail size={16} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
+                  6-Digit SMS Security Code (OTP)
+                </label>
+                <span style={{ fontSize: '11px', color: '#15803D', fontWeight: 600 }}>
+                  <MessageSquare size={11} style={{ display: 'inline', marginRight: '3px' }} />
+                  Check Messages
                 </span>
-                <input
-                  type="email"
-                  className="input"
-                  style={{ paddingLeft: '38px', width: '100%' }}
-                  placeholder="name@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
               </div>
-            </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '4px' }}>
-                6-Digit Security Code (OTP)
-              </label>
               <input
                 type="text"
                 className="input"
                 style={{
                   width: '100%',
+                  height: '52px',
                   textAlign: 'center',
-                  fontSize: '22px',
-                  letterSpacing: '8px',
-                  fontWeight: 700,
-                  fontFamily: 'var(--font-family-mono)'
+                  fontSize: '24px',
+                  letterSpacing: '10px',
+                  fontWeight: 800,
+                  fontFamily: 'monospace',
+                  borderRadius: '12px',
+                  border: '1.5px solid #CBD5E1',
+                  color: '#0F172A',
+                  backgroundColor: '#FFFFFF',
+                  boxSizing: 'border-box'
                 }}
                 maxLength={6}
                 placeholder="••••••"
@@ -204,8 +249,9 @@ export function VerifyContactPage() {
                 autoFocus
                 required
               />
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '4px', textAlign: 'center' }}>
-                Code expires in 10 minutes. 3 attempts maximum.
+
+              <div style={{ fontSize: '12px', color: 'var(--color-text-secondary, #64748B)', marginTop: '6px', textAlign: 'center' }}>
+                Code expires in 15 minutes. Check SMS on your phone.
               </div>
             </div>
 
@@ -215,42 +261,52 @@ export function VerifyContactPage() {
               size="md"
               loading={submitting}
               icon={<ArrowRight size={16} />}
-              style={{ width: '100%', marginTop: '6px' }}
+              style={{
+                width: '100%',
+                height: '46px',
+                borderRadius: '12px',
+                fontSize: '14px',
+                fontWeight: 700,
+                marginTop: '4px'
+              }}
             >
-              Verify & Enter Portal
+              Verify Mobile & Enter Portal
             </Button>
           </form>
 
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: '20px',
-            paddingTop: '16px',
-            borderTop: '1px solid var(--color-border-subtle)',
-            fontSize: '13px'
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: '22px',
+              paddingTop: '16px',
+              borderTop: '1px solid #F1F5F9',
+              fontSize: '13px'
+            }}
+          >
             <button
               type="button"
               onClick={handleResend}
-              disabled={resending}
+              disabled={resending || countdown > 0}
               style={{
                 background: 'none',
                 border: 'none',
-                color: 'var(--color-primary)',
+                color: countdown > 0 ? '#94A3B8' : 'var(--color-primary, #15803D)',
                 fontWeight: 600,
-                cursor: 'pointer',
+                cursor: countdown > 0 ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '4px',
-                padding: 0
+                gap: '5px',
+                padding: 0,
+                transition: 'color 0.15s ease'
               }}
             >
               <RotateCw size={13} className={resending ? 'animate-spin' : ''} />
-              Resend Code
+              {countdown > 0 ? `Resend Code (${countdown}s)` : 'Resend Code via SMS'}
             </button>
 
-            <NavLink to="/login" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>
+            <NavLink to="/login" style={{ color: '#64748B', textDecoration: 'none', fontWeight: 500 }}>
               Back to Sign In
             </NavLink>
           </div>
