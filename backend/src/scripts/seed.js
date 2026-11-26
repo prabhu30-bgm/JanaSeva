@@ -158,19 +158,19 @@ export const seedDatabase = async () => {
   logger.info(`Seeded ${hubs.length} Hub points.`);
 
   // 3. Users (Admin & Volunteers)
-  const existingAdmin = await User.findOne({ email: 'admin@janaseva.org' });
+  const existingAdmin = await User.findOne({ email: 'basavaprabhukudenatti@gmail.com' });
   if (!existingAdmin) {
     const admin = new User({
-      name: 'JanaSeva Admin',
-      email: 'admin@janaseva.org',
-      passwordHash: 'AdminPassword@123',
+      name: 'Basavaprabhu Kudenatti',
+      email: 'basavaprabhukudenatti@gmail.com',
+      passwordHash: 'basavaprabhuSK019',
       phone: '+91 98450 11223',
       role: 'admin',
       status: 'active',
       isContactVerified: true
     });
     await admin.save();
-    logger.info('Created default Admin user: admin@janaseva.org / AdminPassword@123');
+    logger.info('Created default Admin user: basavaprabhukudenatti@gmail.com / basavaprabhuSK019');
   }
 
   let volunteerUser = await User.findOne({ email: 'volunteer@janaseva.org' });
