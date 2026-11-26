@@ -3,11 +3,14 @@ import {
   getHubs,
   getHubDetails,
   createHub,
+  updateHub,
+  deleteHub,
   getHubInventory,
   getAllAvailableInventory,
   getBatchDetails,
   getPublicStats
 } from '../controllers/hubController.js';
+import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
 import {
   getActiveCollectionSession,
   verifyCollectionPass,
@@ -22,9 +25,12 @@ router.get('/stats/public', getPublicStats);
 router.get('/inventory/all', getAllAvailableInventory);
 router.get('/inventory/batch/:batchId', getBatchDetails);
 
-// Hubs CRUD / Discovery
+// Hubs CRUD / Discovery - Admin protected for modifications
 router.get('/', getHubs);
-router.post('/', createHub);
+router.post('/', authenticateUser, requireRole('admin', 'super_admin'), createHub);
+router.patch('/:hubId', authenticateUser, requireRole('admin', 'super_admin'), updateHub);
+router.put('/:hubId', authenticateUser, requireRole('admin', 'super_admin'), updateHub);
+router.delete('/:hubId', authenticateUser, requireRole('admin', 'super_admin'), deleteHub);
 
 // Kiosk Collection & Donation Endpoints for a specific Hub
 router.get('/:hubId/collection-sessions/active/:userId', getActiveCollectionSession);

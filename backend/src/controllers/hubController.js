@@ -127,6 +127,84 @@ export const createHub = async (req, res, next) => {
   }
 };
 
+export const updateHub = async (req, res, next) => {
+  try {
+    const { hubId } = req.params;
+    const upperId = hubId.toUpperCase();
+    const hub = await Hub.findOne({
+      $or: [
+        { hubId: upperId },
+        { _id: hubId.match(/^[0-9a-fA-F]{24}$/) ? hubId : null }
+      ]
+    });
+
+    if (!hub) {
+      return errorResponse(res, `Hub point not found: ${hubId}`, 404, 'HUB_NOT_FOUND');
+    }
+
+    const {
+      name,
+      address,
+      city,
+      lat,
+      lng,
+      capacity,
+      operatingStatus,
+      operatingHours,
+      contactPhone,
+      categories
+    } = req.body;
+
+    if (name) hub.name = name.trim();
+    if (address) hub.address = address.trim();
+    if (city) hub.city = city.trim();
+    if (operatingStatus) hub.operatingStatus = operatingStatus;
+    if (operatingHours) hub.operatingHours = operatingHours;
+    if (contactPhone) hub.contactPhone = contactPhone;
+    if (capacity !== undefined) hub.capacity = parseInt(capacity, 10);
+    if (categories) hub.categories = categories;
+
+    if (lat !== undefined || lng !== undefined) {
+      const currentLng = hub.location?.coordinates?.[0] || 77.6245;
+      const currentLat = hub.location?.coordinates?.[1] || 12.9352;
+      const newLng = lng !== undefined ? parseFloat(lng) : currentLng;
+      const newLat = lat !== undefined ? parseFloat(lat) : currentLat;
+      hub.location = {
+        type: 'Point',
+        coordinates: [newLng, newLat]
+      };
+      hub.lng = newLng;
+      hub.lat = newLat;
+    }
+
+    await hub.save();
+    return successResponse(res, { hub: hub.toJSON() }, 'Hub updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteHub = async (req, res, next) => {
+  try {
+    const { hubId } = req.params;
+    const upperId = hubId.toUpperCase();
+    const hub = await Hub.findOneAndDelete({
+      $or: [
+        { hubId: upperId },
+        { _id: hubId.match(/^[0-9a-fA-F]{24}$/) ? hubId : null }
+      ]
+    });
+
+    if (!hub) {
+      return errorResponse(res, `Hub point not found: ${hubId}`, 404, 'HUB_NOT_FOUND');
+    }
+
+    return successResponse(res, null, `Hub ${hub.name} deleted successfully`);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const getHubInventory = async (req, res, next) => {
   try {
     const { hubId } = req.params;
