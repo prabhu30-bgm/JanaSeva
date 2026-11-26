@@ -5,11 +5,12 @@ import {
   deleteUser,
   getAdminAnalytics
 } from '../controllers/adminController.js';
-import { optionalAuthenticateUser } from '../middleware/authMiddleware.js';
+import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.use(optionalAuthenticateUser);
+// Enforce strict authentication and admin role verification
+router.use(authenticateUser, requireRole('admin', 'super_admin'));
 
 router.get('/users', getAllUsers);
 router.patch('/users/:userId/status', updateUserStatus);
