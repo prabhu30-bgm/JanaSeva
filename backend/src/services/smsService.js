@@ -76,7 +76,7 @@ export const sendVerificationOtp = async (phone, code) => {
           logger.warn(`[SMS GATEWAY] Fast2SMS Smart OTP response: ${smartData.message || JSON.stringify(smartData)}`);
         }
       } else {
-        // Method B: Fast2SMS bulkV2 OTP route
+        // Method B: Fast2SMS Quick SMS Route (route: 'q' - No DLT required)
         const response = await fetch('https://www.fast2sms.com/dev/bulkV2', {
           method: 'POST',
           headers: {
@@ -84,18 +84,18 @@ export const sendVerificationOtp = async (phone, code) => {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            route: 'otp',
-            variables_values: code,
+            route: 'q',
+            message: `[JanaSeva] Your verification OTP code is: ${code}. Valid for 15 minutes. Do not share.`,
             numbers: clean10
           })
         });
 
         const data = await response.json();
         if (data.return) {
-          logger.info(`[SMS GATEWAY] Real SMS successfully sent via Fast2SMS to ${formattedPhone}`);
-          return { success: true, gateway: 'FAST2SMS', data };
+          logger.info(`[SMS GATEWAY] Real SMS successfully sent via Fast2SMS Quick SMS (route: q) to ${formattedPhone}`);
+          return { success: true, gateway: 'FAST2SMS_QUICK', data };
         } else {
-          logger.warn(`[SMS GATEWAY] Fast2SMS notice: ${data.message || 'Check Fast2SMS dashboard requirements'}`);
+          logger.warn(`[SMS GATEWAY] Fast2SMS Quick SMS notice: ${data.message || 'Check Fast2SMS dashboard'}`);
         }
       }
     } catch (err) {
