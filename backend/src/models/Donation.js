@@ -51,8 +51,33 @@ const donationSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'received', 'rejected', 'processed'],
+      enum: ['pending', 'received', 'accepted', 'partially_accepted', 'rejected', 'processed'],
       default: 'received'
+    },
+    acceptedQuantity: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    rejectedQuantity: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    rejectionReason: {
+      type: String,
+      default: null
+    },
+    outcome: {
+      type: String,
+      enum: ['accepted', 'partially_accepted', 'rejected'],
+      default: 'accepted'
+    },
+    idempotencyKey: {
+      type: String,
+      default: null,
+      sparse: true,
+      index: true
     },
     batchId: {
       type: String,

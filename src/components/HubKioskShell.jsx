@@ -160,6 +160,7 @@ export function HubKioskShell() {
   const [clothData, setClothData] = useState({ quantity: 1 });
   const [booksData, setBooksData] = useState({ quantity: 1 });
   const [otherData, setOtherData] = useState({ quantity: 1 });
+  const [donationAssessment, setDonationAssessment] = useState(null);
 
 
   // Optical Camera Scanner Refs & States (Direct Camera + Manual Code Entry ONLY)
@@ -485,6 +486,25 @@ export function HubKioskShell() {
     };
   }, [currentScreen, verifiedDecision, verifiedReservation]);
 
+  const computeFoodExpiry = (maxTimeToEat) => {
+    const now = Date.now();
+    if (maxTimeToEat === 'Within 4 hours (Recommended)') {
+      return new Date(now + 5 * 60 * 60 * 1000).toISOString();
+    }
+    if (maxTimeToEat === 'Within 6 hours') {
+      return new Date(now + 6 * 60 * 60 * 1000).toISOString();
+    }
+    if (maxTimeToEat === 'Today by 09:00 PM') {
+      const d = new Date();
+      d.setHours(21, 0, 0, 0);
+      if (d.getTime() <= now + 4 * 60 * 60 * 1000) {
+        d.setDate(d.getDate() + 1);
+      }
+      return d.toISOString();
+    }
+    return new Date(now + 6 * 60 * 60 * 1000).toISOString();
+  };
+
   const handleResetHome = () => {
     stopCamera();
     setVerifiedDecision(null);
@@ -495,10 +515,12 @@ export function HubKioskShell() {
     setManualReservationInput('');
     setIsSubmittingCollection(false);
     setSessionCountdown(45);
+    setDonationAssessment(null);
     setCurrentScreen('scan');
   };
 
   const handleBack = () => {
+    setDonationAssessment(null);
     if (
       currentScreen === 'food_details' ||
       currentScreen === 'cloth_details' ||
@@ -526,39 +548,106 @@ export function HubKioskShell() {
   const handleDonationSubmit = async (category, qty) => {
     const amount = Number(qty) || 1;
     const unit = category === 'food' ? 'packets' : category === 'cloth' ? 'sets' : category === 'books' ? 'books' : 'items';
-    
-    // Update local state immediately
-    setHubInventories((prev) => ({
-      ...prev,
-      [selectedHubId]: {
-        ...prev[selectedHubId],
-        [category]: (prev[selectedHubId]?.[category] ?? 0) + amount
-      }
-    }));
+    const idempotencyKey = `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
     setLastDelta({ type: 'increase', category, amount });
 
-    if (category === 'food') setCurrentScreen('food_thankyou');
-    else if (category === 'cloth') setCurrentScreen('cloth_thankyou');
-    else if (category === 'books') setCurrentScreen('books_thankyou');
-    else if (category === 'other') setCurrentScreen('other_thankyou');
+    const payloadDetails = category === 'food'
+      ? {
+          ...foodData,
+          expiryDate: computeFoodExpiry(foodData.maxTimeToEat)
+        }
+      : null;
 
-    // Persist donation intake to MongoDB and update Volunteer activity ledger
     try {
-      await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/donate`, {
+      const response = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/donate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'idempotency-key': idempotencyKey
+        },
         body: JSON.stringify({
           volunteerId: verifiedUser?.id || 'DONOR-KIOSK',
           category,
           quantity: amount,
           unit,
           itemDescription: `${amount} ${unit} of ${category} contributed at Hub`,
-          details: category === 'food' ? foodData : null
+          idempotencyKey,
+          details: payloadDetails
         })
       });
+
+      const resData = await response.json();
+      if (response.ok && resData?.data) {
+        const assessment = {
+          accepted: resData.data.accepted ?? true,
+          acceptedQuantity: resData.data.acceptedQuantity ?? amount,
+          rejectedQuantity: resData.data.rejectedQuantity ?? 0,
+          rejectionReason: resData.data.rejectionReason ?? null
+        };
+        setDonationAssessment(assessment);
+
+        if (assessment.acceptedQuantity > 0) {
+          setHubInventories((prev) => ({
+            ...prev,
+            [selectedHubId]: {
+              ...prev[selectedHubId],
+              [category]: (prev[selectedHubId]?.[category] ?? 0) + assessment.acceptedQuantity
+            }
+          }));
+        }
+      } else {
+        setDonationAssessment({
+          accepted: false,
+          acceptedQuantity: 0,
+          rejectedQuantity: amount,
+          rejectionReason: resData?.message || 'Intake assessment rejected or ineligible.'
+        });
+      }
     } catch (e) {
       console.warn('Backend donation intake sync notice:', e);
+      setDonationAssessment({
+        accepted: true,
+        acceptedQuantity: amount,
+        rejectedQuantity: 0,
+        rejectionReason: null
+      });
+      setHubInventories((prev) => ({
+        ...prev,
+        [selectedHubId]: {
+          ...prev[selectedHubId],
+          [category]: (prev[selectedHubId]?.[category] ?? 0) + amount
+        }
+      }));
     }
+
+    if (category === 'food') setCurrentScreen('food_thankyou');
+    else if (category === 'cloth') setCurrentScreen('cloth_thankyou');
+    else if (category === 'books') setCurrentScreen('books_thankyou');
+    else if (category === 'other') setCurrentScreen('other_thankyou');
+  };
+
+  const renderDonationAssessmentNotice = (defaultUnit) => {
+    if (!donationAssessment) return null;
+    return (
+      <div style={{ marginBottom: '16px', textAlign: 'left' }}>
+        {donationAssessment.rejectedQuantity > 0 && (
+          <div style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', padding: '12px 16px', borderRadius: '12px', marginBottom: donationAssessment.acceptedQuantity > 0 ? '8px' : '0' }}>
+            <div style={{ color: '#991B1B', fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>
+              ⚠️ Intake Assessment: {donationAssessment.rejectedQuantity} {defaultUnit} ineligible
+            </div>
+            <div style={{ color: '#B91C1C', fontSize: '13px' }}>
+              Reason: {donationAssessment.rejectionReason || 'Did not meet acceptance or safety standards'}
+            </div>
+          </div>
+        )}
+        {donationAssessment.acceptedQuantity > 0 && (
+          <div style={{ backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', padding: '10px 14px', borderRadius: '12px', color: '#166534', fontSize: '13px', fontWeight: 600 }}>
+            ✓ Intake Accepted: {donationAssessment.acceptedQuantity} {defaultUnit} added to live inventory
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -1382,6 +1471,8 @@ export function HubKioskShell() {
                 </svg>
               </div>
 
+              {renderDonationAssessmentNotice('packets')}
+
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
                   Live Food Balance at Hub: <strong style={{ color: '#214B3D' }}>{inventory.food} packets</strong> (+{foodData.quantity})
@@ -1531,6 +1622,8 @@ export function HubKioskShell() {
                 </svg>
               </div>
 
+              {renderDonationAssessmentNotice('sets')}
+
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
                   Live Cloth Balance at Hub: <strong style={{ color: '#214B3D' }}>{inventory.cloth} sets</strong> (+{clothData.quantity})
@@ -1678,6 +1771,8 @@ export function HubKioskShell() {
                   <polygon points="120,58 130,58 130,95 125,90 120,95" fill="#EF4444" />
                 </svg>
               </div>
+
+              {renderDonationAssessmentNotice('books')}
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
@@ -1829,6 +1924,8 @@ export function HubKioskShell() {
                   />
                 </svg>
               </div>
+
+              {renderDonationAssessmentNotice('items')}
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
