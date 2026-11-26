@@ -46,28 +46,57 @@ export const sendVerificationOtp = async (phone, code) => {
   const formattedPhone = phone.startsWith('+') ? phone : `+91${clean10}`;
   const messageText = `[JanaSeva] Your mobile verification code is: ${code}. Valid for 15 minutes. Do not share this code with anyone.`;
 
-  // 1. Check for Fast2SMS (India Bulk & OTP Gateway)
+  // 1. Check for Fast2SMS (India Bulk & Smart OTP Gateway)
   if (process.env.FAST2SMS_API_KEY) {
     try {
-      const response = await fetch('https://www.fast2sms.com/dev/bulkV2', {
-        method: 'POST',
-        headers: {
-          authorization: process.env.FAST2SMS_API_KEY,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          route: 'otp',
-          variables_values: code,
-          numbers: clean10
-        })
-      });
+      const otpId = process.env.FAST2SMS_OTP_ID;
 
-      const data = await response.json();
-      if (data.return) {
-        logger.info(`[SMS GATEWAY] Real SMS successfully sent via Fast2SMS to ${formattedPhone}`);
-        return { success: true, gateway: 'FAST2SMS', data };
+      // Method A: Fast2SMS Smart OTP (Recommended modern route)
+      if (otpId) {
+        const smartRes = await fetch('https://www.fast2sms.com/dev/otp/send', {
+          method: 'POST',
+          headers: {
+            authorization: process.env.FAST2SMS_API_KEY,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({
+            otp_id: otpId,
+            mobile: clean10,
+            otp: code,
+            otp_expiry: 15
+          })
+        });
+
+        const smartData = await smartRes.json();
+        if (smartData.return) {
+          logger.info(`[SMS GATEWAY] Real SMS successfully dispatched via Fast2SMS Smart OTP to ${formattedPhone}`);
+          return { success: true, gateway: 'FAST2SMS_SMART_OTP', data: smartData };
+        } else {
+          logger.warn(`[SMS GATEWAY] Fast2SMS Smart OTP response: ${smartData.message || JSON.stringify(smartData)}`);
+        }
       } else {
-        logger.warn(`[SMS GATEWAY] Fast2SMS error: ${data.message || 'Unknown error'}`);
+        // Method B: Fast2SMS bulkV2 OTP route
+        const response = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+          method: 'POST',
+          headers: {
+            authorization: process.env.FAST2SMS_API_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            route: 'otp',
+            variables_values: code,
+            numbers: clean10
+          })
+        });
+
+        const data = await response.json();
+        if (data.return) {
+          logger.info(`[SMS GATEWAY] Real SMS successfully sent via Fast2SMS to ${formattedPhone}`);
+          return { success: true, gateway: 'FAST2SMS', data };
+        } else {
+          logger.warn(`[SMS GATEWAY] Fast2SMS notice: ${data.message || 'Check Fast2SMS dashboard requirements'}`);
+        }
       }
     } catch (err) {
       logger.error(`[SMS GATEWAY] Fast2SMS dispatch failure: ${err.message}`);
