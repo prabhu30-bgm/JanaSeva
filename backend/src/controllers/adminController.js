@@ -81,6 +81,17 @@ export const deleteUser = async (req, res, next) => {
   }
 };
 
+export const getAllDistributions = async (req, res, next) => {
+  try {
+    const distributions = await Distribution.find().sort({ distributedAt: -1 });
+    return successResponse(res, {
+      distributions: distributions.map((d) => d.toJSON())
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const getAdminAnalytics = async (req, res, next) => {
   try {
     const [
@@ -101,6 +112,49 @@ export const getAdminAnalytics = async (req, res, next) => {
       Donation.countDocuments()
     ]);
 
+    // Aggregate real category breakdown from distributions & inventory
+    const categoryTotals = {
+      food: 0,
+      cloth: 0,
+      books: 0,
+      other: 0
+    };
+
+    const distCategoryAgg = await Distribution.aggregate([
+      {
+        $group: {
+          _id: '$category',
+          totalUnits: { $sum: '$quantityDistributed' }
+        }
+      }
+    ]);
+
+    distCategoryAgg.forEach((item) => {
+      const key = (item._id || '').toLowerCase();
+      if (key.includes('food')) categoryTotals.food += item.totalUnits;
+      else if (key.includes('cloth')) categoryTotals.cloth += item.totalUnits;
+      else if (key.includes('book')) categoryTotals.books += item.totalUnits;
+      else categoryTotals.other += item.totalUnits;
+    });
+
+    // Fallback to inventory totals if distributions are low
+    const invCategoryAgg = await Inventory.aggregate([
+      {
+        $group: {
+          _id: '$category',
+          totalUnits: { $sum: '$qtyTotal' }
+        }
+      }
+    ]);
+
+    invCategoryAgg.forEach((item) => {
+      const key = (item._id || '').toLowerCase();
+      if (key.includes('food') && categoryTotals.food === 0) categoryTotals.food = item.totalUnits;
+      else if (key.includes('cloth') && categoryTotals.cloth === 0) categoryTotals.cloth = item.totalUnits;
+      else if (key.includes('book') && categoryTotals.books === 0) categoryTotals.books = item.totalUnits;
+      else if (categoryTotals.other === 0) categoryTotals.other = item.totalUnits;
+    });
+
     return successResponse(res, {
       analytics: {
         totalUsers,
@@ -109,7 +163,8 @@ export const getAdminAnalytics = async (req, res, next) => {
         totalInventoryItems,
         totalReservations,
         totalDistributions,
-        totalDonations
+        totalDonations,
+        categoryTotals
       }
     });
   } catch (err) {

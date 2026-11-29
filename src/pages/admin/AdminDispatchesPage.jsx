@@ -29,8 +29,13 @@ export function AdminDispatchesPage() {
     try {
       setLoading(true);
       setError(null);
-      // Query volunteer distributions endpoint which contains all recorded community distributions
-      const res = await apiClient.get('/volunteers/distributions');
+      // Query distributions endpoint (admin route or volunteer route with admin credentials)
+      let res;
+      try {
+        res = await apiClient.get('/admin/distributions');
+      } catch (e) {
+        res = await apiClient.get('/volunteers/distributions');
+      }
       const list = res.data?.data?.distributions || res.data?.distributions || [];
       setDispatches(list);
     } catch (err) {
@@ -55,13 +60,16 @@ export function AdminDispatchesPage() {
       !q ||
       (d.distributionId || '').toLowerCase().includes(q) ||
       (d.recipientName || '').toLowerCase().includes(q) ||
-      (d.hubName || '').toLowerCase().includes(q) ||
+      (d.volunteerName || d.volunteerId || '').toLowerCase().includes(q) ||
+      (d.location || d.locationName || '').toLowerCase().includes(q) ||
+      (d.hubName || d.hubId || '').toLowerCase().includes(q) ||
+      (d.notes || '').toLowerCase().includes(q) ||
       (d.itemName || d.category || '').toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
 
-  const totalDelivered = dispatches.reduce((acc, curr) => acc + (curr.quantity || 0), 0);
-  const verifiedCount = dispatches.filter((d) => d.status === 'completed' || d.status === 'verified').length;
+  const totalDelivered = dispatches.reduce((acc, curr) => acc + (curr.quantityDistributed || curr.quantity || 0), 0);
+  const verifiedCount = dispatches.length;
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -78,6 +86,7 @@ export function AdminDispatchesPage() {
 
         <button
           onClick={fetchDispatches}
+          disabled={loading}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -89,13 +98,14 @@ export function AdminDispatchesPage() {
             padding: '9px 18px',
             fontSize: '14px',
             fontWeight: 600,
-            cursor: 'pointer',
+            cursor: loading ? 'not-allowed' : 'pointer',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-            transition: 'all 0.15s ease'
+            transition: 'all 0.15s ease',
+            opacity: loading ? 0.7 : 1
           }}
         >
-          <RotateCw size={15} />
-          <span>Sync Dispatches</span>
+          <RotateCw size={15} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
+          <span>{loading ? 'Syncing...' : 'Sync Dispatches'}</span>
         </button>
       </div>
 
@@ -280,16 +290,16 @@ export function AdminDispatchesPage() {
                       {item.itemName || item.category || 'Essential Resources'}
                     </div>
                     <div style={{ fontSize: '12px', color: '#68766E' }}>
-                      {item.quantity} {item.unit || 'units'} • From {item.hubName || item.hubId || 'JanaSeva Hub'}
+                      {item.quantityDistributed || item.quantity || 0} {item.unit || 'units'} • From {item.hubId || item.hubName || 'JanaSeva Hub'}
                     </div>
                   </td>
 
                   <td style={{ padding: '16px 20px' }}>
                     <div style={{ fontWeight: 600, fontSize: '14px', color: '#26372F' }}>
-                      {item.recipientName || 'Community Beneficiaries'}
+                      {item.location || item.locationName || item.recipientName || 'Community Beneficiaries'}
                     </div>
                     <div style={{ fontSize: '12px', color: '#68766E' }}>
-                      {item.locationName || item.locality || 'Bengaluru Metro Area'}
+                      By {item.volunteerName || item.volunteerId || 'Community Volunteer'} • {item.notes || 'Field Handover'}
                     </div>
                   </td>
 
@@ -378,11 +388,13 @@ export function AdminDispatchesPage() {
 
             <div style={{ backgroundColor: '#F3F6F2', padding: '14px', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
               <div><strong>Reference ID:</strong> {selectedDispatch.distributionId || 'N/A'}</div>
-              <div><strong>Item / Category:</strong> {selectedDispatch.itemName || selectedDispatch.category}</div>
-              <div><strong>Quantity:</strong> {selectedDispatch.quantity} {selectedDispatch.unit || 'units'}</div>
-              <div><strong>Origin Point:</strong> {selectedDispatch.hubName || selectedDispatch.hubId}</div>
-              <div><strong>Recipient Group:</strong> {selectedDispatch.recipientName || 'Community Beneficiaries'}</div>
-              <div><strong>Notes:</strong> {selectedDispatch.notes || 'None logged.'}</div>
+              <div><strong>Resource:</strong> {selectedDispatch.itemName || selectedDispatch.category}</div>
+              <div><strong>Quantity Distributed:</strong> {selectedDispatch.quantityDistributed || selectedDispatch.quantity || 0} {selectedDispatch.unit || 'units'}</div>
+              <div><strong>Origin Point:</strong> {selectedDispatch.hubId || selectedDispatch.hubName}</div>
+              <div><strong>Volunteer:</strong> {selectedDispatch.volunteerName || selectedDispatch.volunteerId || 'Community Volunteer'}</div>
+              <div><strong>Target Location:</strong> {selectedDispatch.location || selectedDispatch.locationName || 'Bengaluru Metro Area'}</div>
+              <div><strong>Notes & Beneficiaries:</strong> {selectedDispatch.notes || selectedDispatch.recipientName || 'Community distribution verified'}</div>
+              <div><strong>Timestamp:</strong> {new Date(selectedDispatch.distributedAt || selectedDispatch.createdAt || Date.now()).toLocaleString()}</div>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>

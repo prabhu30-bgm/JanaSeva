@@ -3,7 +3,8 @@ import {
   getAllUsers,
   updateUserStatus,
   deleteUser,
-  getAdminAnalytics
+  getAdminAnalytics,
+  getAllDistributions
 } from '../controllers/adminController.js';
 import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
 
@@ -16,6 +17,8 @@ router.get('/users', getAllUsers);
 router.patch('/users/:userId/status', updateUserStatus);
 router.delete('/users/:userId', deleteUser);
 router.get('/analytics', getAdminAnalytics);
+router.get('/distributions', getAllDistributions);
+router.get('/dispatches', getAllDistributions);
 
 export default router;
 

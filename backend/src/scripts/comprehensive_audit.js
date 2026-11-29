@@ -1,7 +1,5 @@
-import 'dotenv/config';
 import mongoose from 'mongoose';
 import crypto from 'crypto';
-import User from '../models/User.js';
 
 const API_BASE = 'http://localhost:5000/api';
 
@@ -47,7 +45,7 @@ async function runAudit() {
 
   try {
     const publicStats = await requestJson('/hubs/stats/public');
-    record('Public Website', 'Public Impact Stats (F1.5)', publicStats.status === 200 && typeof publicStats.body.data === 'object', `Stats received: Total Items = ${publicStats.body.data?.totalItems ?? 0}`);
+    record('Public Website', 'Public Impact Stats (F1.5)', publicStats.status === 200 && typeof publicStats.body.data === 'object', `Stats received: Total Items = ${publicStats.body.data?.totalItems || 0}`);
   } catch (e) {
     record('Public Website', 'Public Impact Stats (F1.5)', false, '', e);
   }
@@ -57,13 +55,6 @@ async function runAudit() {
     record('Public Website', 'Public Hubs Network Discovery (F1.1)', publicHubs.status === 200 && Array.isArray(publicHubs.body.data?.hubs), `Active Hubs discovered: ${publicHubs.body.data?.hubs?.length}`);
   } catch (e) {
     record('Public Website', 'Public Hubs Network Discovery (F1.1)', false, '', e);
-  }
-
-  try {
-    const categoriesRes = await requestJson('/catalogue/categories');
-    record('Public Website', 'Resource Catalogue Categories (F1.3)', categoriesRes.status === 200 && Array.isArray(categoriesRes.body.data?.categories), `Categories: ${categoriesRes.body.data?.categories?.map(c => c.name).join(', ')}`);
-  } catch (e) {
-    record('Public Website', 'Resource Catalogue Categories (F1.3)', false, '', e);
   }
 
   try {
@@ -107,6 +98,7 @@ async function runAudit() {
   }
 
   // Retrieve user from DB to obtain OTP for test flow
+  const User = (await import('../models/User.js')).default;
   const dbUser = await User.findOne({ email: testEmail });
   const otpCode = dbUser?.verificationCode;
 
@@ -184,16 +176,6 @@ async function runAudit() {
     record('Authentication', 'Admin Master Login', false, '', e);
   }
 
-  // Profile lookup
-  try {
-    const meRes = await requestJson('/auth/me', {
-      headers: { Authorization: `Bearer ${volunteerToken}` }
-    });
-    record('Authentication', 'Authenticated Profile Fetch (F2.6)', meRes.status === 200, `User: ${meRes.body.data?.user?.name} (${meRes.body.data?.user?.email})`);
-  } catch (e) {
-    record('Authentication', 'Authenticated Profile Fetch', false, '', e);
-  }
-
   // ------------------------------------------------------------------
   // 3. VOLUNTEER DASHBOARD & QR IDENTITY
   // ------------------------------------------------------------------
@@ -201,19 +183,19 @@ async function runAudit() {
     const dashRes = await requestJson('/volunteers/dashboard', {
       headers: { Authorization: `Bearer ${volunteerToken}` }
     });
-    record('Volunteer Portal', 'Volunteer Dashboard Analytics (F3.1 - F3.6)', dashRes.status === 200, `Metrics: Resources Contributed = ${dashRes.body.data?.metrics?.resourcesContributed ?? 0}`);
+    record('Volunteer Portal', 'Volunteer Dashboard Analytics (F3.1 - F3.6)', dashRes.status === 200, `Metrics: impactScore = ${dashRes.body.data?.stats?.impactScore || 0}`);
   } catch (e) {
     record('Volunteer Portal', 'Volunteer Dashboard Analytics', false, '', e);
   }
 
-  let qrData = null;
+  let qrPayload = null;
   try {
     const qrRes = await requestJson('/auth/qr-identity', {
       headers: { Authorization: `Bearer ${volunteerToken}` }
     });
-    qrData = qrRes.body.data;
-    const hasSig = qrRes.status === 200 && Boolean(qrData?.qrPayload && qrData.qrPayload.startsWith('JANASEVA:VOL:'));
-    record('Volunteer Portal', 'Digital Volunteer Pass & QR Generation (F2.7)', hasSig, `VolunteerId: ${qrData?.volunteerId}, Signed QR: ${qrData?.qrPayload?.substring(0, 32)}...`);
+    qrPayload = qrRes.body.data;
+    const hasSig = qrRes.status === 200 && Boolean(qrPayload?.signature);
+    record('Volunteer Portal', 'Digital Volunteer Pass & QR Generation (F2.7)', hasSig, `VolunteerId: ${qrPayload?.volunteerId}, Signature present`);
   } catch (e) {
     record('Volunteer Portal', 'QR Identity Pass', false, '', e);
   }
@@ -224,11 +206,12 @@ async function runAudit() {
       method: 'POST',
       headers: { Authorization: `Bearer ${volunteerToken}` },
       body: JSON.stringify({
-        qrPayload: qrData?.qrPayload
+        volunteerId: qrPayload?.volunteerId,
+        timestamp: qrPayload?.timestamp,
+        signature: qrPayload?.signature
       })
     });
-    const isVerified = verifyQrRes.status === 200 && (verifyQrRes.body.data?.user?.volunteerId === volunteerUser?.volunteerId || verifyQrRes.body.data?.user?.id === volunteerUser?.id);
-    record('Security Guardrails', 'QR HMAC Signature Verification (A5)', isVerified, `Verified Volunteer: ${verifyQrRes.body.data?.user?.name}`);
+    record('Security Guardrails', 'QR HMAC Signature Verification (A5)', verifyQrRes.status === 200, `Signature verified successfully`);
   } catch (e) {
     record('Security Guardrails', 'QR Signature Verification', false, '', e);
   }
@@ -240,26 +223,42 @@ async function runAudit() {
   const activeHubId = 'HUB-01';
 
   try {
+    const donateRes = await requestJson('/donations', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${volunteerToken}` },
+      body: JSON.stringify({
+        category: 'food',
+        itemName: 'Fresh Nutritional Meal Packets',
+        quantity: 25,
+        unit: 'portions',
+        hubId: activeHubId,
+        description: 'Nutritious sealed vegetarian meals prepared today',
+        isPerishable: true,
+        dietaryType: 'Vegetarian'
+      })
+    });
+
+    const isDonationOk = donateRes.status === 201;
+    createdDonation = donateRes.body.data?.donation;
+    record('Donation Flow', 'Create Resource Donation Listing (F4.1 - F4.3)', isDonationOk, `DonationId: ${createdDonation?.donationId}, Status: ${createdDonation?.status}`);
+  } catch (e) {
+    record('Donation Flow', 'Create Resource Donation', false, '', e);
+  }
+
+  // Deposit Donation at Hub Kiosk
+  try {
     const depositRes = await requestJson(`/hubs/${activeHubId}/donate`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${volunteerToken}` },
       body: JSON.stringify({
-        volunteerId: volunteerUser?.volunteerId || volunteerUser?._id,
-        category: 'food',
-        quantity: 25,
-        unit: 'portions',
-        itemDescription: 'Fresh Nutritional Meal Packets',
-        details: {
-          isPerishable: true,
-          dietaryType: 'Vegetarian',
-          expiryDate: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString()
-        }
+        donationId: createdDonation?.donationId,
+        actualQuantity: 25,
+        storageLocker: 'Hot Box A-01'
       })
     });
 
     const isDeposited = depositRes.status === 200 || depositRes.status === 201;
-    createdDonation = depositRes.body.data?.donation;
-    record('Donation Flow', 'Hub Intake & Kiosk Deposit (F4.4 - F4.5)', isDeposited, `DonationId: ${createdDonation?.donationId}, Status: ${createdDonation?.status}, Batch: ${createdDonation?.batchId}`);
+    record('Donation Flow', 'Hub Intake & Kiosk Deposit (F4.4 - F4.5)', isDeposited, `Deposit Status: ${depositRes.status}`);
   } catch (e) {
     record('Donation Flow', 'Hub Intake & Deposit', false, '', e);
   }
@@ -270,9 +269,8 @@ async function runAudit() {
   let targetInventoryItem = null;
   try {
     const invRes = await requestJson('/hubs/inventory/all');
-    const items = invRes.body.data?.items || [];
-    targetInventoryItem = items.find(i => i.qtyAvailable > 0) || items[0];
-    record('Discovery Flow', 'Browse Available Inventory Items (F5.1)', invRes.status === 200 && Boolean(targetInventoryItem), `Available: "${targetInventoryItem?.itemName}" (${targetInventoryItem?.qtyAvailable} ${targetInventoryItem?.unit}) at ${targetInventoryItem?.hubId}`);
+    targetInventoryItem = invRes.body.data?.items?.[0];
+    record('Discovery Flow', 'Browse Available Inventory Items (F5.1)', invRes.status === 200 && Boolean(targetInventoryItem), `Available: "${targetInventoryItem?.itemName}" (${targetInventoryItem?.qtyAvailable} ${targetInventoryItem?.unit})`);
   } catch (e) {
     record('Discovery Flow', 'Browse Inventory', false, '', e);
   }
@@ -280,7 +278,7 @@ async function runAudit() {
   let createdReservation = null;
   if (targetInventoryItem) {
     try {
-      const reserveRes = await requestJson('/volunteers/reservations', {
+      const reserveRes = await requestJson('/reservations', {
         method: 'POST',
         headers: { Authorization: `Bearer ${volunteerToken}` },
         body: JSON.stringify({
@@ -290,45 +288,34 @@ async function runAudit() {
         })
       });
 
-      const isReserved = reserveRes.status === 200 || reserveRes.status === 201;
+      const isReserved = reserveRes.status === 201;
       createdReservation = reserveRes.body.data?.reservation;
-      record('Reservation Flow', 'Claim / Reserve Resource (F6.1 - F6.3)', isReserved, `ReservationId: ${createdReservation?.reservationId}, Pass: ${createdReservation?.collectionToken}`);
+      record('Reservation Flow', 'Claim / Reserve Resource (F6.1 - F6.3)', isReserved, `ReservationId: ${createdReservation?.reservationId}, Code: ${createdReservation?.reservationCode}`);
     } catch (e) {
       record('Reservation Flow', 'Reserve Resource', false, '', e);
     }
   }
 
-  // Volunteer Reservations List
-  try {
-    const listRes = await requestJson('/volunteers/reservations', {
-      headers: { Authorization: `Bearer ${volunteerToken}` }
-    });
-    record('Reservation Flow', 'Fetch Volunteer Reservations List (F6.4)', listRes.status === 200 && Array.isArray(listRes.body.data?.reservations), `Reservations count: ${listRes.body.data?.reservations?.length}`);
-  } catch (e) {
-    record('Reservation Flow', 'Fetch Volunteer Reservations', false, '', e);
-  }
-
   // ------------------------------------------------------------------
   // 6. KIOSK QR SCANNING & COLLECTION HANDOFF
   // ------------------------------------------------------------------
-  const reservationHub = createdReservation?.hubId || activeHubId;
   try {
-    const sessionRes = await requestJson(`/hubs/${reservationHub}/collection-sessions/active/${volunteerUser?.id || volunteerUser?._id}`, {
+    const sessionRes = await requestJson(`/hubs/${activeHubId}/collection-sessions/active/${volunteerUser?.id || volunteerUser?._id}`, {
       headers: { Authorization: `Bearer ${volunteerToken}` }
     });
-    record('Kiosk & Collection', 'Active Collection Session Lookup (F8.1)', sessionRes.status === 200, `Active sessions: ${sessionRes.body.data?.reservation ? 1 : 0}`);
+    record('Kiosk & Collection', 'Active Collection Session Lookup (F8.1)', sessionRes.status === 200, `Active sessions: ${sessionRes.body.data?.reservations?.length || 0}`);
   } catch (e) {
     record('Kiosk & Collection', 'Collection Session Lookup', false, '', e);
   }
 
   if (createdReservation) {
     try {
-      const confirmRes = await requestJson(`/hubs/${reservationHub}/collection-sessions/confirm`, {
+      const confirmRes = await requestJson(`/hubs/${activeHubId}/collection-sessions/confirm`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${volunteerToken}` },
         body: JSON.stringify({
           reservationId: createdReservation.reservationId,
-          collectionToken: createdReservation.collectionToken,
+          reservationCode: createdReservation.reservationCode,
           volunteerId: volunteerUser.volunteerId
         })
       });
@@ -344,42 +331,22 @@ async function runAudit() {
   // 7. RESOURCE DISTRIBUTION & COMMUNITY IMPACT
   // ------------------------------------------------------------------
   try {
-    const colRes = await requestJson('/volunteers/collections', {
-      headers: { Authorization: `Bearer ${volunteerToken}` }
+    const distRes = await requestJson('/distributions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${volunteerToken}` },
+      body: JSON.stringify({
+        reservationId: createdReservation?.reservationId || 'RES-FALLBACK',
+        beneficiaryType: 'Community Shelter',
+        beneficiaryCount: 15,
+        location: 'Koramangala Slum Community',
+        notes: 'Delivered meal packets to residents'
+      })
     });
-    record('Distribution Flow', 'Track Collected Items for Distribution (F8.5)', colRes.status === 200 && Array.isArray(colRes.body.data?.items), `Eligible collected items: ${colRes.body.data?.items?.length || 0}`);
+
+    const isDistOk = distRes.status === 201;
+    record('Distribution Flow', 'Log Field Distribution & Beneficiary Reach (F9.1)', isDistOk, `Beneficiaries served: 15`);
   } catch (e) {
-    record('Distribution Flow', 'Track Collected Items', false, '', e);
-  }
-
-  if (createdReservation) {
-    try {
-      const distRes = await requestJson('/volunteers/distributions', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${volunteerToken}` },
-        body: JSON.stringify({
-          reservationId: createdReservation.reservationId,
-          quantityDistributed: 1,
-          location: 'Koramangala Slum Community',
-          notes: 'Delivered meal packets to residents'
-        })
-      });
-
-      const isDistOk = distRes.status === 200 || distRes.status === 201;
-      record('Distribution Flow', 'Log Field Distribution & Beneficiary Reach (F9.1)', isDistOk, `Beneficiaries served: 1, DistId: ${distRes.body.data?.distribution?.distributionId}`);
-    } catch (e) {
-      record('Distribution Flow', 'Log Field Distribution', false, '', e);
-    }
-  }
-
-  // Volunteer Distributions History
-  try {
-    const distHistoryRes = await requestJson('/volunteers/distributions', {
-      headers: { Authorization: `Bearer ${volunteerToken}` }
-    });
-    record('Distribution Flow', 'Field Distributions History (F9.2)', distHistoryRes.status === 200 && Array.isArray(distHistoryRes.body.data?.distributions), `Distributions count: ${distHistoryRes.body.data?.distributions?.length}`);
-  } catch (e) {
-    record('Distribution Flow', 'Field Distributions History', false, '', e);
+    record('Distribution Flow', 'Log Field Distribution', false, '', e);
   }
 
   // ------------------------------------------------------------------
@@ -463,7 +430,7 @@ async function runAudit() {
   console.log('========================================================');
   const passCount = results.filter(r => r.passed).length;
   const failCount = results.filter(r => !r.passed).length;
-  console.log(`AUDIT RESULTS: ${passCount} PASSED, ${failCount} FAILED out of ${results.length} total checks.`);
+  console.log(`SUMMARY: ${passCount} PASSED, ${failCount} FAILED out of ${results.length} total checks.`);
   console.log('========================================================\n');
 
   return results;

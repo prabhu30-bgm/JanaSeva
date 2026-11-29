@@ -399,9 +399,11 @@ export const getNotifications = async (req, res, next) => {
     const user = req.user;
     const volunteerId = user.volunteerId || user._id.toString();
 
-    const notifications = await Notification.find({
-      $or: [{ volunteerId }, { userId: user._id }]
-    }).sort({ createdAt: -1 });
+    const query = (user.role === 'admin' || user.role === 'super_admin')
+      ? {}
+      : { $or: [{ volunteerId }, { userId: user._id }] };
+
+    const notifications = await Notification.find(query).sort({ createdAt: -1 });
 
     return successResponse(res, {
       notifications: notifications.map((n) => n.toJSON())
@@ -492,9 +494,11 @@ export const getDistributions = async (req, res, next) => {
     const user = req.user;
     const volunteerId = user.volunteerId || user._id.toString();
 
-    const distributions = await Distribution.find({
-      $or: [{ volunteerId }, { volunteerId: user._id.toString() }]
-    }).sort({ distributedAt: -1 });
+    const query = (user.role === 'admin' || user.role === 'super_admin')
+      ? {}
+      : { $or: [{ volunteerId }, { volunteerId: user._id.toString() }] };
+
+    const distributions = await Distribution.find(query).sort({ distributedAt: -1 });
 
     return successResponse(res, {
       distributions: distributions.map((d) => d.toJSON())
