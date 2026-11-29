@@ -11,6 +11,10 @@ export function VerifyContactPage() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState(location.state?.email || '');
+  const [emailMasked, setEmailMasked] = useState(
+    location.state?.emailMasked ||
+    (location.state?.email ? location.state.email.replace(/(.{2})(.*)(?=@)/, '$1••••') : '')
+  );
   const [phone, setPhone] = useState(location.state?.phone || '');
   const [phoneMasked, setPhoneMasked] = useState(
     location.state?.phoneMasked ||
@@ -39,7 +43,7 @@ export function VerifyContactPage() {
 
     const trimmedCode = code.trim();
     if (!trimmedCode) {
-      setLocalError('Please enter the 6-digit verification code received on your mobile phone.');
+      setLocalError('Please enter the 6-digit verification security code sent to your email.');
       return;
     }
 
@@ -67,7 +71,7 @@ export function VerifyContactPage() {
     if (countdown > 0) return;
 
     if (!email.trim() && !phone.trim()) {
-      setLocalError('Please enter your email or registered mobile phone to request a new OTP.');
+      setLocalError('Please enter your email address to request a new verification code.');
       return;
     }
 
@@ -80,13 +84,13 @@ export function VerifyContactPage() {
         phone: phone.trim()
       });
 
-      if (res?.data?.phoneMasked) {
-        setPhoneMasked(res.data.phoneMasked);
+      if (res?.data?.emailMasked) {
+        setEmailMasked(res.data.emailMasked);
       }
-      setResendStatus(res.message || 'A fresh 6-digit verification code has been dispatched to your mobile phone.');
+      setResendStatus(res.message || 'A fresh 6-digit verification code has been dispatched to your email.');
       setCountdown(30);
     } catch (err) {
-      setLocalError(err.response?.data?.error?.message || 'Failed to resend SMS code. Please try again.');
+      setLocalError(err.response?.data?.error?.message || 'Failed to resend email verification code. Please try again.');
     } finally {
       setResending(false);
     }
@@ -123,15 +127,15 @@ export function VerifyContactPage() {
             <ShieldCheck size={30} />
           </div>
           <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-text-primary, #0F172A)', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
-            Verify Volunteer Contact
+            Verify Volunteer Email
           </h1>
           <p style={{ fontSize: '14px', color: 'var(--color-text-secondary, #64748B)', margin: 0, lineHeight: 1.5 }}>
-            Enter the 6-digit security code sent to your registered mobile device
+            Enter the 6-digit security code sent to your registered email address
           </p>
         </div>
 
         <Card style={{ padding: '28px 24px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)', borderRadius: '18px' }}>
-          {/* SMS Notification Banner */}
+          {/* Email Notification Banner */}
           <div
             style={{
               marginBottom: '20px',
@@ -158,23 +162,21 @@ export function VerifyContactPage() {
                 marginTop: '2px'
               }}
             >
-              <Smartphone size={18} />
+              <Mail size={18} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#166534', marginBottom: '2px' }}>
-                SMS Dispatched to Mobile
+                Verification Code Sent to Email
               </div>
               <div style={{ fontSize: '12px', color: '#15803D', lineHeight: 1.4 }}>
-                We sent a 6-digit OTP code to:
+                We sent a 6-digit security code to:
               </div>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#14532D', marginTop: '2px', letterSpacing: '0.02em' }}>
-                {phoneMasked || phone || 'Your registered mobile number'}
+                {emailMasked || email || 'your registered email address'}
               </div>
-              {email && (
-                <div style={{ fontSize: '11px', color: '#166534', marginTop: '4px', opacity: 0.9 }}>
-                  Account email: {email}
-                </div>
-              )}
+              <div style={{ fontSize: '11px', color: '#166534', marginTop: '4px', opacity: 0.9 }}>
+                Please check your inbox (and spam/junk folder).
+              </div>
             </div>
           </div>
 
@@ -217,11 +219,11 @@ export function VerifyContactPage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                 <label style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
-                  6-Digit SMS Security Code (OTP)
+                  6-Digit Email Verification Code
                 </label>
                 <span style={{ fontSize: '11px', color: '#15803D', fontWeight: 600 }}>
-                  <MessageSquare size={11} style={{ display: 'inline', marginRight: '3px' }} />
-                  Check Messages
+                  <Mail size={11} style={{ display: 'inline', marginRight: '3px' }} />
+                  Check Email
                 </span>
               </div>
 
@@ -251,7 +253,7 @@ export function VerifyContactPage() {
               />
 
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary, #64748B)', marginTop: '6px', textAlign: 'center' }}>
-                Code expires in 15 minutes. Check SMS on your phone.
+                Code expires in 15 minutes. Enter code sent to your email.
               </div>
             </div>
 
@@ -270,7 +272,7 @@ export function VerifyContactPage() {
                 marginTop: '4px'
               }}
             >
-              Verify Mobile & Enter Portal
+              Verify Email & Enter Portal
             </Button>
           </form>
 
@@ -303,7 +305,7 @@ export function VerifyContactPage() {
               }}
             >
               <RotateCw size={13} className={resending ? 'animate-spin' : ''} />
-              {countdown > 0 ? `Resend Code (${countdown}s)` : 'Resend Code via SMS'}
+              {countdown > 0 ? `Resend Code (${countdown}s)` : 'Resend Code via Email'}
             </button>
 
             <NavLink to="/login" style={{ color: '#64748B', textDecoration: 'none', fontWeight: 500 }}>

@@ -22,7 +22,8 @@ const userSchema = new mongoose.Schema(
     phone: {
       type: String,
       trim: true,
-      default: ''
+      unique: true,
+      sparse: true
     },
     role: {
       type: String,

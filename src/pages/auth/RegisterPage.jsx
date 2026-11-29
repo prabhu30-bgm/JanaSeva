@@ -65,9 +65,10 @@ export function RegisterPage() {
         navigate('/verify-contact', {
           state: {
             email: formData.email.trim(),
+            emailMasked: res?.emailMasked,
             phone: formattedPhone,
             phoneMasked: res?.phoneMasked,
-            message: `Account registered! A 6-digit verification code has been sent via SMS to ${res?.phoneMasked || formattedPhone}.`
+            message: `Account registered! A 6-digit verification code has been sent to your email (${res?.emailMasked || formData.email.trim()}).`
           }
         });
       } else {

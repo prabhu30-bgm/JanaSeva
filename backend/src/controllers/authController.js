@@ -12,6 +12,7 @@ import { successResponse, errorResponse } from '../utils/response.js';
 import Activity from '../models/Activity.js';
 import { emitActivity } from '../sockets/socketManager.js';
 import { sendVerificationOtp, maskPhone, maskEmail } from '../services/smsService.js';
+import { sendVerificationEmail } from '../services/emailService.js';
 
 export const register = async (req, res, next) => {
   try {
@@ -22,18 +23,44 @@ export const register = async (req, res, next) => {
     }
 
     if (!phone) {
-      return errorResponse(res, 'Mobile phone number is required for SMS OTP verification.', 400, 'VALIDATION_ERROR');
+      return errorResponse(res, 'Mobile phone number is required.', 400, 'VALIDATION_ERROR');
     }
 
+    const cleanEmail = email.toLowerCase().trim();
     const cleanPhone = phone.trim().replace(/\s+/g, '');
     const cleanDigits = cleanPhone.replace(/\D/g, '');
     if (cleanDigits.length < 10) {
       return errorResponse(res, 'Please provide a valid 10-digit mobile phone number.', 400, 'INVALID_PHONE');
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existingUser) {
-      return errorResponse(res, 'An account with this email already exists.', 409, 'EMAIL_EXISTS');
+    const formattedPhone = cleanPhone.startsWith('+') ? cleanPhone : `+91${cleanDigits.slice(-10)}`;
+    const tenDigitSuffix = cleanDigits.slice(-10);
+
+    // 1. Strict Uniqueness Check: Email must be unique
+    const existingEmailUser = await User.findOne({ email: cleanEmail });
+    if (existingEmailUser) {
+      return errorResponse(
+        res,
+        'An account with this email address already exists. Please log in or use a different email address.',
+        409,
+        'EMAIL_EXISTS'
+      );
+    }
+
+    // 2. Strict Uniqueness Check: Phone number must be unique across all users
+    const existingPhoneUser = await User.findOne({
+      $or: [
+        { phone: formattedPhone },
+        { phone: { $regex: tenDigitSuffix + '$' } }
+      ]
+    });
+    if (existingPhoneUser) {
+      return errorResponse(
+        res,
+        'An account with this mobile phone number is already registered. Each account requires a unique mobile number.',
+        409,
+        'PHONE_EXISTS'
+      );
     }
 
     // Role is strictly set to 'volunteer' on registration. Admin self-assignment is blocked.
@@ -44,11 +71,9 @@ export const register = async (req, res, next) => {
     const verificationCode = generateVerificationCode();
     const verificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
 
-    const formattedPhone = cleanPhone.startsWith('+') ? cleanPhone : `+91${cleanDigits.slice(-10)}`;
-
     const user = new User({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: cleanEmail,
       passwordHash: password,
       phone: formattedPhone,
       role: userRole,
@@ -72,18 +97,18 @@ export const register = async (req, res, next) => {
     await activity.save();
     emitActivity(activity);
 
-    // Dispatch OTP to mobile phone
-    await sendVerificationOtp(formattedPhone, verificationCode);
+    // Dispatch verification OTP to user's registered Email address
+    await sendVerificationEmail(user.email, verificationCode, user.name);
 
     return successResponse(
       res,
       {
         user: user.toJSON(),
         requiresVerification: true,
-        phoneMasked: maskPhone(formattedPhone),
-        emailMasked: maskEmail(user.email)
+        emailMasked: maskEmail(user.email),
+        phoneMasked: maskPhone(formattedPhone)
       },
-      `Registration successful. Verification OTP sent via SMS to ${maskPhone(formattedPhone)}.`,
+      `Registration successful. A 6-digit verification code has been sent to your email (${maskEmail(user.email)}).`,
       201
     );
   } catch (err) {
@@ -149,7 +174,7 @@ export const resendVerification = async (req, res, next) => {
   try {
     const { email, phone } = req.body;
     if (!email && !phone) {
-      return errorResponse(res, 'Email or mobile phone is required.', 400, 'VALIDATION_ERROR');
+      return errorResponse(res, 'Email address or registered mobile number is required.', 400, 'VALIDATION_ERROR');
     }
 
     const query = {};
@@ -157,7 +182,7 @@ export const resendVerification = async (req, res, next) => {
       query.email = email.toLowerCase().trim();
     } else if (phone) {
       const cleanDigits = phone.replace(/\D/g, '').slice(-10);
-      query.phone = { $regex: cleanDigits };
+      query.phone = { $regex: cleanDigits + '$' };
     }
 
     const user = await User.findOne(query);
@@ -171,18 +196,16 @@ export const resendVerification = async (req, res, next) => {
     user.verificationExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
 
-    // Dispatch OTP via SMS to registered mobile
-    if (user.phone) {
-      await sendVerificationOtp(user.phone, verificationCode);
-    }
+    // Dispatch verification OTP via Email to registered email address
+    await sendVerificationEmail(user.email, verificationCode, user.name);
 
     return successResponse(
       res,
       {
-        phoneMasked: maskPhone(user.phone),
-        emailMasked: maskEmail(user.email)
+        emailMasked: maskEmail(user.email),
+        phoneMasked: maskPhone(user.phone)
       },
-      `Verification code sent via SMS to ${maskPhone(user.phone) || user.email}.`
+      `A fresh 6-digit verification code has been sent to your email (${maskEmail(user.email)}).`
     );
   } catch (err) {
     next(err);
