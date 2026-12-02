@@ -1,11 +1,29 @@
 import { io } from 'socket.io-client';
 import { getMemoryToken } from './api';
 
-const SOCKET_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:5000').replace(/\/api\/?$/, '');
+const IS_SERVERLESS_SAME_ORIGIN =
+  Boolean(import.meta.env?.PROD) && !import.meta.env?.VITE_API_URL && !import.meta.env?.VITE_SOCKET_URL;
+
+const SOCKET_URL = (
+  import.meta.env?.VITE_SOCKET_URL ||
+  import.meta.env?.VITE_API_URL ||
+  'http://localhost:5000'
+).replace(/\/api\/?$/, '');
+
+const NOOP_SOCKET = {
+  connected: false,
+  on: () => {},
+  off: () => {},
+  emit: () => {},
+  connect: () => {}
+};
 
 let socketInstance = null;
 
 export function getSocket() {
+  if (IS_SERVERLESS_SAME_ORIGIN) {
+    return NOOP_SOCKET;
+  }
   if (!socketInstance) {
     const token = getMemoryToken() || localStorage.getItem('token') || '';
     socketInstance = io(SOCKET_URL, {

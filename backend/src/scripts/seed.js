@@ -552,7 +552,8 @@ export const autoSeedIfEmpty = async () => {
         phone: '+91 98450 11223',
         role: 'admin',
         status: 'active',
-        isContactVerified: true
+        isContactVerified: true,
+        emailVerified: true
       });
     }
 
