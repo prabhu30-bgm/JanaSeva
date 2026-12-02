@@ -55,7 +55,7 @@ const ADMIN_NAV_GROUPS = [
 ];
 
 export function AdminShell() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notifsOpen, setNotifsOpen] = useState(false);
@@ -207,8 +207,8 @@ export function AdminShell() {
           </div>
 
           <button
-            onClick={() => {
-              localStorage.removeItem('janaseva_admin');
+            onClick={async () => {
+              await logout();
               navigate('/login');
             }}
             className="admin-signout-btn"

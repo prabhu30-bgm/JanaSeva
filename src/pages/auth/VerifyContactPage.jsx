@@ -3,12 +3,26 @@ import { useLocation, useNavigate, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../services/authService';
 import { Card, Button, Alert } from '@janaseva/ui';
-import { ShieldCheck, ArrowRight, RotateCw, Mail, Smartphone, MessageSquare } from 'lucide-react';
+import { ShieldCheck, ArrowRight, RotateCw, Mail, Clock } from 'lucide-react';
+
+const DEFAULT_OTP_VALIDITY_SECONDS = 5 * 60;
+const DEFAULT_RESEND_COOLDOWN_SECONDS = 60;
+
+function formatMmSs(totalSeconds) {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+  const secs = String(safe % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
 
 export function VerifyContactPage() {
   const { verifyContact, authError, clearAuthError } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const initialExpiresAtMs = location.state?.otpExpiresAt
+    ? new Date(location.state.otpExpiresAt).getTime()
+    : Date.now() + DEFAULT_OTP_VALIDITY_SECONDS * 1000;
 
   const [email, setEmail] = useState(location.state?.email || '');
   const [emailMasked, setEmailMasked] = useState(
@@ -16,16 +30,23 @@ export function VerifyContactPage() {
     (location.state?.email ? location.state.email.replace(/(.{2})(.*)(?=@)/, '$1••••') : '')
   );
   const [phone, setPhone] = useState(location.state?.phone || '');
-  const [phoneMasked, setPhoneMasked] = useState(
-    location.state?.phoneMasked ||
-    (location.state?.phone ? location.state.phone.replace(/(\+\d{2})\d+(\d{4})/, '$1 ••••• ••$2') : '')
-  );
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendStatus, setResendStatus] = useState('');
+  const [verifySuccess, setVerifySuccess] = useState('');
   const [localError, setLocalError] = useState('');
-  const [countdown, setCountdown] = useState(30);
+  const [countdown, setCountdown] = useState(
+    Number(location.state?.resendCooldownSeconds) || DEFAULT_RESEND_COOLDOWN_SECONDS
+  );
+  const [otpExpiresAtMs, setOtpExpiresAtMs] = useState(initialExpiresAtMs);
+  const [otpSecondsRemaining, setOtpSecondsRemaining] = useState(() =>
+    Math.max(0, Math.ceil((initialExpiresAtMs - Date.now()) / 1000))
+  );
+
+  useEffect(() => {
+    clearAuthError();
+  }, []);
 
   // Countdown timer for resending OTP
   useEffect(() => {
@@ -36,10 +57,28 @@ export function VerifyContactPage() {
     return () => clearTimeout(timer);
   }, [countdown]);
 
+  // Live 5-minute OTP expiration countdown timer
+  useEffect(() => {
+    const updateRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((otpExpiresAtMs - Date.now()) / 1000));
+      setOtpSecondsRemaining(remaining);
+    };
+    updateRemaining();
+    const interval = setInterval(updateRemaining, 1000);
+    return () => clearInterval(interval);
+  }, [otpExpiresAtMs]);
+
+  const isOtpExpired = otpSecondsRemaining <= 0;
+
   const handleVerify = async (e) => {
     e.preventDefault();
     clearAuthError();
     setLocalError('');
+
+    if (isOtpExpired) {
+      setLocalError('Verification code has expired after 5 minutes. Please click Resend OTP to receive a new code.');
+      return;
+    }
 
     const trimmedCode = code.trim();
     if (!trimmedCode) {
@@ -54,12 +93,17 @@ export function VerifyContactPage() {
 
     try {
       setSubmitting(true);
+      setResendStatus('');
       await verifyContact({
         email: email.trim(),
         phone: phone.trim(),
+        otp: trimmedCode,
         code: trimmedCode
       });
-      navigate('/dashboard', { replace: true });
+      setVerifySuccess('Email verified successfully! Your account has been created. Redirecting to dashboard...');
+      setTimeout(() => {
+        navigate('/dashboard', { replace: true });
+      }, 900);
     } catch (err) {
       // Auth error is captured in context
     } finally {
@@ -79,6 +123,7 @@ export function VerifyContactPage() {
       setResending(true);
       setResendStatus('');
       setLocalError('');
+      clearAuthError();
       const res = await authService.resendVerification({
         email: email.trim(),
         phone: phone.trim()
@@ -87,8 +132,14 @@ export function VerifyContactPage() {
       if (res?.data?.emailMasked) {
         setEmailMasked(res.data.emailMasked);
       }
-      setResendStatus(res.message || 'A fresh 6-digit verification code has been dispatched to your email.');
-      setCountdown(30);
+      const nextExpiryMs = res?.data?.otpExpiresAt
+        ? new Date(res.data.otpExpiresAt).getTime()
+        : Date.now() + DEFAULT_OTP_VALIDITY_SECONDS * 1000;
+      setOtpExpiresAtMs(nextExpiryMs);
+      setOtpSecondsRemaining(Math.max(0, Math.ceil((nextExpiryMs - Date.now()) / 1000)));
+      setCode('');
+      setResendStatus(res.message || "We've sent a fresh 6-digit verification code to your registered email address.");
+      setCountdown(Number(res?.data?.resendCooldownSeconds) || DEFAULT_RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       setLocalError(err.response?.data?.error?.message || 'Failed to resend email verification code. Please try again.');
     } finally {
@@ -169,7 +220,7 @@ export function VerifyContactPage() {
                 Verification Code Sent to Email
               </div>
               <div style={{ fontSize: '12px', color: '#15803D', lineHeight: 1.4 }}>
-                We sent a 6-digit security code to:
+                We've sent a verification code to your registered email address:
               </div>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#14532D', marginTop: '2px', letterSpacing: '0.02em' }}>
                 {emailMasked || email || 'your registered email address'}
@@ -186,7 +237,13 @@ export function VerifyContactPage() {
             </div>
           )}
 
-          {resendStatus && (
+          {verifySuccess && (
+            <div style={{ marginBottom: '16px' }}>
+              <Alert variant="success" message={verifySuccess} />
+            </div>
+          )}
+
+          {resendStatus && !verifySuccess && (
             <div style={{ marginBottom: '16px' }}>
               <Alert variant="success" message={resendStatus} />
             </div>
@@ -209,7 +266,11 @@ export function VerifyContactPage() {
                     style={{ paddingLeft: '38px', width: '100%', height: '42px', borderRadius: '10px' }}
                     placeholder="name@example.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (localError) setLocalError('');
+                      if (authError) clearAuthError();
+                    }}
                     required
                   />
                 </div>
@@ -221,14 +282,29 @@ export function VerifyContactPage() {
                 <label style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
                   6-Digit Email Verification Code
                 </label>
-                <span style={{ fontSize: '11px', color: '#15803D', fontWeight: 600 }}>
-                  <Mail size={11} style={{ display: 'inline', marginRight: '3px' }} />
-                  Check Email
+                <span
+                  data-testid="otp-expiry-timer"
+                  style={{
+                    fontSize: '12px',
+                    color: isOtpExpired ? '#B91C1C' : '#15803D',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    backgroundColor: isOtpExpired ? '#FEF2F2' : '#F0FDF4',
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    border: `1px solid ${isOtpExpired ? '#FECACA' : '#BBF7D0'}`
+                  }}
+                >
+                  <Clock size={12} />
+                  {isOtpExpired ? 'Expired (00:00)' : `Expires in ${formatMmSs(otpSecondsRemaining)}`}
                 </span>
               </div>
 
               <input
                 type="text"
+                inputMode="numeric"
                 className="input"
                 style={{
                   width: '100%',
@@ -239,7 +315,7 @@ export function VerifyContactPage() {
                   fontWeight: 800,
                   fontFamily: 'monospace',
                   borderRadius: '12px',
-                  border: '1.5px solid #CBD5E1',
+                  border: `1.5px solid ${isOtpExpired ? '#FCA5A5' : '#CBD5E1'}`,
                   color: '#0F172A',
                   backgroundColor: '#FFFFFF',
                   boxSizing: 'border-box'
@@ -247,13 +323,19 @@ export function VerifyContactPage() {
                 maxLength={6}
                 placeholder="••••••"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, ''));
+                  if (localError) setLocalError('');
+                  if (authError) clearAuthError();
+                }}
                 autoFocus
                 required
               />
 
-              <div style={{ fontSize: '12px', color: 'var(--color-text-secondary, #64748B)', marginTop: '6px', textAlign: 'center' }}>
-                Code expires in 15 minutes. Enter code sent to your email.
+              <div style={{ fontSize: '12px', color: isOtpExpired ? '#B91C1C' : 'var(--color-text-secondary, #64748B)', marginTop: '6px', textAlign: 'center', fontWeight: isOtpExpired ? 600 : 400 }}>
+                {isOtpExpired
+                  ? 'Your verification code has expired after 5 minutes. Click Resend OTP below.'
+                  : 'Code expires in 5 minutes. Enter the 6-digit code sent to your email.'}
               </div>
             </div>
 
@@ -262,6 +344,7 @@ export function VerifyContactPage() {
               variant="primary"
               size="md"
               loading={submitting}
+              disabled={submitting || isOtpExpired || Boolean(verifySuccess)}
               icon={<ArrowRight size={16} />}
               style={{
                 width: '100%',
@@ -272,7 +355,7 @@ export function VerifyContactPage() {
                 marginTop: '4px'
               }}
             >
-              Verify Email & Enter Portal
+              Verify OTP
             </Button>
           </form>
 
@@ -305,7 +388,7 @@ export function VerifyContactPage() {
               }}
             >
               <RotateCw size={13} className={resending ? 'animate-spin' : ''} />
-              {countdown > 0 ? `Resend Code (${countdown}s)` : 'Resend Code via Email'}
+              {countdown > 0 ? `Resend OTP (${countdown}s)` : 'Resend OTP'}
             </button>
 
             <NavLink to="/login" style={{ color: '#64748B', textDecoration: 'none', fontWeight: 500 }}>

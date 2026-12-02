@@ -99,6 +99,8 @@ hubSchema.index({ location: '2dsphere' });
 hubSchema.methods.toJSON = function () {
   const obj = this.toObject();
   obj.id = obj._id;
+  obj.status = obj.operatingStatus || 'active';
+  obj.supportedCategories = obj.categories || ['food', 'clothing', 'books', 'medical'];
   if (obj.location?.coordinates) {
     obj.lng = obj.location.coordinates[0];
     obj.lat = obj.location.coordinates[1];

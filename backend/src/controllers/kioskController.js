@@ -3,7 +3,6 @@ import Inventory from '../models/Inventory.js';
 import Donation from '../models/Donation.js';
 import Activity from '../models/Activity.js';
 import User from '../models/User.js';
-import Hub from '../models/Hub.js';
 import Notification from '../models/Notification.js';
 import { successResponse, errorResponse } from '../utils/response.js';
 import {
@@ -12,11 +11,38 @@ import {
   emitActivity,
   emitNotification
 } from '../sockets/socketManager.js';
+import { releaseExpiredReservations } from '../services/reservationService.js';
+import { runWithTransaction } from '../utils/dbTransaction.js';
+import { parseStrictPositiveInt, generateCryptoId } from '../utils/validators.js';
+
+function isAdminUser(user) {
+  return user?.role === 'admin' || user?.role === 'super_admin';
+}
+
+function isReservationOwner(reservation, user) {
+  if (!reservation || !user) return false;
+  return (
+    (reservation.userId && reservation.userId.toString() === user._id.toString()) ||
+    (reservation.volunteerId && user.volunteerId && reservation.volunteerId === user.volunteerId)
+  );
+}
 
 export const getActiveCollectionSession = async (req, res, next) => {
   try {
+    await releaseExpiredReservations();
+
     const { hubId, userId } = req.params;
     const upperHub = hubId.toUpperCase();
+    const caller = req.user;
+
+    // Prevent callers from querying another user's active reservation
+    const matchesCaller =
+      caller._id.toString() === userId ||
+      (caller.volunteerId && caller.volunteerId === userId);
+
+    if (!matchesCaller && !isAdminUser(caller)) {
+      return errorResponse(res, 'Access denied: cannot query another volunteer’s active session.', 403, 'FORBIDDEN');
+    }
 
     const reservation = await Reservation.findOne({
       hubId: upperHub,
@@ -40,21 +66,34 @@ export const verifyCollectionPass = async (req, res, next) => {
   try {
     const { hubId } = req.params;
     const { passPayload, volunteerId } = req.body;
+    const caller = req.user;
 
-    if (!passPayload) {
-      return errorResponse(res, 'Pass code or QR payload is required.', 400, 'VALIDATION_ERROR');
+    if (!passPayload || typeof passPayload !== 'string' || !passPayload.trim()) {
+      return errorResponse(res, 'Collection pass code or QR pass token is required.', 400, 'VALIDATION_ERROR');
     }
 
     const upperHub = hubId.toUpperCase();
     const cleanPass = passPayload.trim();
 
+    // Support structured QR pass JSON if scanned from QR code, else direct pass token string
+    let extractedToken = cleanPass;
+    if (cleanPass.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(cleanPass);
+        extractedToken = parsed.collectionToken || parsed.qrToken || '';
+      } catch {
+        return errorResponse(res, 'Malformed QR pass payload.', 400, 'INVALID_PASS_FORMAT');
+      }
+    }
+
+    if (!extractedToken) {
+      return errorResponse(res, 'Collection pass token is required.', 400, 'VALIDATION_ERROR');
+    }
+
+    // Require actual collectionToken / qrToken match (never look up by reservationId alone)
     const filter = {
       hubId: upperHub,
-      $or: [
-        { collectionToken: cleanPass },
-        { qrToken: cleanPass },
-        { reservationId: cleanPass }
-      ]
+      $or: [{ collectionToken: extractedToken }, { qrToken: extractedToken }]
     };
 
     if (volunteerId) {
@@ -73,6 +112,11 @@ export const verifyCollectionPass = async (req, res, next) => {
       return errorResponse(res, 'No matching active reservation found for this pass at this Hub Point.', 404, 'PASS_NOT_FOUND');
     }
 
+    // Authorization check: only reservation owner or admin/coordinator
+    if (!isReservationOwner(reservation, caller) && !isAdminUser(caller)) {
+      return errorResponse(res, 'Access denied: this collection pass belongs to another volunteer.', 403, 'FORBIDDEN');
+    }
+
     if (reservation.status === 'collected') {
       return errorResponse(res, 'This reservation pass has already been collected.', 409, 'ALREADY_COLLECTED');
     }
@@ -82,14 +126,12 @@ export const verifyCollectionPass = async (req, res, next) => {
     }
 
     if (reservation.expiresAt && reservation.expiresAt < new Date()) {
-      reservation.status = 'expired';
-      await reservation.save();
-      return errorResponse(res, 'This reservation pass has expired.', 400, 'PASS_EXPIRED');
+      await releaseExpiredReservations();
+      return errorResponse(res, 'This reservation pass has expired and items were released back to Hub stock.', 400, 'PASS_EXPIRED');
     }
 
     return successResponse(res, {
-      reservation: reservation.toJSON(),
-      collectionToken: reservation.collectionToken
+      reservation: reservation.toJSON()
     });
   } catch (err) {
     next(err);
@@ -99,31 +141,54 @@ export const verifyCollectionPass = async (req, res, next) => {
 export const confirmCollectionSession = async (req, res, next) => {
   try {
     const { hubId } = req.params;
-    const { reservationId, volunteerId, collectionToken, idempotencyKey } = req.body;
+    const { reservationId, collectionToken, idempotencyKey } = req.body;
     const headerKey = req.headers['idempotency-key'] || idempotencyKey;
+    const caller = req.user;
 
-    if (!reservationId) {
-      return errorResponse(res, 'reservationId is required.', 400, 'VALIDATION_ERROR');
+    if (!reservationId || !collectionToken) {
+      return errorResponse(
+        res,
+        'Both reservationId and a valid collectionToken are required to confirm collection.',
+        400,
+        'VALIDATION_ERROR'
+      );
     }
 
     const upperHub = hubId.toUpperCase();
+    const cleanResId = String(reservationId).trim();
+    const cleanToken = String(collectionToken).trim();
 
-    // 1. Identify candidate reservation record
+    // 1. Identify candidate reservation matching hub, reservationId, AND collectionToken
     const candidate = await Reservation.findOne({
       hubId: upperHub,
-      $or: [
-        { reservationId },
-        { collectionToken: collectionToken || reservationId },
-        { _id: reservationId.match(/^[0-9a-fA-F]{24}$/) ? reservationId : null }
+      $and: [
+        {
+          $or: [
+            { reservationId: cleanResId },
+            { _id: cleanResId.match(/^[0-9a-fA-F]{24}$/) ? cleanResId : null }
+          ]
+        },
+        {
+          $or: [{ collectionToken: cleanToken }, { qrToken: cleanToken }]
+        }
       ]
     });
 
     if (!candidate) {
-      return errorResponse(res, 'Reservation not found at this Hub.', 404, 'RESERVATION_NOT_FOUND');
+      return errorResponse(
+        res,
+        'Reservation not found at this Hub or invalid collection pass token.',
+        404,
+        'RESERVATION_NOT_FOUND'
+      );
+    }
+
+    // Ownership or admin check
+    if (!isReservationOwner(candidate, caller) && !isAdminUser(caller)) {
+      return errorResponse(res, 'Access denied: cannot confirm collection for another user.', 403, 'FORBIDDEN');
     }
 
     if (candidate.status === 'collected') {
-      // Idempotent replay: if submitted with the same idempotency key, return success
       if (headerKey && candidate.idempotencyKey === headerKey) {
         return successResponse(
           res,
@@ -142,79 +207,112 @@ export const confirmCollectionSession = async (req, res, next) => {
     }
 
     if (candidate.expiresAt && candidate.expiresAt < new Date()) {
-      return errorResponse(res, 'This reservation pass has expired.', 400, 'PASS_EXPIRED');
-    }
-
-    // 2. Concurrency-safe atomic claim on reservation
-    const now = new Date();
-    const reservation = await Reservation.findOneAndUpdate(
-      {
-        _id: candidate._id,
-        status: { $in: ['confirmed', 'ready', 'pending'] }
-      },
-      {
-        $set: {
-          status: 'collected',
-          collectedAt: now,
-          idempotencyKey: headerKey || null
-        }
-      },
-      { new: true }
-    );
-
-    if (!reservation) {
-      return errorResponse(res, 'Reservation already collected, expired or invalid.', 409, 'ALREADY_COLLECTED');
-    }
-
-    // 3. Conditional atomic inventory shift (qtyReserved -> qtyDistributed)
-    const batch = await Inventory.findOneAndUpdate(
-      {
-        batchId: reservation.batchId,
-        qtyReserved: { $gte: reservation.quantity }
-      },
-      {
-        $inc: {
-          qtyReserved: -reservation.quantity,
-          qtyDistributed: reservation.quantity
-        }
-      },
-      { new: true }
-    );
-
-    if (!batch) {
-      // Rollback compensation in case of inventory inconsistency
-      await Reservation.findByIdAndUpdate(candidate._id, {
-        $set: {
-          status: candidate.status,
-          collectedAt: null
-        }
-      });
+      await releaseExpiredReservations();
       return errorResponse(
         res,
-        'Inventory stock error during collection. Please contact Hub coordinator.',
-        500,
-        'INVENTORY_UPDATE_FAILED'
+        'This reservation pass has expired and items were released back to Hub stock.',
+        400,
+        'PASS_EXPIRED'
       );
     }
 
-    // Reward volunteer points
-    if (reservation.userId) {
-      await User.findByIdAndUpdate(reservation.userId, { $inc: { points: 20 } });
-    }
+    const now = new Date();
+    const { reservation, batch, act } = await runWithTransaction(async (session, registerCompensation) => {
+      const opts = session ? { new: true, session } : { new: true };
 
-    // Log Activity (logged once on successful collection)
-    const act = new Activity({
-      activityId: `ACT-${Date.now()}`,
-      userId: reservation.userId,
-      volunteerId: reservation.volunteerId,
-      hubId: upperHub,
-      actionType: 'RESERVATION_COLLECTED',
-      description: `Collected ${reservation.quantity} ${reservation.unit} of ${reservation.itemName} from kiosk`,
-      metadata: { reservationId: reservation.reservationId, batchId: reservation.batchId }
+      // 2. Atomic reservation state transition
+      const updatedRes = await Reservation.findOneAndUpdate(
+        {
+          _id: candidate._id,
+          hubId: upperHub,
+          status: { $in: ['confirmed', 'ready', 'pending'] }
+        },
+        {
+          $set: {
+            status: 'collected',
+            collectedAt: now,
+            idempotencyKey: headerKey || null
+          }
+        },
+        opts
+      );
+
+      if (!updatedRes) {
+        const err = new Error('Reservation already collected, expired or invalid.');
+        err.statusCode = 409;
+        err.code = 'ALREADY_COLLECTED';
+        throw err;
+      }
+
+      registerCompensation(async () => {
+        await Reservation.findByIdAndUpdate(candidate._id, {
+          $set: {
+            status: candidate.status,
+            collectedAt: null,
+            idempotencyKey: candidate.idempotencyKey || null
+          }
+        });
+      });
+
+      // 3. Conditional atomic inventory shift (qtyReserved -> qtyDistributed) scoped to hubId
+      const updatedBatch = await Inventory.findOneAndUpdate(
+        {
+          batchId: updatedRes.batchId,
+          hubId: upperHub,
+          qtyReserved: { $gte: updatedRes.quantity }
+        },
+        {
+          $inc: {
+            qtyReserved: -updatedRes.quantity,
+            qtyDistributed: updatedRes.quantity
+          }
+        },
+        opts
+      );
+
+      if (!updatedBatch) {
+        const err = new Error('Inventory stock error during collection. Please contact Hub coordinator.');
+        err.statusCode = 500;
+        err.code = 'INVENTORY_UPDATE_FAILED';
+        throw err;
+      }
+
+      registerCompensation(async () => {
+        await Inventory.findOneAndUpdate(
+          { batchId: updatedRes.batchId, hubId: upperHub },
+          {
+            $inc: {
+              qtyReserved: updatedRes.quantity,
+              qtyDistributed: -updatedRes.quantity
+            }
+          }
+        );
+      });
+
+      // 4. Reward volunteer points
+      if (updatedRes.userId) {
+        await User.findByIdAndUpdate(
+          updatedRes.userId,
+          { $inc: { points: 20 } },
+          session ? { session } : {}
+        );
+      }
+
+      // 5. Log Activity
+      const newAct = new Activity({
+        activityId: generateCryptoId('ACT'),
+        userId: updatedRes.userId,
+        volunteerId: updatedRes.volunteerId,
+        hubId: upperHub,
+        actionType: 'RESERVATION_COLLECTED',
+        description: `Collected ${updatedRes.quantity} ${updatedRes.unit} of ${updatedRes.itemName} from kiosk`,
+        metadata: { reservationId: updatedRes.reservationId, batchId: updatedRes.batchId }
+      });
+      await newAct.save(session ? { session } : {});
+
+      return { reservation: updatedRes, batch: updatedBatch, act: newAct };
     });
-    await act.save();
 
-    // Socket broadcasts
     if (batch) {
       emitInventoryUpdated({ hubId: upperHub, batchId: reservation.batchId, qtyAvailable: batch.qtyAvailable });
     }
@@ -227,6 +325,9 @@ export const confirmCollectionSession = async (req, res, next) => {
       'Collection confirmed! Dispensing items. Have a safe community distribution.'
     );
   } catch (err) {
+    if (err.statusCode) {
+      return errorResponse(res, err.message, err.statusCode, err.code || 'COLLECTION_ERROR');
+    }
     next(err);
   }
 };
@@ -234,14 +335,15 @@ export const confirmCollectionSession = async (req, res, next) => {
 export const depositDonationAtHub = async (req, res, next) => {
   try {
     const { hubId } = req.params;
-    const { volunteerId, category, quantity, unit, itemDescription, details, idempotencyKey } = req.body;
+    const { category, quantity, unit, itemDescription, details, idempotencyKey } = req.body;
     const key = req.headers['idempotency-key'] || idempotencyKey;
+    const caller = req.user;
 
     if (!category || quantity === undefined || quantity === null || !itemDescription) {
       return errorResponse(res, 'Category, quantity, and item description are required.', 400, 'VALIDATION_ERROR');
     }
 
-    // 1. Strict category normalization and validation (food, cloth, books, other)
+    // 1. Strict category normalization and validation
     const rawCat = (category || '').toLowerCase().trim();
     const normCat = rawCat === 'clothing' ? 'cloth' : rawCat;
     const ALLOWED_CATEGORIES = ['food', 'cloth', 'books', 'other'];
@@ -255,21 +357,41 @@ export const depositDonationAtHub = async (req, res, next) => {
       );
     }
 
-    // 2. Quantity validation (positive integer up to max parcel limit)
-    const cleanQty = parseInt(quantity, 10);
+    // 2. Strict positive integer validation
     const MAX_DONATION_QTY = 5000;
-    if (isNaN(cleanQty) || cleanQty <= 0 || cleanQty > MAX_DONATION_QTY) {
+    const cleanQty = parseStrictPositiveInt(quantity, { min: 1, max: MAX_DONATION_QTY });
+    if (cleanQty === null) {
       return errorResponse(
         res,
-        `Quantity must be a positive integer between 1 and ${MAX_DONATION_QTY}.`,
+        `Quantity must be a strict whole integer between 1 and ${MAX_DONATION_QTY}.`,
         400,
         'INVALID_QUANTITY'
       );
     }
 
-    // 3. Idempotency protection against duplicate kiosk submissions
+    const upperHub = hubId.toUpperCase();
+
+    // Determine donor attribution strictly from authenticated user (admins may attribute to another volunteer)
+    let attributedUser = caller;
+    if (isAdminUser(caller) && req.body.volunteerId) {
+      const targetUser = await User.findOne({
+        $or: [
+          { volunteerId: req.body.volunteerId },
+          { _id: String(req.body.volunteerId).match(/^[0-9a-fA-F]{24}$/) ? req.body.volunteerId : null }
+        ]
+      });
+      if (targetUser) attributedUser = targetUser;
+    }
+
+    const attributedVolunteerId = attributedUser.volunteerId || attributedUser._id.toString();
+
+    // 3. Idempotency protection scoped to hubId and donor user
     if (key) {
-      const existing = await Donation.findOne({ idempotencyKey: key });
+      const existing = await Donation.findOne({
+        idempotencyKey: key,
+        hubId: upperHub,
+        $or: [{ userId: attributedUser._id }, { volunteerId: attributedVolunteerId }]
+      });
       if (existing) {
         return successResponse(
           res,
@@ -282,10 +404,9 @@ export const depositDonationAtHub = async (req, res, next) => {
       }
     }
 
-    const upperHub = hubId.toUpperCase();
     const FOOD_EXPIRY_THRESHOLD_HOURS = parseInt(process.env.FOOD_EXPIRY_THRESHOLD_HOURS || '4', 10);
 
-    // 4. Acceptance & Rejection Rules (Phase C1)
+    // 4. Acceptance & Rejection Rules
     let outcome = 'accepted';
     let acceptedQuantity = cleanQty;
     let rejectedQuantity = 0;
@@ -300,7 +421,7 @@ export const depositDonationAtHub = async (req, res, next) => {
         rejectionReason = 'Food donation requires a declared expiry or best-before timestamp.';
       } else {
         const expiryTimestamp = new Date(expVal).getTime();
-        const minSafeTimestamp = Date.now() + (FOOD_EXPIRY_THRESHOLD_HOURS * 60 * 60 * 1000);
+        const minSafeTimestamp = Date.now() + FOOD_EXPIRY_THRESHOLD_HOURS * 60 * 60 * 1000;
 
         if (isNaN(expiryTimestamp)) {
           outcome = 'rejected';
@@ -319,110 +440,116 @@ export const depositDonationAtHub = async (req, res, next) => {
           rejectionReason = `Food expires in less than ${FOOD_EXPIRY_THRESHOLD_HOURS} hours (minimum safety window is ${FOOD_EXPIRY_THRESHOLD_HOURS}h).`;
         }
       }
-    } else {
-      // Non-food checks (cloth, books, other)
-      if (details?.isDamaged === true || details?.condition === 'unusable' || details?.condition === 'damaged') {
-        outcome = 'rejected';
-        acceptedQuantity = 0;
-        rejectedQuantity = cleanQty;
-        rejectionReason = 'Items declared damaged, soiled, or unusable cannot be accepted into community inventory.';
-      }
+    } else if (details?.isDamaged === true || details?.condition === 'unusable' || details?.condition === 'damaged') {
+      outcome = 'rejected';
+      acceptedQuantity = 0;
+      rejectedQuantity = cleanQty;
+      rejectionReason = 'Items declared damaged, soiled, or unusable cannot be accepted into community inventory.';
     }
 
-    const donationId = `DON-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
-    const batchId = acceptedQuantity > 0
-      ? `B-${upperHub}-${normCat.substring(0, 3).toUpperCase()}-${Date.now().toString().slice(-4)}`
-      : null;
+    const donationId = generateCryptoId('DON');
+    const batchId =
+      acceptedQuantity > 0
+        ? generateCryptoId(`B-${upperHub}-${normCat.substring(0, 3).toUpperCase()}`, 4)
+        : null;
 
-    // 5. Create Donation record
-    const donation = new Donation({
-      donationId,
-      volunteerId: volunteerId || null,
-      hubId: upperHub,
-      category: normCat,
-      quantity: cleanQty,
-      acceptedQuantity,
-      rejectedQuantity,
-      rejectionReason,
-      outcome,
-      unit: unit || 'units',
-      itemDescription: itemDescription.trim(),
-      details: details || {},
-      status: outcome === 'rejected' ? 'rejected' : outcome === 'partially_accepted' ? 'partially_accepted' : 'accepted',
-      batchId,
-      idempotencyKey: key
-    });
-    await donation.save();
+    // 5. Execute Donation + Inventory + Reward + Activity atomically
+    const { donation, inventory, notif, act } = await runWithTransaction(async (session, registerCompensation) => {
+      const saveOpts = session ? { session } : {};
 
-    // 6. ONLY acceptedQuantity enters available inventory! Rejected items NEVER enter inventory.
-    let inventory = null;
-    if (acceptedQuantity > 0) {
-      inventory = new Inventory({
-        batchId,
+      const don = new Donation({
+        donationId,
+        userId: attributedUser._id,
+        volunteerId: attributedVolunteerId,
+        donorName: attributedUser.name || 'Community Donor',
         hubId: upperHub,
         category: normCat,
-        itemName: itemDescription.trim(),
-        description: `Community donation at ${upperHub}`,
-        qtyTotal: acceptedQuantity,
-        qtyAvailable: acceptedQuantity,
-        qtyReserved: 0,
-        qtyDistributed: 0,
+        quantity: cleanQty,
+        acceptedQuantity,
+        rejectedQuantity,
+        rejectionReason,
+        outcome,
         unit: unit || 'units',
-        storageLocker: 'Bay Kiosk Intake',
-        dietaryType: details?.dietaryType || 'General',
-        expiryDate: details?.expiryDate ? new Date(details.expiryDate) : null,
-        status: 'available'
+        itemDescription: itemDescription.trim(),
+        details: details || {},
+        status: outcome === 'rejected' ? 'rejected' : outcome === 'partially_accepted' ? 'partially_accepted' : 'accepted',
+        batchId,
+        idempotencyKey: key || null
       });
-      await inventory.save();
-    }
+      await don.save(saveOpts);
 
-    // 7. Reward volunteer points & deliver notification with accepted quantity
-    let user = null;
-    if (volunteerId) {
-      user = await User.findOne({
-        $or: [
-          { volunteerId },
-          { _id: volunteerId.match(/^[0-9a-fA-F]{24}$/) ? volunteerId : null }
-        ]
+      registerCompensation(async () => {
+        await Donation.deleteOne({ _id: don._id });
       });
 
-      if (user) {
-        if (acceptedQuantity > 0) {
-          await User.findByIdAndUpdate(user._id, { $inc: { points: 25 } });
-        }
+      let inv = null;
+      if (acceptedQuantity > 0) {
+        inv = new Inventory({
+          batchId,
+          hubId: upperHub,
+          category: normCat,
+          itemName: itemDescription.trim(),
+          description: `Community donation at ${upperHub}`,
+          qtyTotal: acceptedQuantity,
+          qtyAvailable: acceptedQuantity,
+          qtyReserved: 0,
+          qtyDistributed: 0,
+          unit: unit || 'units',
+          storageLocker: 'Bay Kiosk Intake',
+          dietaryType: details?.dietaryType || 'General',
+          expiryDate: details?.expiryDate ? new Date(details.expiryDate) : null,
+          status: 'available'
+        });
+        await inv.save(saveOpts);
 
-        const notif = new Notification({
-          notificationId: `NOTIF-${Date.now()}`,
-          userId: user._id,
-          volunteerId: user.volunteerId || volunteerId,
-          title: acceptedQuantity > 0 ? 'Donation Accepted' : 'Donation Assessment Update',
-          message: acceptedQuantity > 0
+        registerCompensation(async () => {
+          await Inventory.deleteOne({ _id: inv._id });
+        });
+      }
+
+      if (acceptedQuantity > 0) {
+        await User.findByIdAndUpdate(
+          attributedUser._id,
+          { $inc: { points: 25 } },
+          session ? { session } : {}
+        );
+      }
+
+      const newNotif = new Notification({
+        notificationId: generateCryptoId('NOTIF'),
+        userId: attributedUser._id,
+        volunteerId: attributedVolunteerId,
+        title: acceptedQuantity > 0 ? 'Donation Accepted' : 'Donation Assessment Update',
+        message:
+          acceptedQuantity > 0
             ? `Your contribution of ${acceptedQuantity} ${unit || 'units'} of "${itemDescription}" at ${upperHub} was accepted into community stock.`
             : `Your contribution of ${cleanQty} ${unit || 'units'} of "${itemDescription}" at ${upperHub} could not be accepted. Reason: ${rejectionReason}`,
-          type: 'inventory'
-        });
-        await notif.save();
-        emitNotification(user.volunteerId || user._id.toString(), notif.toJSON());
-      }
-    }
+        type: 'inventory'
+      });
+      await newNotif.save(saveOpts);
 
-    // 8. Log Activity
-    const act = new Activity({
-      activityId: `ACT-${Date.now()}`,
-      userId: user?._id || null,
-      volunteerId: user?.volunteerId || volunteerId,
-      hubId: upperHub,
-      actionType: acceptedQuantity > 0 ? 'DONATION_RECEIVED' : 'DONATION_REJECTED',
-      description: acceptedQuantity > 0
-        ? `Donation intake accepted: ${acceptedQuantity} ${unit || 'units'} of ${itemDescription} at ${upperHub}`
-        : `Donation rejected: ${cleanQty} ${unit || 'units'} of ${itemDescription} at ${upperHub}. Reason: ${rejectionReason}`,
-      metadata: { donationId, batchId, acceptedQuantity, rejectedQuantity, rejectionReason }
+      const newAct = new Activity({
+        activityId: generateCryptoId('ACT'),
+        userId: attributedUser._id,
+        volunteerId: attributedVolunteerId,
+        hubId: upperHub,
+        actionType: acceptedQuantity > 0 ? 'DONATION_RECEIVED' : 'DONATION_REJECTED',
+        description:
+          acceptedQuantity > 0
+            ? `Donation intake accepted: ${acceptedQuantity} ${unit || 'units'} of ${itemDescription} at ${upperHub}`
+            : `Donation rejected: ${cleanQty} ${unit || 'units'} of ${itemDescription} at ${upperHub}. Reason: ${rejectionReason}`,
+        metadata: { donationId, batchId, acceptedQuantity, rejectedQuantity, rejectionReason }
+      });
+      await newAct.save(saveOpts);
+
+      return { donation: don, inventory: inv, notif: newNotif, act: newAct };
     });
-    await act.save();
 
-    // 9. Real-time broadcasts
     if (inventory) {
       emitInventoryUpdated({ hubId: upperHub, batchId, qtyAvailable: acceptedQuantity, category: normCat });
+    }
+    if (notif) {
+      emitNotification(attributedVolunteerId, notif.toJSON());
     }
     emitActivity(act.toJSON());
 
@@ -442,7 +569,13 @@ export const depositDonationAtHub = async (req, res, next) => {
       201
     );
   } catch (err) {
+    if (err?.code === 11000 && (req.headers['idempotency-key'] || req.body?.idempotencyKey)) {
+      const key = req.headers['idempotency-key'] || req.body?.idempotencyKey;
+      const existing = await Donation.findOne({ idempotencyKey: key, hubId: req.params.hubId.toUpperCase() });
+      if (existing) {
+        return successResponse(res, { donation: existing.toJSON(), idempotentReplay: true }, 'Donation intake already processed.');
+      }
+    }
     next(err);
   }
 };
-

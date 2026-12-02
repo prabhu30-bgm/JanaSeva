@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, StatusBadge, Button, Alert, Modal, Spinner, EmptyState, ErrorState } from '@janaseva/ui';
 import { MapPin, RotateCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -21,24 +21,60 @@ export function MyReservationsPage() {
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [nowTs, setNowTs] = useState(() => Date.now());
+  const lastExpirySyncRef = useRef(0);
 
-  const fetchReservations = async (status = statusFilter) => {
+  const fetchReservations = async (status = statusFilter, silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const data = await volunteerService.getReservations(status);
       setReservations(data || []);
     } catch (err) {
       console.error('Failed to load reservations:', err);
-      setError(err.response?.data?.error?.message || err.message || 'Could not load your reservations.');
+      if (!silent) {
+        setError(err.response?.data?.error?.message || err.message || 'Could not load your reservations.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchReservations(statusFilter);
   }, [statusFilter]);
+
+  useEffect(() => {
+    const handleResUpdate = () => {
+      fetchReservations(statusFilter, true);
+    };
+    window.addEventListener('janaseva:reservation_updated', handleResUpdate);
+    window.addEventListener('janaseva:inventory_updated', handleResUpdate);
+
+    // Live 1-second timer for collection deadline countdowns
+    const timer = setInterval(() => {
+      setNowTs(Date.now());
+    }, 1000);
+
+    return () => {
+      window.removeEventListener('janaseva:reservation_updated', handleResUpdate);
+      window.removeEventListener('janaseva:inventory_updated', handleResUpdate);
+      clearInterval(timer);
+    };
+  }, [statusFilter]);
+
+  // Automatically trigger backend expiry sync if an active hold hits 0 while page is open
+  useEffect(() => {
+    const hasJustExpired = reservations.some((r) => {
+      const isActiveStatus = ['confirmed', 'ready', 'pending', 'active', 'PENDING_COLLECTION', 'ready_for_collection'].includes(r.status);
+      const exp = r.expiresAt || r.deadline;
+      return isActiveStatus && exp && new Date(exp).getTime() <= nowTs;
+    });
+    if (hasJustExpired && nowTs - lastExpirySyncRef.current > 5000) {
+      lastExpirySyncRef.current = nowTs;
+      fetchReservations(statusFilter, true);
+    }
+  }, [nowTs, reservations, statusFilter]);
 
   const handleOpenCancelModal = (res) => {
     setSelectedRes(res);
@@ -77,14 +113,19 @@ export function MyReservationsPage() {
     }
   };
 
-  const getDeadlineText = (deadline) => {
+  const getDeadlineText = (deadline, status) => {
+    if (status === 'collected' || status === 'completed') return 'Collected';
+    if (status === 'cancelled') return 'Cancelled';
+    if (status === 'expired') return 'Expired (Stock Returned)';
     if (!deadline) return 'No deadline set';
-    const diffMs = new Date(deadline).getTime() - Date.now();
-    if (diffMs <= 0) return 'Expired';
+    const diffMs = new Date(deadline).getTime() - nowTs;
+    if (diffMs <= 0) return 'Expired (Releasing stock...)';
     const hours = Math.floor(diffMs / (1000 * 60 * 60));
     const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    const secs = Math.floor((diffMs % (1000 * 60)) / 1000);
     const timeStr = new Date(deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return `${timeStr} (${hours}h ${mins}m left)`;
+    if (hours > 0) return `${timeStr} (${hours}h ${mins}m left)`;
+    return `${timeStr} (${mins}m ${secs}s left)`;
   };
 
   const formatDate = (dateString) => {
@@ -98,18 +139,22 @@ export function MyReservationsPage() {
     });
   };
 
-  const activeReservations = reservations.filter(
-    (r) => r.status === 'active' || r.status === 'PENDING_COLLECTION' || r.status === 'ready_for_collection'
-  );
+  const ACTIVE_STATUSES = ['confirmed', 'ready', 'pending', 'active', 'PENDING_COLLECTION', 'ready_for_collection', 'READY_FOR_COLLECTION'];
+  const activeReservations = reservations.filter((r) => ACTIVE_STATUSES.includes(r.status));
   const distinctHubs = [...new Set(activeReservations.map((r) => r.hubName || r.hubId))];
   const totalReservedUnits = activeReservations.reduce((sum, r) => sum + (r.quantity || 0), 0);
 
   const getStatusVariant = (status) => {
     switch (status) {
+      case 'confirmed':
+      case 'ready':
       case 'active':
       case 'ready_for_collection':
       case 'READY_FOR_COLLECTION':
         return 'success';
+      case 'pending':
+      case 'PENDING_COLLECTION':
+        return 'warning';
       case 'completed':
       case 'collected':
         return 'neutral';
@@ -274,7 +319,7 @@ export function MyReservationsPage() {
               <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', color: 'var(--color-text-primary)' }}>
                 {activeReservations.map((r, idx) => (
                   <div key={r._id || idx}>
-                    <strong>Stop {idx + 1}:</strong> {r.hubName || r.hubId} ({r.quantity} {r.unit || 'units'}) • Deadline: {getDeadlineText(r.deadline)}
+                    <strong>Stop {idx + 1}:</strong> {r.hubName || r.hubId} ({r.quantity} {r.unit || 'units'}) • Deadline: {getDeadlineText(r.expiresAt || r.deadline, r.status)}
                   </div>
                 ))}
               </div>
@@ -296,7 +341,7 @@ export function MyReservationsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {reservations.map((res) => {
                 const isBlocked = res.status === 'blocked' || res.status === 'DISCREPANCY_LOCKED';
-                const isCancellable = res.status === 'active' || res.status === 'pending' || res.status === 'ready_for_collection';
+                const isCancellable = ['confirmed', 'ready', 'pending', 'active', 'ready_for_collection'].includes(res.status);
                 const statusVariant = getStatusVariant(res.status);
 
                 return (
@@ -305,9 +350,14 @@ export function MyReservationsPage() {
                       <div>
                         <div style={{ fontSize: '12px', fontFamily: 'var(--font-family-mono)', color: 'var(--color-text-secondary)' }}>
                           Reservation #{res.reservationId || res.id || res._id}
+                          {res.collectionToken && (
+                            <span style={{ marginLeft: '10px', backgroundColor: '#D7E3DA', color: '#214B3D', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
+                              Pass: {res.collectionToken}
+                            </span>
+                          )}
                         </div>
                         <h3 style={{ fontSize: '17px', fontWeight: 600, color: 'var(--color-text-primary)', margin: '2px 0' }}>
-                          {res.itemDescription || `${res.category ? res.category.toUpperCase() : 'Resource'} Package`}
+                          {res.itemName || res.itemDescription || `${res.category ? res.category.toUpperCase() : 'Resource'} Package`}
                         </h3>
                         <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <MapPin size={13} /> {res.hubName || res.hubId} {res.hubAddress ? `(${res.hubAddress})` : ''}
@@ -315,7 +365,7 @@ export function MyReservationsPage() {
                       </div>
 
                       <StatusBadge variant={statusVariant}>
-                        {(res.status || 'active').replace(/_/g, ' ')}
+                        {(res.status || 'confirmed').replace(/_/g, ' ')}
                       </StatusBadge>
                     </div>
 
@@ -324,9 +374,15 @@ export function MyReservationsPage() {
                       {res.collectedQuantity > 0 && (
                         <div>Collected: <strong>{res.collectedQuantity} {res.unit || 'units'}</strong></div>
                       )}
-                      <div>Deadline: <strong style={{ color: statusVariant === 'warning' ? 'var(--color-warning)' : 'inherit' }}>{getDeadlineText(res.deadline)}</strong></div>
+                      <div>Deadline: <strong style={{ color: statusVariant === 'warning' || res.status === 'confirmed' ? '#B45309' : 'inherit' }}>{getDeadlineText(res.expiresAt || res.deadline, res.status)}</strong></div>
                       <div>Created: <strong>{formatDate(res.createdAt)}</strong></div>
                     </div>
+
+                    {res.status === 'expired' && (
+                      <div style={{ fontSize: '12px', color: '#92400E', backgroundColor: '#FEF3C7', padding: '8px 12px', borderRadius: '8px', marginBottom: '12px' }}>
+                        Hold timeframe elapsed — {res.quantity} {res.unit || 'units'} automatically returned to {res.hubName || res.hubId} available stock.
+                      </div>
+                    )}
 
                     {res.status === 'cancelled' && (
                       <div style={{ fontSize: '12px', color: '#B91C1C', backgroundColor: '#FEF2F2', padding: '8px 12px', borderRadius: '8px', marginBottom: '12px' }}>
@@ -507,8 +563,15 @@ export function MyReservationsPage() {
 
               <div>
                 <div style={{ color: '#6B7280' }}>Collection Deadline</div>
-                <div style={{ fontWeight: 600, color: '#D97706' }}>{formatDate(selectedRes.deadline)}</div>
+                <div style={{ fontWeight: 600, color: '#D97706' }}>{formatDate(selectedRes.expiresAt || selectedRes.deadline)}</div>
               </div>
+
+              {selectedRes.collectionToken && (
+                <div>
+                  <div style={{ color: '#6B7280' }}>Kiosk Pass Code</div>
+                  <div style={{ fontWeight: 700, fontFamily: 'var(--font-family-mono)', color: '#214B3D' }}>{selectedRes.collectionToken}</div>
+                </div>
+              )}
             </div>
 
             {selectedRes.status === 'cancelled' && (

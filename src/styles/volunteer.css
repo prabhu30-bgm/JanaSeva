@@ -388,7 +388,7 @@
 }
 
 .dashboard-hero-card {
-  background: linear-gradient(135deg, #F0FDF4 0%, #E6F4F1 100%);
+  background: linear-gradient(135deg, #F0FDF4 0%, #E4EFE7 100%);
   border: 1px solid #CCFBF1;
   border-radius: var(--radius-card);
   padding: var(--space-6);
@@ -501,7 +501,7 @@
 
 .dashboard-quick-action-btn:hover {
   background-color: var(--color-primary-soft);
-  border-color: #BBEFDF;
+  border-color: #A7D7B7;
 }
 
 /* ==========================================================================
@@ -1551,9 +1551,9 @@
 }
 
 .volunteer-icon-green { background-color: #DCFCE7; color: #15803D; }
-.volunteer-icon-amber { background-color: #FEF3C7; color: #D97706; }
-.volunteer-icon-blue  { background-color: #DBEAFE; color: #2563EB; }
-.volunteer-icon-purple{ background-color: #F3E8FF; color: #7C3AED; }
+.volunteer-icon-amber { background-color: #E8F3EC; color: #2F6B48; }
+.volunteer-icon-blue  { background-color: #D7E3DA; color: #214B3D; }
+.volunteer-icon-purple{ background-color: #DCFCE7; color: #166534; }
 
 .volunteer-kpi-badge {
   font-size: 11px;
@@ -1562,10 +1562,10 @@
   border-radius: 6px;
 }
 
-.volunteer-badge-green  { background-color: #F0FDF4; color: #15803D; border: 1px solid #DCFCE7; }
-.volunteer-badge-amber  { background-color: #FFFBEB; color: #B45309; border: 1px solid #FEF3C7; }
-.volunteer-badge-blue   { background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #DBEAFE; }
-.volunteer-badge-purple { background-color: #FAF5FF; color: #6D28D9; border: 1px solid #F3E8FF; }
+.volunteer-badge-green  { background-color: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; }
+.volunteer-badge-amber  { background-color: #F3F6F2; color: #2F6B48; border: 1px solid #DCE5DE; }
+.volunteer-badge-blue   { background-color: #E8F5EC; color: #214B3D; border: 1px solid #C6DEC9; }
+.volunteer-badge-purple { background-color: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
 
 .volunteer-kpi-value {
   font-size: 28px;
@@ -1640,8 +1640,8 @@
 }
 
 .dot-green { background-color: #15803D; }
-.dot-blue  { background-color: #2563EB; }
-.dot-amber { background-color: #D97706; }
+.dot-blue  { background-color: #214B3D; }
+.dot-amber { background-color: #6B9E78; }
 
 .volunteer-chart-wrap {
   width: 100%;
@@ -1749,8 +1749,8 @@
 }
 
 .tag-green  { background-color: #DCFCE7; color: #15803D; }
-.tag-blue   { background-color: #DBEAFE; color: #2563EB; }
-.tag-purple { background-color: #F3E8FF; color: #7C3AED; }
+.tag-blue   { background-color: #E4EFE7; color: #214B3D; }
+.tag-purple { background-color: #E8F5EC; color: #166534; }
 
 .volunteer-activity-content {
   flex: 1;

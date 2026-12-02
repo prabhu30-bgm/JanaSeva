@@ -76,10 +76,12 @@ export function VolunteerShell() {
       }
     }
     loadNotifications();
+    window.addEventListener('janaseva:notifications_updated', loadNotifications);
 
     let unsubscribeNotifs = null;
     let unsubscribeInv = null;
-    import('../services/socket').then(({ subscribeToNotifications, subscribeToInventory }) => {
+    let unsubscribeRes = null;
+    import('../services/socket').then(({ subscribeToNotifications, subscribeToInventory, subscribeToReservationUpdates }) => {
       if (!isMounted) return;
       unsubscribeNotifs = subscribeToNotifications((notif) => {
         if (!isMounted) return;
@@ -90,12 +92,18 @@ export function VolunteerShell() {
         if (!isMounted) return;
         window.dispatchEvent(new CustomEvent('janaseva:inventory_updated', { detail: inv }));
       });
+      unsubscribeRes = subscribeToReservationUpdates((resUpdate) => {
+        if (!isMounted) return;
+        window.dispatchEvent(new CustomEvent('janaseva:reservation_updated', { detail: resUpdate }));
+      });
     }).catch(() => {});
 
     return () => {
       isMounted = false;
+      window.removeEventListener('janaseva:notifications_updated', loadNotifications);
       if (unsubscribeNotifs) unsubscribeNotifs();
       if (unsubscribeInv) unsubscribeInv();
+      if (unsubscribeRes) unsubscribeRes();
     };
   }, [location.pathname]);
 

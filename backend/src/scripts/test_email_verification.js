@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import PendingRegistration from '../models/PendingRegistration.js';
 
 const API_BASE = 'http://localhost:5000/api';
 
@@ -65,10 +66,28 @@ async function testEmailAndUniqueness() {
   console.log(`-> Error Code: ${regPhoneDupData.error?.code} (Expected: PHONE_EXISTS)`);
   console.log(`-> Error Message: "${regPhoneDupData.error?.message}"`);
 
-  // Test 4: Retrieve OTP from DB and verify via Email
-  const dbUser = await User.findOne({ email: testEmail1 });
-  const otp = dbUser?.verificationCode;
-  console.log(`\n[TEST 4] Verifying contact with Email ${testEmail1} and OTP ${otp}...`);
+  // Verify User is NOT created in users collection before OTP verification
+  const prematureUser = await User.findOne({ email: testEmail1 });
+  if (prematureUser) {
+    throw new Error('BUG: User record was created before email OTP verification!');
+  }
+
+  // Test 4: Resend Verification Code to Email before verifying
+  console.log(`\n[TEST 4] Testing Resend Verification Code to Email: ${testEmail1}...`);
+  const resendRes = await fetch(`${API_BASE}/auth/resend-verification`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: testEmail1
+    })
+  });
+  const resendData = await resendRes.json();
+  console.log(`-> Status: ${resendRes.status}, Message: "${resendData.message}"`);
+
+  // Test 5: Retrieve OTP from PendingRegistration DB and verify via Email
+  const pendingUser = await PendingRegistration.findOne({ email: testEmail1 });
+  const otp = pendingUser?.verificationCode;
+  console.log(`\n[TEST 5] Verifying contact with Email ${testEmail1}...`);
   const verifyRes = await fetch(`${API_BASE}/auth/verify-contact`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -80,20 +99,9 @@ async function testEmailAndUniqueness() {
   const verifyData = await verifyRes.json();
   console.log(`-> Status: ${verifyRes.status}, isContactVerified: ${verifyData.data?.user?.isContactVerified}`);
 
-  // Test 5: Resend Verification Code to Email
-  console.log(`\n[TEST 5] Testing Resend Verification Code to Email: ${testEmail1}...`);
-  const resendRes = await fetch(`${API_BASE}/auth/resend-verification`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: testEmail1
-    })
-  });
-  const resendData = await resendRes.json();
-  console.log(`-> Status: ${resendRes.status}, Message: "${resendData.message}"`);
-
   // Cleanup
   await User.deleteOne({ email: testEmail1 });
+  await PendingRegistration.deleteMany({ email: testEmail1 });
   await mongoose.disconnect();
   console.log('\n[CLEANUP] Temporary test user cleaned up. All checks passed!\n');
 }

@@ -372,7 +372,12 @@ export function HubsPage() {
             }}
           >
             <Navigation size={14} />
-            <span>Interactive Point Network • {points.length} Registered Hubs</span>
+            <span>
+              Interactive Point Network •{' '}
+              {searchQuery.trim()
+                ? `${filteredPoints.length} of ${points.length} Registered Hubs`
+                : `${points.length} Registered Hubs`}
+            </span>
           </div>
 
           {/* Compass / Location Indicator */}

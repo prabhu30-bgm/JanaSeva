@@ -479,26 +479,26 @@ export function DashboardPage() {
 
             {/* Quick Points Earning Rules Bar */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-                <div style={{ fontSize: '11px', color: '#D97706', fontWeight: 700 }}>STEP 1 • INTAKE</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Pledge Donation</div>
-                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Deposit meal packs, clothes, books (+10 pts)</div>
+              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #DCE5DE' }}>
+                <div style={{ fontSize: '11px', color: '#2F6B48', fontWeight: 700 }}>STEP 1 • INTAKE</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', marginTop: '2px' }}>Pledge Donation</div>
+                <div style={{ fontSize: '11px', color: '#5E7065', marginTop: '2px' }}>Deposit meal packs, clothes, books (+10 pts)</div>
               </div>
-              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-                <div style={{ fontSize: '11px', color: '#2563EB', fontWeight: 700 }}>STEP 2 • COLLECTION</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Pickup from Hub</div>
-                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Unlock kiosk locker via pass (+15 pts)</div>
+              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #DCE5DE' }}>
+                <div style={{ fontSize: '11px', color: '#214B3D', fontWeight: 700 }}>STEP 2 • COLLECTION</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', marginTop: '2px' }}>Pickup from Hub</div>
+                <div style={{ fontSize: '11px', color: '#5E7065', marginTop: '2px' }}>Unlock kiosk locker via pass (+15 pts)</div>
               </div>
-              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+              <div style={{ backgroundColor: '#FFFFFF', padding: '12px 14px', borderRadius: '12px', border: '1px solid #DCE5DE' }}>
                 <div style={{ fontSize: '11px', color: '#15803D', fontWeight: 700 }}>STEP 3 • HANDOVER</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Distribute to Community</div>
-                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Deliver items with proof upload (+25 pts)</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', marginTop: '2px' }}>Distribute to Community</div>
+                <div style={{ fontSize: '11px', color: '#5E7065', marginTop: '2px' }}>Deliver items with proof upload (+25 pts)</div>
               </div>
             </div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ height: '18px', backgroundColor: '#F1F5F9', borderRadius: '9999px', overflow: 'hidden', display: 'flex' }}>
+            <div style={{ height: '18px', backgroundColor: '#EFF4F0', borderRadius: '9999px', overflow: 'hidden', display: 'flex' }}>
               {metrics.distributionsRecorded > 0 && (
                 <div
                   style={{
@@ -513,7 +513,7 @@ export function DashboardPage() {
                 <div
                   style={{
                     width: `${(metrics.collectionsCompleted / totalActivitiesCount) * 100}%`,
-                    backgroundColor: '#2563EB',
+                    backgroundColor: '#214B3D',
                     transition: 'width 0.5s ease'
                   }}
                   title={`Collections: ${metrics.collectionsCompleted}`}
@@ -523,7 +523,7 @@ export function DashboardPage() {
                 <div
                   style={{
                     width: `${(metrics.donationsSubmitted / totalActivitiesCount) * 100}%`,
-                    backgroundColor: '#D97706',
+                    backgroundColor: '#6B9E78',
                     transition: 'width 0.5s ease'
                   }}
                   title={`Donations: ${metrics.donationsSubmitted}`}
@@ -571,12 +571,20 @@ export function DashboardPage() {
                   ? 'Donation Intake'
                   : item.actionType?.replace(/_/g, ' ') || 'Community Activity';
 
+                const actType = (item.actionType || item.activityType || '').toUpperCase();
+                const isReg = actType === 'USER_REGISTERED' || actType.includes('REGISTERED');
                 const pointsText = isDist
                   ? '+25 pts'
                   : isCollection
                   ? '+15 pts'
                   : isPledged
-                  ? '+10 pts'
+                  ? 'Confirmed'
+                  : isReg
+                  ? 'Joined'
+                  : actType === 'DONATION_REJECTED'
+                  ? '0 pts'
+                  : actType === 'RESERVATION_CANCELLED'
+                  ? 'Cancelled'
                   : '+10 pts';
 
                 const colorClass = isDist ? 'tag-purple' : isCollection ? 'tag-blue' : 'tag-green';
@@ -752,24 +760,24 @@ export function DashboardPage() {
                 desc: 'Browse available hub stock',
                 icon: Compass,
                 path: '/explore',
-                color: '#2563EB',
-                bg: '#DBEAFE'
+                color: '#214B3D',
+                bg: '#E4EFE7'
               },
               {
                 title: 'My Reservations',
                 desc: 'Active collection passes',
                 icon: Clock,
                 path: '/reservations',
-                color: '#D97706',
-                bg: '#FEF3C7'
+                color: '#2F6B48',
+                bg: '#E2EDE6'
               },
               {
                 title: 'JanaSeva Points',
                 desc: 'Find decentralized hubs',
                 icon: MapPin,
                 path: '/points',
-                color: '#7C3AED',
-                bg: '#F3E8FF'
+                color: '#166534',
+                bg: '#DCFCE7'
               }
             ].map(({ title, desc, icon: Icon, path, color, bg }) => (
               <NavLink

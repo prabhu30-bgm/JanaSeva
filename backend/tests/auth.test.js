@@ -1,5 +1,18 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
+
+const capturedOtpByEmail = new Map();
+vi.mock('../src/services/emailService.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    sendVerificationEmail: async (toEmail, code, recipientName) => {
+      capturedOtpByEmail.set(String(toEmail).toLowerCase(), code);
+      return actual.sendVerificationEmail(toEmail, code, recipientName);
+    }
+  };
+});
+
 import app from '../src/app.js';
 import connectDB, { disconnectDB } from '../src/config/db.js';
 
@@ -93,8 +106,11 @@ describe('Auth & Identity Endpoints', () => {
     expect(regRes.status).toBe(201);
     expect(regRes.body.success).toBe(true);
     expect(regRes.body.data.requiresVerification).toBe(true);
+    expect(regRes.body.data.otpExpiryMinutes).toBe(5);
+    expect(regRes.body.data.verificationCodeHint).toBeUndefined();
 
-    const code = regRes.body.data.verificationCodeHint || '123456';
+    const code = capturedOtpByEmail.get(testEmail.toLowerCase());
+    expect(code).toMatch(/^\d{6}$/);
 
     const verifyRes = await request(app)
       .post('/api/auth/verify-contact')

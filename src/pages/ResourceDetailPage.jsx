@@ -37,29 +37,29 @@ const CATEGORY_VISUALS = {
   },
   clothing: {
     title: 'Cloth',
-    color: '#D97706',
-    bgLight: '#FEF3C7',
+    color: '#214B3D',
+    bgLight: '#D7E3DA',
     iconEmoji: '👕',
     image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80'
   },
   books: {
     title: 'Books',
-    color: '#2563EB',
-    bgLight: '#EFF6FF',
+    color: '#2F6B48',
+    bgLight: '#E8F3EC',
     iconEmoji: '📚',
     image: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=80'
   },
   other: {
     title: 'Other',
-    color: '#7C3AED',
-    bgLight: '#F3E8FF',
+    color: '#166534',
+    bgLight: '#DCFCE7',
     iconEmoji: '📦',
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80'
   },
   medical: {
     title: 'Other',
-    color: '#7C3AED',
-    bgLight: '#F3E8FF',
+    color: '#166534',
+    bgLight: '#DCFCE7',
     iconEmoji: '📦',
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80'
   }
@@ -75,14 +75,16 @@ export function ResourceDetailPage() {
 
   const [reserveModalOpen, setReserveModalOpen] = useState(false);
   const [reservedQuantity, setReservedQuantity] = useState(1);
+  const [holdMinutes, setHoldMinutes] = useState(120);
   const [reservationConfirmed, setReservationConfirmed] = useState(false);
+  const [confirmedReservation, setConfirmedReservation] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [reservationError, setReservationError] = useState(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => `res_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`);
 
-  const fetchResource = async () => {
+  const fetchResource = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       let found = null;
       try {
@@ -97,46 +99,62 @@ export function ResourceDetailPage() {
 
       if (found) {
         const visual = CATEGORY_VISUALS[found.category?.toLowerCase()] || CATEGORY_VISUALS.other;
+        const isFood = (found.category || '').toLowerCase() === 'food';
         setResource({
           id: found.batchId || found._id,
           batchId: found.batchId,
           hubId: found.hubId,
           category: found.category,
-          title: found.subCategory || visual.title,
+          title: found.subCategory || found.itemName || visual.title,
           subtitle: found.description || `Batch #${found.batchId}`,
           portions: `${found.qtyAvailable} ${found.unit || 'units'} available`,
           rawQuantity: found.qtyAvailable,
+          qtyReserved: found.qtyReserved || 0,
           unit: found.unit || 'units',
           point: found.hubName || found.hubId,
           hubAddress: found.hubAddress,
-          distance: 'Within 3 km',
-          availableUntil: found.expiryDate ? new Date(found.expiryDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Operating hours',
-          status: 'Available',
+          distance: 'Active Hub Point',
+          availableUntil: found.expiryDate ? new Date(found.expiryDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Operating hours (08:00 AM - 08:00 PM)',
+          status: found.qtyAvailable > 0 ? 'Available' : 'Depleted',
           iconEmoji: visual.iconEmoji,
           bgLight: visual.bgLight,
           color: visual.color,
           image: visual.image,
           description: found.description || `Inspected and verified batch #${found.batchId} in Hub storage.`
         });
-        setReservedQuantity(Math.min(5, Math.max(1, found.qtyAvailable || 1)));
+        if (!silent) {
+          setReservedQuantity(Math.min(5, Math.max(1, found.qtyAvailable || 1)));
+          setHoldMinutes(isFood ? 120 : 240);
+        }
       } else {
         setError(`Resource batch "${resourceId}" not found in current inventory.`);
       }
     } catch (err) {
       console.error('Failed to load resource detail:', err);
-      setError(err.response?.data?.error?.message || 'Could not load resource details.');
+      if (!silent) {
+        setError(err.response?.data?.error?.message || 'Could not load resource details.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchResource();
+
+    const handleInvUpdate = () => {
+      fetchResource(true);
+    };
+    window.addEventListener('janaseva:inventory_updated', handleInvUpdate);
+    return () => {
+      window.removeEventListener('janaseva:inventory_updated', handleInvUpdate);
+    };
   }, [resourceId]);
 
   const handleOpenReserveModal = () => {
     setReservationError(null);
     setReservationConfirmed(false);
+    setConfirmedReservation(null);
     setIdempotencyKey(`res_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`);
     setReserveModalOpen(true);
   };
@@ -147,18 +165,22 @@ export function ResourceDetailPage() {
       setSubmitting(true);
       setReservationError(null);
 
-      await volunteerService.createReservation({
+      const data = await volunteerService.createReservation({
         hubId: resource.hubId,
         batchId: resource.batchId,
         quantity: reservedQuantity,
+        durationMinutes: holdMinutes,
         idempotencyKey
       });
 
+      setConfirmedReservation(data?.reservation || null);
       setReservationConfirmed(true);
+      // Immediately reflect updated stock locally
+      fetchResource(true);
       setTimeout(() => {
         setReserveModalOpen(false);
         navigate('/reservations');
-      }, 1500);
+      }, 2200);
     } catch (err) {
       console.error('Reservation failed:', err);
       const errMsg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Failed to complete reservation.';
@@ -365,17 +387,18 @@ export function ResourceDetailPage() {
               variant="primary"
               size="lg"
               fullWidth
+              disabled={resource.rawQuantity <= 0}
               onClick={handleOpenReserveModal}
               style={{
                 borderRadius: '9999px',
                 height: '52px',
                 fontSize: '16px',
                 fontWeight: 700,
-                backgroundColor: '#214B3D',
-                boxShadow: '0 4px 14px rgba(33, 75, 61, 0.25)'
+                backgroundColor: resource.rawQuantity <= 0 ? '#9CA3AF' : '#214B3D',
+                boxShadow: resource.rawQuantity <= 0 ? 'none' : '0 4px 14px rgba(33, 75, 61, 0.25)'
               }}
             >
-              Reserve Resource →
+              {resource.rawQuantity <= 0 ? 'Out of Stock' : 'Reserve Resource →'}
             </Button>
           </div>
         </div>
@@ -525,19 +548,78 @@ export function ResourceDetailPage() {
               </div>
             </div>
 
+            {/* Hold Timeframe Selector */}
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 700, color: '#26372F', display: 'block', marginBottom: '8px' }}>
+                Collection Hold Timeframe
+              </label>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {[
+                  { mins: 2, label: '2 mins (Demo)' },
+                  { mins: 30, label: '30 mins' },
+                  { mins: 60, label: '1 hour' },
+                  { mins: 120, label: '2 hours' },
+                  { mins: 240, label: '4 hours' }
+                ].map((opt) => {
+                  const active = holdMinutes === opt.mins;
+                  return (
+                    <button
+                      key={opt.mins}
+                      type="button"
+                      disabled={submitting || reservationConfirmed}
+                      onClick={() => setHoldMinutes(opt.mins)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '9999px',
+                        fontSize: '12px',
+                        fontWeight: active ? 700 : 600,
+                        backgroundColor: active ? '#214B3D' : '#F3F6F2',
+                        color: active ? '#FFFFFF' : '#26372F',
+                        border: active ? '1px solid #214B3D' : '1px solid #E1E7E2',
+                        cursor: submitting || reservationConfirmed ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Confirmation Note */}
             <div
               style={{
                 padding: '12px 14px',
                 borderRadius: '12px',
-                backgroundColor: '#D7E3DA',
-                border: '1px solid #8DAA99',
+                backgroundColor: reservationConfirmed ? '#DCFCE7' : '#D7E3DA',
+                border: reservationConfirmed ? '1px solid #86EFAC' : '1px solid #8DAA99',
                 fontSize: '12px',
                 color: '#26372F',
-                marginBottom: '24px'
+                marginBottom: '24px',
+                lineHeight: 1.5
               }}
             >
-              Once confirmed, your reservation will be locked and a Volunteer Dispatch QR Code will be ready for self-service collection at {resource.point}.
+              {reservationConfirmed && confirmedReservation ? (
+                <div>
+                  <strong>Held Successfully!</strong> Pass Code:{' '}
+                  <strong style={{ fontFamily: 'monospace', color: '#15803D' }}>
+                    {confirmedReservation.collectionToken}
+                  </strong>
+                  . Present this at <strong>{resource.point}</strong> before{' '}
+                  <strong>
+                    {new Date(confirmedReservation.expiresAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </strong>
+                  .
+                </div>
+              ) : (
+                <div>
+                  Reserving deducts <strong>{reservedQuantity} {resource.unit}</strong> from{' '}
+                  <strong>{resource.point}</strong> for <strong>{holdMinutes >= 60 ? `${holdMinutes / 60} hour(s)` : `${holdMinutes} min(s)`}</strong>. If not collected before the deadline, the items automatically return to the hub pool for other users.
+                </div>
+              )}
             </div>
 
             {/* Confirm Button */}

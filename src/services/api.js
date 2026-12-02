@@ -58,9 +58,12 @@ apiClient.interceptors.response.use(
           return apiClient(originalRequest);
         }
       } catch (refreshErr) {
+        const hadActiveSession = localStorage.getItem('janaseva_has_session') === '1';
+        localStorage.removeItem('janaseva_has_session');
         setMemoryToken(null);
-        // Dispatch session expired event so UI can prompt login
-        window.dispatchEvent(new CustomEvent('janaseva:session_expired'));
+        if (hadActiveSession && !originalRequest.url.includes('/auth/logout')) {
+          window.dispatchEvent(new CustomEvent('janaseva:session_expired'));
+        }
       }
     }
 

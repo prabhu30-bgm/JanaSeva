@@ -13,8 +13,8 @@ import { Button, Modal, Spinner, EmptyState, ErrorState } from '@janaseva/ui';
 import volunteerService from '../services/volunteerService';
 
 export function MyActivitiesPage() {
-  // Tabs: 'Contributions' | 'Reservations' | 'Collections' | 'Distributions'
-  const [activeTab, setActiveTab] = useState('Contributions');
+  // Tabs: 'All' | 'Contributions' | 'Reservations' | 'Collections' | 'Distributions'
+  const [activeTab, setActiveTab] = useState('All');
 
   // Modals for Showcase Screens 14, 15, 16
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
@@ -51,32 +51,45 @@ export function MyActivitiesPage() {
 
   // Map backend VolunteerActivity records to visual representation
   const mappedActivities = activities.map((act) => {
-    const isDonation = act.activityType?.startsWith('donation');
-    const isReservation = act.activityType?.startsWith('reservation');
-    const isCollection = act.activityType?.startsWith('collection');
-    const isDistribution = act.activityType?.startsWith('distribution');
+    const type = (act.actionType || act.activityType || '').toUpperCase();
+    const isDonation = type.startsWith('DONATION');
+    const isCollection = type === 'RESERVATION_COLLECTED' || type.startsWith('COLLECTION');
+    const isReservation = type.startsWith('RESERVATION') && !isCollection;
+    const isDistribution = type.startsWith('DISTRIBUTION');
 
     let tab = 'Contributions';
-    let title = 'Contribution';
+    let title = type === 'USER_REGISTERED' ? 'Volunteer Account Activated' : 'Community Activity';
     let Icon = HeartHandshake;
     let color = '#214B3D';
     let bg = '#D7E3DA';
-    let points = '+10 points';
+    let points = 'Verified';
 
     if (isDonation) {
       tab = 'Contributions';
-      title = act.activityType === 'donation_accepted' ? 'Contribution Accepted' : 'Contribution Pledged';
+      title =
+        type === 'DONATION_ACCEPTED'
+          ? 'Contribution Accepted'
+          : type === 'DONATION_PARTIAL'
+          ? 'Contribution Partially Accepted'
+          : type === 'DONATION_REJECTED'
+          ? 'Contribution Rejected'
+          : 'Contribution Pledged';
       Icon = HeartHandshake;
-      color = '#214B3D';
-      bg = '#D7E3DA';
-      points = act.activityType === 'donation_accepted' ? '+10 points' : 'Pledged';
+      color = type === 'DONATION_REJECTED' ? '#B91C1C' : '#214B3D';
+      bg = type === 'DONATION_REJECTED' ? '#FEE2E2' : '#D7E3DA';
+      points =
+        type === 'DONATION_ACCEPTED' || type === 'DONATION_PARTIAL'
+          ? '+10 points'
+          : type === 'DONATION_REJECTED'
+          ? '0 points'
+          : 'Pledged';
     } else if (isReservation) {
       tab = 'Reservations';
-      title = 'Resource Reservation';
+      title = type === 'RESERVATION_CANCELLED' ? 'Reservation Cancelled' : 'Resource Reservation';
       Icon = Clock;
-      color = '#214B3D';
-      bg = '#D7E3DA';
-      points = 'Confirmed';
+      color = type === 'RESERVATION_CANCELLED' ? '#68766E' : '#214B3D';
+      bg = type === 'RESERVATION_CANCELLED' ? '#F3F6F2' : '#D7E3DA';
+      points = type === 'RESERVATION_CANCELLED' ? 'Cancelled' : 'Confirmed';
     } else if (isCollection) {
       tab = 'Collections';
       title = 'Collection Completed';
@@ -93,7 +106,8 @@ export function MyActivitiesPage() {
       points = '+25 points';
     }
 
-    const dateObj = act.timestamp ? new Date(act.timestamp) : new Date();
+    const rawTimestamp = act.createdAt || act.timestamp;
+    const dateObj = rawTimestamp ? new Date(rawTimestamp) : new Date();
     const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const dateStr = dateObj.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -101,7 +115,7 @@ export function MyActivitiesPage() {
       id: act._id || act.activityId,
       tab,
       title,
-      subtitle: act.description || `${act.quantity || 1} ${act.unit || 'units'} • ${act.hubName || act.hubId || 'Hub'}`,
+      subtitle: act.summary || act.description || `${act.quantity || 1} ${act.unit || 'units'} • ${act.hubName || act.hubId || 'Hub'}`,
       time: timeStr,
       date: dateStr,
       points,
@@ -127,9 +141,9 @@ export function MyActivitiesPage() {
         </p>
       </div>
 
-      {/* 4 Tabs Bar matching Showcase Screen 13 */}
+      {/* Tabs Bar matching Showcase Screen 13 */}
       <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E1E7E2', paddingBottom: '12px', overflowX: 'auto' }}>
-        {['Contributions', 'Reservations', 'Collections', 'Distributions'].map((tab) => {
+        {['All', 'Contributions', 'Reservations', 'Collections', 'Distributions'].map((tab) => {
           const isActive = activeTab === tab;
           return (
             <button

@@ -160,18 +160,17 @@ export const sendVerificationOtp = async (phone, code) => {
   }
 
   // 4. Development & Evaluation Dispatcher (Console Stream)
-  // Formats and displays the SMS dispatch clearly in the backend logs
+  // Logs dispatch status with masked contact only (never logs plaintext OTPs)
   console.log('\n================================================================');
   console.log('📱 [MOBILE SMS GATEWAY DISPATCH]');
-  console.log(`To Mobile Phone  : ${formattedPhone}`);
-  console.log(`Verification Code: ${code}`);
-  console.log(`SMS Content      : ${messageText}`);
+  console.log(`To Mobile Phone  : ${maskPhone(formattedPhone)}`);
+  console.log(`Verification Code: ****** (redacted)`);
   console.log(`Dispatched At    : ${new Date().toISOString()}`);
   console.log('Status           : DISPATCHED');
   console.log('(To enable live carrier delivery, add FAST2SMS_API_KEY in .env)');
   console.log('================================================================\n');
 
-  logger.info(`[SMS DISPATCH SIMULATED] Code ${code} dispatched to mobile ${formattedPhone}`);
+  logger.info(`[SMS DISPATCH SIMULATED] Verification OTP dispatched to mobile ${maskPhone(formattedPhone)}`);
   return { success: true, gateway: 'SIMULATOR', phone: formattedPhone };
 };
 

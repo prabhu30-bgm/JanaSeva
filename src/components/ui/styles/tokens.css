@@ -4,24 +4,25 @@
  */
 
 :root {
-  /* Brand Colours */
-  --color-primary: #0F766E;
-  --color-primary-hover: #115E59;
-  --color-primary-soft: #E6F4F1;
-  --color-accent: #F59E0B;
-  --color-accent-hover: #D97706;
-  --color-accent-soft: #FEF3C7;
+  /* Brand Colours - Consistent JanaSeva Green & White Theme */
+  --color-primary: #214B3D;
+  --color-primary-hover: #16382C;
+  --color-primary-soft: #E4EFE7;
+  --color-secondary: #8DAA99;
+  --color-accent: #15803D;
+  --color-accent-hover: #166534;
+  --color-accent-soft: #DCFCE7;
 
   /* Neutrals & Surfaces */
-  --color-bg-app: #F8FAF9;
+  --color-bg-app: #F3F6F2;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #F3F4F6;
-  --color-text-primary: #1F2937;
-  --color-text-secondary: #6B7280;
-  --color-text-muted: #9CA3AF;
-  --color-border: #E5E7EB;
-  --color-border-subtle: #F3F4F6;
-  --color-border-focus: #0F766E;
+  --color-surface-subtle: #EFF4F0;
+  --color-text-primary: #26372F;
+  --color-text-secondary: #5E7065;
+  --color-text-muted: #84968B;
+  --color-border: #DCE5DE;
+  --color-border-subtle: #EDF2EE;
+  --color-border-focus: #214B3D;
 
   /* Semantic Status Colours */
   --color-success: #15803D;
@@ -30,8 +31,8 @@
   --color-warning-soft: #FEF3C7;
   --color-danger: #B91C1C;
   --color-danger-soft: #FEE2E2;
-  --color-info: #1D4ED8;
-  --color-info-soft: #DBEAFE;
+  --color-info: #166534;
+  --color-info-soft: #E8F5EC;
 
   /* Typography Scale */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

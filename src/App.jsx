@@ -55,6 +55,7 @@ export function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/signup" element={<RegisterPage />} />
           <Route path="/verify-contact" element={<VerifyContactPage />} />
+          <Route path="/verify-email" element={<VerifyContactPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
           {/* 3. Community / Volunteer Portal Routes */}

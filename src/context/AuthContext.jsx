@@ -8,13 +8,22 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
-  // Initialize session by checking /auth/me on startup
+  // Initialize session only if a previous login/verification created a browser session
   const checkAuth = useCallback(async () => {
+    if (localStorage.getItem('janaseva_has_session') !== '1') {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const currentUser = await authService.getMe();
+      if (!currentUser) {
+        localStorage.removeItem('janaseva_has_session');
+      }
       setUser(currentUser || null);
     } catch (err) {
+      localStorage.removeItem('janaseva_has_session');
       setUser(null);
     } finally {
       setLoading(false);

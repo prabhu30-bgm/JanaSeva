@@ -309,24 +309,24 @@ export function OverviewPage() {
                 name: 'Cloth',
                 count: categoryStats.cloth,
                 unit: 'items',
-                color: '#D97706',
-                bg: '#FEF3C7',
+                color: '#2F6B48',
+                bg: '#E2EDE6',
                 percent: totalInvCount > 0 ? Math.round((categoryStats.cloth / totalInvCount) * 100) : 0
               },
               {
                 name: 'Books',
                 count: categoryStats.books,
                 unit: 'books',
-                color: '#2563EB',
-                bg: '#DBEAFE',
+                color: '#214B3D',
+                bg: '#D7E3DA',
                 percent: totalInvCount > 0 ? Math.round((categoryStats.books / totalInvCount) * 100) : 0
               },
               {
                 name: 'Other',
                 count: categoryStats.other,
                 unit: 'kits',
-                color: '#7C3AED',
-                bg: '#F3E8FF',
+                color: '#4C8C66',
+                bg: '#E8F3EC',
                 percent: totalInvCount > 0 ? Math.round((categoryStats.other / totalInvCount) * 100) : 0
               }
             ].map((cat) => (
@@ -525,7 +525,7 @@ export function OverviewPage() {
             </p>
             <button
               onClick={() => navigate('/admin/approvals')}
-              className="admin-queue-action-btn"
+              className="admin-queue-btn"
             >
               Open Approvals Manager
             </button>

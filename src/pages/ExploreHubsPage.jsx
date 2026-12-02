@@ -43,7 +43,7 @@ export function ExploreHubsPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [use3kmRadius, setUse3kmRadius] = useState(true);
+  const [use3kmRadius, setUse3kmRadius] = useState(false);
 
   // Geolocation state
   const [userCoords, setUserCoords] = useState(null);
@@ -100,14 +100,14 @@ export function ExploreHubsPage() {
       if (selectedStatus !== 'all') params.status = selectedStatus;
       if (searchQuery.trim()) params.search = searchQuery.trim();
 
-      // Enforce 3 km discovery rule using real coordinates or fallback Bengaluru center
+      // Enforce radius discovery rule using real coordinates or fallback Bengaluru center
       if (use3kmRadius) {
         const queryLat = userCoords?.lat || BLR_DEFAULT_LAT;
         const queryLng = userCoords?.lng || BLR_DEFAULT_LNG;
         params.lat = queryLat;
         params.lng = queryLng;
-        params.radius = 3;
-        params.radiusKm = 3;
+        params.radius = 10;
+        params.radiusKm = 10;
       }
 
       const res = await hubService.getHubs(params);
@@ -149,7 +149,7 @@ export function ExploreHubsPage() {
     setSelectedCategory('all');
     setSelectedStatus('all');
     setSearchQuery('');
-    setUse3kmRadius(true);
+    setUse3kmRadius(false);
   };
 
   // Select a hub from map or list and ensure visible focus
@@ -173,7 +173,7 @@ export function ExploreHubsPage() {
       {/* Page Header */}
       <PageHeader
         title="Explore Nearby Hubs"
-        subtitle="Discover verified resource collection and drop-off points within your 3 km community radius"
+        subtitle="Discover verified resource collection and drop-off points across your community network"
         actions={
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             {/* View Mode Switcher */}
@@ -207,16 +207,16 @@ export function ExploreHubsPage() {
               </button>
             </div>
 
-            {/* 3 km Discovery Zone Toggle */}
+            {/* Discovery Zone Toggle */}
             <button
               type="button"
               onClick={() => setUse3kmRadius(!use3kmRadius)}
               className={`btn btn-sm ${use3kmRadius ? 'btn-primary' : 'btn-secondary'}`}
-              title="Toggle 3 km radius filtering"
+              title="Toggle radius proximity filtering"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <Navigation size={14} />
-              <span>{use3kmRadius ? '3.0 km Radius Active' : 'All Network Hubs'}</span>
+              <span>{use3kmRadius ? 'Nearby Radius Active' : 'All Network Hubs'}</span>
             </button>
 
             {/* Location Permission Trigger */}
@@ -478,7 +478,7 @@ export function ExploreHubsPage() {
                           </span>
                         </div>
                         <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-                          {hub.distanceKm !== null ? (
+                          {hub.distanceKm !== null && hub.distanceKm !== undefined ? (
                             <strong style={{ color: 'var(--color-primary)' }}>{hub.distanceKm} km away • </strong>
                           ) : null}
                           {hub.address}

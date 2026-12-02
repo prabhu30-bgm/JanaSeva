@@ -46,7 +46,7 @@ export function AdminReportsPage() {
       const distList = distRes.data?.data?.distributions || distRes.data?.distributions || [];
 
       setAnalytics(anData);
-      setPublicStats(statsRes.data?.data || {});
+      setPublicStats(statsRes.data?.data?.stats || statsRes.data?.data || {});
       setDistributions(distList);
     } catch (err) {
       console.warn('Failed to load report data:', err);
@@ -59,7 +59,7 @@ export function AdminReportsPage() {
     fetchReportData();
   }, []);
 
-  // Compute category numbers dynamically
+  // Compute category distribution numbers dynamically from real API responses
   const categoryTotals = analytics?.categoryTotals || {
     food: 0,
     cloth: 0,
@@ -67,11 +67,12 @@ export function AdminReportsPage() {
     other: 0
   };
 
-  // If analytics totals are empty, compute directly from distributions list
+  // Fallback: compute directly from completed distributions list if analytics map is empty
   if (categoryTotals.food === 0 && categoryTotals.cloth === 0 && categoryTotals.books === 0 && categoryTotals.other === 0) {
     distributions.forEach((d) => {
+      if (d.status && d.status !== 'completed') return;
       const cat = (d.category || '').toLowerCase();
-      const qty = d.quantityDistributed || d.quantity || 1;
+      const qty = d.quantityDistributed || d.quantity || 0;
       if (cat.includes('food')) categoryTotals.food += qty;
       else if (cat.includes('cloth')) categoryTotals.cloth += qty;
       else if (cat.includes('book')) categoryTotals.books += qty;
@@ -79,16 +80,19 @@ export function AdminReportsPage() {
     });
   }
 
-  // Fallback defaults to ensure reports show meaningful statistics
-  const foodCount = categoryTotals.food || (distributions.length > 0 ? 25 : 85);
-  const clothCount = categoryTotals.cloth || 58;
-  const bookCount = categoryTotals.books || 42;
-  const otherCount = categoryTotals.other || 30;
+  const foodCount = categoryTotals.food || 0;
+  const clothCount = categoryTotals.cloth || 0;
+  const bookCount = categoryTotals.books || 0;
+  const otherCount = categoryTotals.other || 0;
+  const totalCategoryVolume = foodCount + clothCount + bookCount + otherCount;
 
-  const totalUsers = analytics?.totalUsers || 5;
-  const totalHubs = analytics?.totalHubs || 4;
-  const availableStock = publicStats?.availableStock || 185;
-  const totalDistributions = analytics?.totalDistributions || distributions.length || 2;
+  const pctFor = (count) =>
+    totalCategoryVolume > 0 ? Math.round((count / totalCategoryVolume) * 100) : 0;
+
+  const totalUsers = analytics?.totalUsers ?? 0;
+  const totalHubs = analytics?.totalHubs ?? 0;
+  const availableStock = publicStats?.availableStock ?? 0;
+  const totalDistributions = analytics?.totalDistributions ?? distributions.length;
 
   // Export handlers
   const handleExportCSV = () => {
@@ -608,10 +612,10 @@ export function AdminReportsPage() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {[
-                { label: 'Food & Nutrition', units: `${foodCount} portions`, pct: 40, color: '#214B3D', desc: 'Cooked meals and staple grain rations' },
-                { label: 'Clothing & Warmth', units: `${clothCount} items`, pct: 28, color: '#946200', desc: 'Wearable apparel, warm winter jackets, blankets' },
-                { label: 'Books & Literacy', units: `${bookCount} volumes`, pct: 20, color: '#2F6B48', desc: 'School curriculum textbooks and stationery kits' },
-                { label: 'Household & Health', units: `${otherCount} kits`, pct: 12, color: '#68766E', desc: 'Sanitary care and hygiene relief kits' }
+                { label: 'Food & Nutrition', units: `${foodCount} portions`, pct: pctFor(foodCount), color: '#214B3D', desc: 'Cooked meals and staple grain rations' },
+                { label: 'Clothing & Warmth', units: `${clothCount} items`, pct: pctFor(clothCount), color: '#946200', desc: 'Wearable apparel, warm winter jackets, blankets' },
+                { label: 'Books & Literacy', units: `${bookCount} volumes`, pct: pctFor(bookCount), color: '#2F6B48', desc: 'School curriculum textbooks and stationery kits' },
+                { label: 'Household & Health', units: `${otherCount} kits`, pct: pctFor(otherCount), color: '#68766E', desc: 'Sanitary care and hygiene relief kits' }
               ].map((cat) => (
                 <div key={cat.label} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

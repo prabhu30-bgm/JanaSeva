@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   ShieldCheck,
@@ -15,6 +15,7 @@ import {
   Building2,
   Sliders
 } from 'lucide-react';
+import apiClient from '../../services/api';
 
 export function AdminSettingsPage() {
   const [settings, setSettings] = useState({
@@ -29,19 +30,62 @@ export function AdminSettingsPage() {
     socketSyncEnabled: true
   });
 
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    let mounted = true;
+    async function loadSettings() {
+      try {
+        const res = await apiClient.get('/admin/settings');
+        const remote = res.data?.data?.settings;
+        if (mounted && remote) {
+          setSettings((prev) => ({
+            ...prev,
+            geofenceRadiusKm: remote.geofenceRadiusKm ?? prev.geofenceRadiusKm,
+            maxActiveReservations: remote.maxActiveReservations ?? prev.maxActiveReservations,
+            reservationHoldHours: remote.reservationHoldHours ?? prev.reservationHoldHours,
+            otpExpiryMinutes: remote.otpExpiryMinutes ?? prev.otpExpiryMinutes,
+            openHours: remote.openHours ?? prev.openHours,
+            closeHours: remote.closeHours ?? prev.closeHours,
+            maintenanceMode: remote.maintenanceMode ?? prev.maintenanceMode,
+            publicStatsEnabled: remote.publicStatsEnabled ?? prev.publicStatsEnabled,
+            socketSyncEnabled: remote.socketSyncEnabled ?? prev.socketSyncEnabled
+          }));
+        }
+      } catch (err) {
+        if (mounted) {
+          setSaveError(err.response?.data?.message || 'Failed to load persisted system settings.');
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    loadSettings();
+    return () => { mounted = false; };
+  }, []);
+
+  const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
     setSaveSuccess(false);
+    setSaveError('');
 
-    setTimeout(() => {
-      setSaving(false);
+    try {
+      const res = await apiClient.put('/admin/settings', settings);
+      const updated = res.data?.data?.settings;
+      if (updated) {
+        setSettings((prev) => ({ ...prev, ...updated }));
+      }
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
-    }, 600);
+    } catch (err) {
+      setSaveError(err.response?.data?.message || 'Failed to save system settings.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -80,6 +124,13 @@ export function AdminSettingsPage() {
           <span>{saving ? 'Saving...' : 'Save Configuration'}</span>
         </button>
       </div>
+
+      {saveError && (
+        <div style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '12px 18px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <AlertCircle size={16} />
+          <span>{saveError}</span>
+        </div>
+      )}
 
       {saveSuccess && (
         <div style={{ backgroundColor: '#D7E3DA', color: '#214B3D', padding: '12px 18px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>

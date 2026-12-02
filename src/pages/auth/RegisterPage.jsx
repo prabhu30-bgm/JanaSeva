@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button, Alert } from '@janaseva/ui';
@@ -7,6 +7,10 @@ import { UserPlus, Lock, Mail, Phone, User } from 'lucide-react';
 export function RegisterPage() {
   const { register, authError, clearAuthError } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    clearAuthError();
+  }, []);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -29,6 +33,17 @@ export function RegisterPage() {
     clearAuthError();
     setLocalError('');
 
+    if (!formData.name.trim() || formData.name.trim().length < 2) {
+      setLocalError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+
+    const emailRegex = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+    if (!emailRegex.test(formData.email.trim())) {
+      setLocalError('Please enter a valid email address.');
+      return;
+    }
+
     if (!formData.agreeTerms) {
       setLocalError('Please agree to the Terms and Conditions to proceed.');
       return;
@@ -46,8 +61,8 @@ export function RegisterPage() {
 
     let cleanPhone = formData.phone.trim().replace(/\s+/g, '');
     let cleanDigits = cleanPhone.replace(/\D/g, '');
-    if (cleanDigits.length < 10) {
-      setLocalError('Please enter a valid 10-digit mobile phone number for SMS OTP verification.');
+    if (cleanDigits.length < 10 || cleanDigits.length > 15) {
+      setLocalError('Please enter a valid 10-digit mobile phone number.');
       return;
     }
     let formattedPhone = cleanPhone.startsWith('+') ? cleanPhone : `+91${cleanDigits.slice(-10)}`;
@@ -68,7 +83,9 @@ export function RegisterPage() {
             emailMasked: res?.emailMasked,
             phone: formattedPhone,
             phoneMasked: res?.phoneMasked,
-            message: `Account registered! A 6-digit verification code has been sent to your email (${res?.emailMasked || formData.email.trim()}).`
+            otpExpiresAt: res?.otpExpiresAt,
+            resendCooldownSeconds: res?.resendCooldownSeconds,
+            message: `We've sent a verification code to your registered email address (${res?.emailMasked || formData.email.trim()}).`
           }
         });
       } else {

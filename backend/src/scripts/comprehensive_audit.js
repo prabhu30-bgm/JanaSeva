@@ -2,6 +2,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 import User from '../models/User.js';
+import PendingRegistration from '../models/PendingRegistration.js';
 
 const API_BASE = 'http://localhost:5000/api';
 
@@ -95,13 +96,14 @@ async function runAudit() {
       })
     });
 
-    const isRegOk = regRes.status === 201;
-    const isRoleSafe = regRes.body.data?.user?.role === 'volunteer';
-    const noOtpLeak = !regRes.body.data?.verificationCodeHint;
-    const isEmailNotif = regRes.body.message?.includes('email');
+    const isRegOk = regRes.status === 201 && regRes.body.data?.requiresVerification === true;
+    const isRoleSafe = regRes.body.data?.pendingRole === 'volunteer' && !regRes.body.data?.user;
+    const noOtpLeak = !regRes.body.data?.verificationCodeHint && !JSON.stringify(regRes.body).includes('verificationCode');
+    const isEmailNotif = regRes.body.message?.toLowerCase().includes('email');
+    const noPrematureUser = !(await User.findOne({ email: testEmail }));
 
-    record('Authentication', 'Registration & Email OTP Dispatch', isRegOk && isEmailNotif, `Registered ID: ${regRes.body.data?.user?.volunteerId}, Notice: ${regRes.body.message}`);
-    record('Security Guardrails', 'Admin Self-Assignment Blocked (A3 / F2.2)', isRoleSafe, `Enforced Role: "${regRes.body.data?.user?.role}" (Privilege escalation prevented)`);
+    record('Authentication', 'Registration & Email OTP Dispatch (Pending Only)', isRegOk && isEmailNotif && noPrematureUser, `Pending only (no User created before OTP), Notice: ${regRes.body.message}`);
+    record('Security Guardrails', 'Admin Self-Assignment Blocked (A3 / F2.2)', isRoleSafe, `Enforced Pending Role: "${regRes.body.data?.pendingRole}" (Privilege escalation prevented)`);
     record('Security Guardrails', 'No OTP Hint Leak in Response (A11 / F2.4)', noOtpLeak, 'Verification code hint stripped from JSON response');
   } catch (e) {
     record('Authentication', 'Registration', false, '', e);
@@ -139,9 +141,9 @@ async function runAudit() {
     record('Security Guardrails', 'Duplicate Mobile Phone Account Prevention', false, '', e);
   }
 
-  // Retrieve user from DB to obtain OTP for test flow
-  const dbUser = await User.findOne({ email: testEmail });
-  const otpCode = dbUser?.verificationCode;
+  // Retrieve pending registration from DB to obtain OTP for test flow
+  const pendingReg = await PendingRegistration.findOne({ email: testEmail });
+  const otpCode = pendingReg?.verificationCode;
 
   try {
     // Test Resend OTP and Unique Code Generation
@@ -150,11 +152,11 @@ async function runAudit() {
       body: JSON.stringify({ email: testEmail })
     });
 
-    const dbUserAfterResend = await User.findOne({ email: testEmail });
-    const newOtpCode = dbUserAfterResend?.verificationCode;
+    const pendingAfterResend = await PendingRegistration.findOne({ email: testEmail });
+    const newOtpCode = pendingAfterResend?.verificationCode;
     const isUniqueOtp = newOtpCode && newOtpCode !== otpCode;
 
-    record('Authentication', 'Resend OTP to Email & Unique Generation', resendRes.status === 200 && isUniqueOtp, `Old OTP: ${otpCode} -> New Unique OTP: ${newOtpCode}`);
+    record('Authentication', 'Resend OTP to Email & Unique Generation', resendRes.status === 200 && isUniqueOtp, `Old OTP: ****** -> New Unique OTP: ******`);
 
     // Verify Contact via Email OTP
     const verifyRes = await requestJson('/auth/verify-contact', {

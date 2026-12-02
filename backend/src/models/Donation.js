@@ -8,6 +8,11 @@ const donationSchema = new mongoose.Schema(
       unique: true,
       trim: true
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
     volunteerId: {
       type: String,
       default: null,
@@ -75,9 +80,7 @@ const donationSchema = new mongoose.Schema(
     },
     idempotencyKey: {
       type: String,
-      default: null,
-      sparse: true,
-      index: true
+      default: null
     },
     batchId: {
       type: String,
@@ -93,6 +96,14 @@ const donationSchema = new mongoose.Schema(
   }
 );
 
+donationSchema.index(
+  { hubId: 1, userId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } }
+  }
+);
+
 donationSchema.methods.toJSON = function () {
   const obj = this.toObject();
   obj.id = obj._id;
@@ -102,4 +113,3 @@ donationSchema.methods.toJSON = function () {
 
 export const Donation = mongoose.model('Donation', donationSchema);
 export default Donation;
-

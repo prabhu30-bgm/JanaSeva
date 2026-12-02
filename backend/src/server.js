@@ -6,6 +6,8 @@ import corsOptions from './config/cors.js';
 import { initSocket } from './sockets/socketManager.js';
 import logger from './utils/logger.js';
 import { autoSeedIfEmpty } from './scripts/seed.js';
+import { startReservationExpiryJob, stopReservationExpiryJob } from './services/reservationService.js';
+import { warmupEmailTransport } from './services/emailService.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -32,11 +34,18 @@ async function startServer() {
       logger.info(`  Socket.IO:    http://localhost:${PORT}`);
       logger.info(`  Environment:  ${process.env.NODE_ENV || 'development'}`);
       logger.info(`=======================================================`);
+
+      // 6. Start background automated reservation hold expiration sweeper (every 15s)
+      startReservationExpiryJob(15000);
+
+      // 7. Pre-warm SMTP transport (non-blocking)
+      warmupEmailTransport();
     });
 
     // Graceful shutdown handling
     const gracefulShutdown = async (signal) => {
       logger.info(`Received ${signal}. Shutting down server gracefully...`);
+      stopReservationExpiryJob();
       server.close(async () => {
         logger.info('HTTP and Socket server closed.');
         await disconnectDB();

@@ -73,8 +73,9 @@ export function ProfilePage() {
     async function loadQr() {
       try {
         const res = await authService.getQrIdentity();
-        if (res?.payload) {
-          setQrPayload(res.payload);
+        const resolved = res?.qrPayload || res?.payload;
+        if (resolved) {
+          setQrPayload(resolved);
         }
       } catch (e) {
         // Fallback to static identifier if QR identity service is not available

@@ -13,24 +13,29 @@ export function Button({
   variant = 'primary',
   size = 'md',
   isLoading = false,
+  loading = false,
+  fullWidth = false,
   disabled = false,
   icon = null,
   className = '',
+  style = {},
   type = 'button',
   ...props
 }) {
+  const busy = Boolean(isLoading || loading);
   const variantClass = `btn-${variant}`;
   const sizeClass = size !== 'md' ? `btn-${size}` : '';
 
   return (
     <button
       type={type}
-      disabled={disabled || isLoading}
+      disabled={disabled || busy}
       className={`btn ${variantClass} ${sizeClass} ${className}`.trim()}
-      aria-busy={isLoading}
+      style={{ ...(fullWidth ? { width: '100%' } : {}), ...style }}
+      aria-busy={busy}
       {...props}
     >
-      {isLoading ? (
+      {busy ? (
         <>
           <span className="spinner" style={{ width: '16px', height: '16px' }} aria-hidden="true" />
           <span>Loading...</span>

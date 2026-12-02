@@ -109,7 +109,9 @@ export function JanaSevaMap({
 
     // Handle container resize
     const resizeTimer = setTimeout(() => {
-      map.invalidateSize();
+      if (mapInstanceRef.current && mapContainerRef.current) {
+        mapInstanceRef.current.invalidateSize();
+      }
     }, 250);
 
     return () => {
@@ -273,9 +275,15 @@ export function JanaSevaMap({
     });
 
     // Invalidate map size to ensure all tiles render properly
-    setTimeout(() => {
-      map.invalidateSize();
+    const fitTimer = setTimeout(() => {
+      if (mapInstanceRef.current && mapContainerRef.current) {
+        mapInstanceRef.current.invalidateSize();
+      }
     }, 100);
+
+    return () => {
+      clearTimeout(fitTimer);
+    };
   }, [hubs, selectedHubId, onSelectHub]);
 
   // When selectedHubId changes, center and open popup

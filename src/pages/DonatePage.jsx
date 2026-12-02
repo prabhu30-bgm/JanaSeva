@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { QRCodeSVG } from 'qrcode.react';
 import hubService from '../services/hubService';
 import catalogueService from '../services/catalogueService';
+import authService from '../services/authService';
 import {
   Button,
   Card,
@@ -66,6 +67,28 @@ export function DonatePage() {
 
   // Generated Deposit Reference Token for Step 4
   const [depositToken, setDepositToken] = useState(null);
+  const [signedQrPayload, setSignedQrPayload] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSignedQr() {
+      try {
+        const res = await authService.getQrIdentity();
+        const payload = res?.qrPayload || res?.payload;
+        if (active && payload) {
+          setSignedQrPayload(payload);
+        }
+      } catch {
+        // Fallback to deposit metadata string if offline
+      }
+    }
+    if (user) {
+      loadSignedQr();
+    }
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // 1. Fetch Catalogue Categories on Mount
   const fetchCatalogue = useCallback(async () => {
@@ -186,14 +209,14 @@ export function DonatePage() {
   const renderCategoryIcon = (id, size = 28) => {
     switch (id) {
       case 'food':
-        return <Soup size={size} color="#EA580C" />;
+        return <Soup size={size} color="#15803D" />;
       case 'cloth':
-        return <Shirt size={size} color="#0284C7" />;
+        return <Shirt size={size} color="#214B3D" />;
       case 'books':
-        return <BookOpen size={size} color="#16A34A" />;
+        return <BookOpen size={size} color="#2F6B48" />;
       case 'other':
       default:
-        return <Box size={size} color="#9333EA" />;
+        return <Box size={size} color="#166534" />;
     }
   };
 
@@ -485,12 +508,12 @@ export function DonatePage() {
           {currentCategory.id === 'cloth' && currentCategory.guidance && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '28px' }}>
               <div className="flow-two-col">
-                <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0369A1', fontWeight: 800, fontSize: '14px' }}>
+                <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#F3F6F2', border: '1px solid #DCE5DE' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#214B3D', fontWeight: 800, fontSize: '14px' }}>
                     <Sparkles size={16} />
                     <span>Cleanliness & Hygiene</span>
                   </div>
-                  <p style={{ fontSize: '13px', color: '#0C4A6E', marginTop: '6px', margin: '6px 0 0 0', lineHeight: 1.4 }}>
+                  <p style={{ fontSize: '13px', color: '#26372F', marginTop: '6px', margin: '6px 0 0 0', lineHeight: 1.4 }}>
                     {currentCategory.guidance.cleanliness}
                   </p>
                 </div>
@@ -534,12 +557,12 @@ export function DonatePage() {
                     {currentCategory.guidance.condition}
                   </p>
                 </div>
-                <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0369A1', fontWeight: 800, fontSize: '14px' }}>
+                <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#F3F6F2', border: '1px solid #DCE5DE' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#214B3D', fontWeight: 800, fontSize: '14px' }}>
                     <BookOpen size={16} />
                     <span>Educational Usability</span>
                   </div>
-                  <p style={{ fontSize: '13px', color: '#0C4A6E', marginTop: '6px', margin: '6px 0 0 0', lineHeight: 1.4 }}>
+                  <p style={{ fontSize: '13px', color: '#26372F', marginTop: '6px', margin: '6px 0 0 0', lineHeight: 1.4 }}>
                     {currentCategory.guidance.usability}
                   </p>
                 </div>
@@ -564,13 +587,13 @@ export function DonatePage() {
           {/* 4. OTHER / ESSENTIALS GUIDELINES */}
           {currentCategory.id === 'other' && currentCategory.guidance && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '28px' }}>
-              <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#FAF5FF', border: '1px solid #E9D5FF' }}>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#6B21A8', marginBottom: '8px' }}>
+              <div style={{ padding: '16px 20px', borderRadius: '16px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#166534', marginBottom: '8px' }}>
                   Configured Permitted Subtypes:
                 </div>
                 <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {currentCategory.guidance.allowedSubtypes?.map((st, idx) => (
-                    <li key={idx} style={{ fontSize: '13px', color: '#581C87' }}>
+                    <li key={idx} style={{ fontSize: '13px', color: '#14532D' }}>
                       {st}
                     </li>
                   ))}
@@ -1148,7 +1171,10 @@ export function DonatePage() {
                   }}
                 >
                   <QRCodeSVG
-                    value={`JS-DONATE:${selectedHub.code || selectedHub.hubId || 'HUB'}:${user?.volunteerId || 'VOL'}:${currentCategory?.id || selectedCategoryId}`}
+                    value={
+                      signedQrPayload ||
+                      `JS-DONATE:${selectedHub.code || selectedHub.hubId || 'HUB'}:${user?.volunteerId || 'VOL'}:${currentCategory?.id || selectedCategoryId}`
+                    }
                     size={108}
                     level="M"
                     fgColor="#214B3D"

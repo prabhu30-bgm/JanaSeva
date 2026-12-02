@@ -23,8 +23,13 @@ export const authService = {
 
   async verifyContact(data) {
     try {
-      const res = await apiClient.post('/auth/verify-contact', data);
+      const payload = {
+        ...data,
+        otp: data?.otp || data?.code
+      };
+      const res = await apiClient.post('/auth/verify-otp', payload);
       if (res.data?.data?.accessToken) {
+        localStorage.setItem('janaseva_has_session', '1');
         setMemoryToken(res.data.data.accessToken);
       }
       return res.data;
@@ -51,7 +56,7 @@ export const authService = {
         : identifier?.includes('@')
           ? { email: identifier }
           : { phone: identifier };
-      const res = await apiClient.post('/auth/resend-verification', payload);
+      const res = await apiClient.post('/auth/resend-otp', payload);
       return res.data;
     } catch (err) {
       if (!err.response || err.code === 'ERR_NETWORK') {
@@ -65,6 +70,7 @@ export const authService = {
     try {
       const res = await apiClient.post('/auth/login', { email, password });
       if (res.data?.data?.accessToken) {
+        localStorage.setItem('janaseva_has_session', '1');
         setMemoryToken(res.data.data.accessToken);
       }
       return res.data;
@@ -94,6 +100,7 @@ export const authService = {
   },
 
   async logout() {
+    localStorage.removeItem('janaseva_has_session');
     try {
       await apiClient.post('/auth/logout');
     } catch (e) {
