@@ -52,6 +52,7 @@ export function NotificationsPage() {
       setNotifications((prev) =>
         prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
       );
+      window.dispatchEvent(new CustomEvent('janaseva:notifications_updated'));
     } catch (err) {
       console.error('Failed to mark notification as read:', err);
     }
@@ -61,31 +62,33 @@ export function NotificationsPage() {
     let Icon = Bell;
     let color = '#214B3D';
     let bg = '#D7E3DA';
-    let link = '/dashboard';
+    let link = n.link || '/dashboard';
 
-    if (n.category === 'reservation') {
+    const notifKind = (n.type || n.category || '').toLowerCase();
+    if (notifKind === 'reservation') {
       Icon = Clock;
       color = '#946200';
       bg = '#FEF3C7';
-      link = '/reservations';
-    } else if (n.category === 'resource' || n.category === 'donation') {
+      link = n.link || '/reservations';
+    } else if (notifKind === 'resource' || notifKind === 'donation' || notifKind === 'inventory') {
       Icon = Package;
       color = '#214B3D';
       bg = '#D7E3DA';
-      link = '/explore';
-    } else if (n.category === 'badge') {
+      link = n.link || '/explore';
+    } else if (notifKind === 'badge') {
       Icon = Award;
       color = '#214B3D';
       bg = '#D7E3DA';
-      link = '/impact';
-    } else if (n.category === 'distribution') {
+      link = n.link || '/impact';
+    } else if (notifKind === 'distribution' || notifKind === 'activity') {
       Icon = Truck;
       color = '#2F6B48';
       bg = '#E2EDE6';
-      link = '/activities';
+      link = n.link || '/activities';
     }
 
-    const dateObj = n.timestamp ? new Date(n.timestamp) : new Date();
+    const rawDate = n.createdAt || n.timestamp;
+    const dateObj = rawDate ? new Date(rawDate) : new Date();
     const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     return {

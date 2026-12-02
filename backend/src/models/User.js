@@ -22,7 +22,8 @@ const userSchema = new mongoose.Schema(
     phone: {
       type: String,
       trim: true,
-      default: ''
+      unique: true,
+      sparse: true
     },
     role: {
       type: String,
@@ -35,6 +36,10 @@ const userSchema = new mongoose.Schema(
       default: 'pending'
     },
     isContactVerified: {
+      type: Boolean,
+      default: false
+    },
+    emailVerified: {
       type: Boolean,
       default: false
     },
@@ -87,7 +92,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('passwordHash')) return next();
+  if (!this.isModified('passwordHash') || this.$locals?.skipPasswordHash) return next();
   try {
     const salt = await bcrypt.genSalt(10);
     this.passwordHash = await bcrypt.hash(this.passwordHash, salt);

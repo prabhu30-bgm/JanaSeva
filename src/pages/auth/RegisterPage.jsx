@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button, Alert } from '@janaseva/ui';
@@ -7,6 +7,10 @@ import { UserPlus, Lock, Mail, Phone, User } from 'lucide-react';
 export function RegisterPage() {
   const { register, authError, clearAuthError } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    clearAuthError();
+  }, []);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -29,6 +33,17 @@ export function RegisterPage() {
     clearAuthError();
     setLocalError('');
 
+    if (!formData.name.trim() || formData.name.trim().length < 2) {
+      setLocalError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+
+    const emailRegex = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+    if (!emailRegex.test(formData.email.trim())) {
+      setLocalError('Please enter a valid email address.');
+      return;
+    }
+
     if (!formData.agreeTerms) {
       setLocalError('Please agree to the Terms and Conditions to proceed.');
       return;
@@ -44,10 +59,13 @@ export function RegisterPage() {
       return;
     }
 
-    let formattedPhone = formData.phone.trim();
-    if (/^\d{10}$/.test(formattedPhone)) {
-      formattedPhone = `+91${formattedPhone}`;
+    let cleanPhone = formData.phone.trim().replace(/\s+/g, '');
+    let cleanDigits = cleanPhone.replace(/\D/g, '');
+    if (cleanDigits.length < 10 || cleanDigits.length > 15) {
+      setLocalError('Please enter a valid 10-digit mobile phone number.');
+      return;
     }
+    let formattedPhone = cleanPhone.startsWith('+') ? cleanPhone : `+91${cleanDigits.slice(-10)}`;
 
     try {
       setSubmitting(true);
@@ -62,9 +80,12 @@ export function RegisterPage() {
         navigate('/verify-contact', {
           state: {
             email: formData.email.trim(),
+            emailMasked: res?.emailMasked,
             phone: formattedPhone,
-            message: 'Account registered! Please enter the 6-digit verification code.',
-            verificationCodeHint: res?.verificationCodeHint
+            phoneMasked: res?.phoneMasked,
+            otpExpiresAt: res?.otpExpiresAt,
+            resendCooldownSeconds: res?.resendCooldownSeconds,
+            message: `We've sent a verification code to your registered email address (${res?.emailMasked || formData.email.trim()}).`
           }
         });
       } else {
@@ -203,7 +224,7 @@ export function RegisterPage() {
                     color: '#26372F',
                     boxSizing: 'border-box'
                   }}
-                  placeholder="+91 98765 43210"
+                  placeholder="+91 XXXXX-XXXX"
                   value={formData.phone}
                   onChange={handleChange}
                   required

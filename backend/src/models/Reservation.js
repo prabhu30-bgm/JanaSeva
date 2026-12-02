@@ -51,6 +51,11 @@ const reservationSchema = new mongoose.Schema(
       required: true,
       min: 1
     },
+    distributedQuantity: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
     unit: {
       type: String,
       required: true,
@@ -64,6 +69,7 @@ const reservationSchema = new mongoose.Schema(
     collectionToken: {
       type: String,
       required: true,
+      unique: true,
       trim: true
     },
     qrToken: {
@@ -75,7 +81,7 @@ const reservationSchema = new mongoose.Schema(
     expiresAt: {
       type: Date,
       required: true,
-      default: () => new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+      default: () => new Date(Date.now() + 24 * 60 * 60 * 1000)
     },
     collectedAt: {
       type: Date,
@@ -101,15 +107,22 @@ const reservationSchema = new mongoose.Schema(
 
 reservationSchema.index({ volunteerId: 1, status: 1 });
 reservationSchema.index({ hubId: 1, status: 1 });
-reservationSchema.index({ collectionToken: 1 });
+reservationSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } }
+  }
+);
 
 reservationSchema.methods.toJSON = function () {
   const obj = this.toObject();
   obj.id = obj.reservationId || obj._id;
+  obj.deadline = obj.expiresAt;
+  obj.itemDescription = obj.itemName;
   delete obj.__v;
   return obj;
 };
 
 export const Reservation = mongoose.model('Reservation', reservationSchema);
 export default Reservation;
-

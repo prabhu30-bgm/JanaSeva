@@ -251,7 +251,7 @@
 }
 
 .admin-public-link:hover {
-  background-color: #BBEFDF;
+  background-color: #D7E3DA;
 }
 
 .admin-profile-pill {
@@ -989,7 +989,7 @@
 }
 
 .health-val-blue {
-  color: #2563EB;
+  color: #214B3D;
   font-weight: 700;
 }
 
@@ -1035,9 +1035,9 @@
 }
 
 .kpi-icon-green  { background-color: #DCFCE7; color: #15803D; }
-.kpi-icon-amber  { background-color: #FEF3C7; color: #D97706; }
-.kpi-icon-blue   { background-color: #DBEAFE; color: #2563EB; }
-.kpi-icon-purple { background-color: #F3E8FF; color: #7C3AED; }
+.kpi-icon-amber  { background-color: #E8F3EC; color: #2F6B48; }
+.kpi-icon-blue   { background-color: #D7E3DA; color: #214B3D; }
+.kpi-icon-purple { background-color: #DCFCE7; color: #166534; }
 
 .admin-kpi-badge {
   font-size: 11px;
@@ -1046,10 +1046,10 @@
   border-radius: 6px;
 }
 
-.badge-green  { background-color: #F0FDF4; color: #15803D; border: 1px solid #DCFCE7; }
-.badge-amber  { background-color: #FFFBEB; color: #B45309; border: 1px solid #FEF3C7; }
-.badge-blue   { background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #DBEAFE; }
-.badge-purple { background-color: #FAF5FF; color: #6D28D9; border: 1px solid #F3E8FF; }
+.badge-green  { background-color: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; }
+.badge-amber  { background-color: #F3F6F2; color: #2F6B48; border: 1px solid #DCE5DE; }
+.badge-blue   { background-color: #E8F5EC; color: #214B3D; border: 1px solid #C6DEC9; }
+.badge-purple { background-color: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
 
 .admin-kpi-metric {
   font-size: 28px;

@@ -44,13 +44,13 @@ export function ApprovalsPage() {
         const rawDists = distRes.data?.data?.distributions || [];
         const mapped = rawDists.map((d) => ({
           id: d.distributionId || d._id,
-          resource: d.itemDescription || `${d.quantity} ${d.unit} of ${d.category}`,
+          resource: d.itemName || d.itemDescription || `${d.quantityDistributed || d.quantity || 1} ${d.unit || 'units'} of ${d.category}`,
           volunteer: d.volunteerName || 'Unassigned',
-          target: d.beneficiaryGroup || 'Community Outreach',
+          target: d.location || d.beneficiaryGroup || 'Community Outreach',
           hub: d.hubId || 'Hub',
-          quantity: `${d.quantity || 1} ${d.unit || 'units'}`,
-          status: d.status === 'verified' ? 'Done' : d.status === 'active' ? 'Active' : 'Pending',
-          timestamp: d.createdAt ? new Date(d.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Recent'
+          quantity: `${d.quantityDistributed || d.quantity || 1} ${d.unit || 'units'}`,
+          status: d.status === 'verified' || d.status === 'completed' ? 'Done' : d.status === 'active' ? 'Active' : 'Done',
+          timestamp: d.distributedAt || d.createdAt ? new Date(d.distributedAt || d.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Recent'
         }));
         setRequests(mapped);
       } catch (e) {
@@ -354,9 +354,9 @@ export function ApprovalsPage() {
                         fontSize: '12px',
                         fontWeight: 600,
                         backgroundColor:
-                          req.status === 'Done' ? '#DCFCE7' : req.status === 'Active' ? '#EFF6FF' : '#FEF3C7',
+                          req.status === 'Done' ? '#DCFCE7' : req.status === 'Active' ? '#E8F5EC' : '#FEF3C7',
                         color:
-                          req.status === 'Done' ? '#15803D' : req.status === 'Active' ? '#1D4ED8' : '#946200'
+                          req.status === 'Done' ? '#15803D' : req.status === 'Active' ? '#214B3D' : '#946200'
                       }}
                     >
                       <span
@@ -365,7 +365,7 @@ export function ApprovalsPage() {
                           height: '6px',
                           borderRadius: '50%',
                           backgroundColor:
-                            req.status === 'Done' ? '#15803D' : req.status === 'Active' ? '#1D4ED8' : '#946200'
+                            req.status === 'Done' ? '#15803D' : req.status === 'Active' ? '#214B3D' : '#946200'
                         }}
                       />
                       {req.status}

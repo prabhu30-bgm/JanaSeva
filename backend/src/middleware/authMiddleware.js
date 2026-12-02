@@ -31,6 +31,10 @@ export const authenticateUser = async (req, res, next) => {
       return errorResponse(res, 'Your account has been suspended. Please contact administrator.', 403, 'ACCOUNT_SUSPENDED');
     }
 
+    if (!user.isContactVerified || user.status === 'pending') {
+      return errorResponse(res, 'Please verify your email address before accessing your account.', 403, 'EMAIL_NOT_VERIFIED');
+    }
+
     req.user = user;
     next();
   } catch (err) {
@@ -53,7 +57,7 @@ export const optionalAuthenticateUser = async (req, res, next) => {
       const decoded = verifyAccessToken(token);
       if (decoded) {
         const user = await User.findById(decoded.id);
-        if (user && user.status !== 'suspended') {
+        if (user && user.status !== 'suspended' && user.isContactVerified && user.status !== 'pending') {
           req.user = user;
         }
       }

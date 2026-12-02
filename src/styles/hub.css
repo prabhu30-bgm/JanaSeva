@@ -461,7 +461,7 @@ body {
   position: absolute;
   width: 36px;
   height: 36px;
-  border-color: #38BDF8;
+  border-color: #22C55E;
   border-style: solid;
   pointer-events: none;
   z-index: 6;
@@ -497,8 +497,8 @@ body {
   left: 20px;
   right: 20px;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #38BDF8, transparent);
-  box-shadow: 0 0 10px #38BDF8;
+  background: linear-gradient(90deg, transparent, #22C55E, transparent);
+  box-shadow: 0 0 10px #22C55E;
   animation: scanLaser 2s infinite ease-in-out;
   z-index: 5;
   pointer-events: none;
@@ -591,8 +591,8 @@ body {
 }
 
 .hub-collection-item-card:hover {
-  border-color: #93C5FD;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  border-color: #8DAA99;
+  box-shadow: 0 4px 12px rgba(33, 75, 61, 0.08);
 }
 
 .hub-item-left {
@@ -703,10 +703,10 @@ body {
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
-  background-color: #F0F9FF;
-  border: 1px solid #BAE6FD;
+  background-color: #F0FDF4;
+  border: 1px solid #BBF7D0;
   border-radius: 14px;
-  color: #0369A1;
+  color: #166534;
   font-size: 14px;
   margin: 20px 0;
 }

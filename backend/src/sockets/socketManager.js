@@ -1,5 +1,6 @@
 import { Server } from 'socket.io';
 import { verifyAccessToken } from '../utils/tokens.js';
+import User from '../models/User.js';
 import logger from '../utils/logger.js';
 
 let io = null;
@@ -10,19 +11,44 @@ export const initSocket = (httpServer, corsOptions) => {
     transports: ['websocket', 'polling']
   });
 
-  io.use((socket, next) => {
-    const token = socket.handshake.auth?.token;
-    if (token) {
-      const decoded = verifyAccessToken(token);
-      if (decoded) {
-        socket.user = decoded;
+  // Strict authentication middleware: reject unauthenticated socket connections
+  io.use(async (socket, next) => {
+    try {
+      const authHeader = socket.handshake.headers?.authorization;
+      const headerToken =
+        authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+      const token = socket.handshake.auth?.token || headerToken;
+
+      if (!token) {
+        return next(new Error('Authentication required for real-time connection.'));
       }
+
+      const decoded = verifyAccessToken(token);
+      if (!decoded || !decoded.id) {
+        return next(new Error('Invalid or expired authentication token.'));
+      }
+
+      const user = await User.findById(decoded.id).select('_id email role volunteerId status');
+      if (!user || user.status === 'suspended') {
+        return next(new Error('Account unavailable or suspended.'));
+      }
+
+      socket.user = {
+        id: user._id.toString(),
+        email: user.email,
+        role: user.role,
+        volunteerId: user.volunteerId
+      };
+      next();
+    } catch (err) {
+      return next(new Error('Socket authentication failed.'));
     }
-    next();
   });
 
   io.on('connection', (socket) => {
-    logger.info(`Socket connected: ${socket.id}${socket.user ? ` (User: ${socket.user.id || socket.user.volunteerId})` : ''}`);
+    logger.info(
+      `Socket connected: ${socket.id} (User: ${socket.user.id || socket.user.volunteerId}, Role: ${socket.user.role})`
+    );
 
     if (socket.user?.id) {
       socket.join(`user:${socket.user.id}`);
@@ -30,35 +56,39 @@ export const initSocket = (httpServer, corsOptions) => {
     if (socket.user?.volunteerId) {
       socket.join(`volunteer:${socket.user.volunteerId}`);
     }
+    if (socket.user?.role === 'admin' || socket.user?.role === 'super_admin') {
+      socket.join('admin');
+    }
 
+    // Re-authenticate (e.g. token refresh) — must remain the same authenticated principal
     socket.on('authenticate', (token) => {
       try {
+        if (!token) return;
         const decoded = verifyAccessToken(token);
-        if (decoded) {
-          socket.user = decoded;
-          if (decoded.id) socket.join(`user:${decoded.id}`);
-          if (decoded.volunteerId) socket.join(`volunteer:${decoded.volunteerId}`);
-          logger.info(`Socket ${socket.id} authenticated as ${decoded.email}`);
+        if (decoded && decoded.id && decoded.id === socket.user?.id) {
+          logger.info(`Socket ${socket.id} refreshed auth for ${socket.user.email}`);
         }
       } catch (e) {
-        logger.warn(`Socket authentication error: ${e.message}`);
+        logger.warn(`Socket authentication refresh error: ${e.message}`);
       }
     });
 
     socket.on('subscribe:hub', (hubId) => {
-      if (hubId) {
-        const room = `hub:${hubId.toUpperCase()}`;
-        socket.join(room);
-        logger.info(`Socket ${socket.id} subscribed to ${room}`);
+      if (!socket.user || !hubId || typeof hubId !== 'string') {
+        return;
       }
+      const room = `hub:${hubId.toUpperCase().trim()}`;
+      socket.join(room);
+      logger.info(`Socket ${socket.id} subscribed to ${room}`);
     });
 
     socket.on('unsubscribe:hub', (hubId) => {
-      if (hubId) {
-        const room = `hub:${hubId.toUpperCase()}`;
-        socket.leave(room);
-        logger.info(`Socket ${socket.id} unsubscribed from ${room}`);
+      if (!socket.user || !hubId || typeof hubId !== 'string') {
+        return;
       }
+      const room = `hub:${hubId.toUpperCase().trim()}`;
+      socket.leave(room);
+      logger.info(`Socket ${socket.id} unsubscribed from ${room}`);
     });
 
     socket.on('disconnect', () => {
@@ -80,21 +110,36 @@ export const getIO = () => {
  * Socket notification helpers
  */
 export const emitInventoryUpdated = (payload) => {
-  if (!io) return;
-  io.emit('inventory:updated', payload);
-  if (payload.hubId) {
-    io.to(`hub:${payload.hubId.toUpperCase()}`).emit('hub:inventory:updated', payload);
+  if (!io || !payload) return;
+  const sanitized = {
+    hubId: payload.hubId ? payload.hubId.toUpperCase() : undefined,
+    batchId: payload.batchId,
+    category: payload.category,
+    qtyAvailable: payload.qtyAvailable
+  };
+  io.emit('inventory:updated', sanitized);
+  if (sanitized.hubId) {
+    io.to(`hub:${sanitized.hubId}`).emit('hub:inventory:updated', sanitized);
   }
 };
 
 export const emitNotification = (userIdOrVolunteerId, notification) => {
-  if (!io) return;
+  if (!io || !userIdOrVolunteerId) return;
   io.to(`user:${userIdOrVolunteerId}`).to(`volunteer:${userIdOrVolunteerId}`).emit('notification:new', notification);
 };
 
 export const emitActivity = (activity) => {
-  if (!io) return;
-  io.emit('activity:new', activity);
+  if (!io || !activity) return;
+  io.to('admin').emit('activity:new', activity);
+
+  const targetUser = activity.userId?.toString();
+  const targetVolunteer = activity.volunteerId?.toString();
+  if (targetUser) {
+    io.to(`user:${targetUser}`).emit('activity:new', activity);
+  }
+  if (targetVolunteer && targetVolunteer !== targetUser) {
+    io.to(`volunteer:${targetVolunteer}`).emit('activity:new', activity);
+  }
 };
 
 export const emitReservationUpdated = (userIdOrVolunteerId, reservation) => {
@@ -110,4 +155,3 @@ export default {
   emitActivity,
   emitReservationUpdated
 };
-

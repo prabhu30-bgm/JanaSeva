@@ -3,18 +3,30 @@ import {
   getAllUsers,
   updateUserStatus,
   deleteUser,
-  getAdminAnalytics
+  getAdminAnalytics,
+  getAllDistributions,
+  createInventoryBatch,
+  updateInventoryBatch,
+  getPlatformSettings,
+  updatePlatformSettings
 } from '../controllers/adminController.js';
-import { optionalAuthenticateUser } from '../middleware/authMiddleware.js';
+import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.use(optionalAuthenticateUser);
+// Enforce strict authentication and admin role verification
+router.use(authenticateUser, requireRole('admin', 'super_admin'));
 
 router.get('/users', getAllUsers);
 router.patch('/users/:userId/status', updateUserStatus);
 router.delete('/users/:userId', deleteUser);
 router.get('/analytics', getAdminAnalytics);
+router.get('/distributions', getAllDistributions);
+router.get('/dispatches', getAllDistributions);
+router.post('/inventory', createInventoryBatch);
+router.patch('/inventory/:batchId', updateInventoryBatch);
+router.get('/settings', getPlatformSettings);
+router.put('/settings', updatePlatformSettings);
 
 export default router;
 

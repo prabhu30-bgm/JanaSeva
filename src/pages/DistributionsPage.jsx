@@ -1000,12 +1000,12 @@ export function DistributionsPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div
               style={{
-                backgroundColor: '#EFF6FF',
-                border: '1px solid #BFDBFE',
+                backgroundColor: '#F0FDF4',
+                border: '1px solid #BBF7D0',
                 borderRadius: '10px',
                 padding: '12px 14px',
                 fontSize: '13px',
-                color: '#1E40AF',
+                color: '#166534',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '10px'

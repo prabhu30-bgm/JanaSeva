@@ -222,7 +222,7 @@
 .badge-info {
   background-color: var(--color-info-soft);
   color: var(--color-info);
-  border-color: #93C5FD;
+  border-color: #A7D7B7;
 }
 
 .badge-neutral {
@@ -262,8 +262,8 @@
 
 .alert-info {
   background-color: var(--color-info-soft);
-  border-color: #93C5FD;
-  color: #1E3A8A;
+  border-color: #A7D7B7;
+  color: #14532D;
 }
 
 /* Banner */
@@ -289,8 +289,8 @@
 }
 .banner-info {
   background-color: var(--color-primary-soft);
-  color: #0F514C;
-  border-color: #BBEFDF;
+  color: #214B3D;
+  border-color: #B7D1C0;
 }
 
 /* Spinner */
@@ -414,7 +414,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: rgba(26, 46, 36, 0.48);
   display: flex;
   align-items: center;
   justify-content: center;

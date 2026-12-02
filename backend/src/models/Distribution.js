@@ -8,6 +8,11 @@ const distributionSchema = new mongoose.Schema(
       unique: true,
       trim: true
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
     volunteerId: {
       type: String,
       required: true,
@@ -53,6 +58,11 @@ const distributionSchema = new mongoose.Schema(
       type: String,
       default: ''
     },
+    status: {
+      type: String,
+      enum: ['completed', 'pending', 'cancelled'],
+      default: 'completed'
+    },
     distributedAt: {
       type: Date,
       default: Date.now
@@ -68,6 +78,14 @@ const distributionSchema = new mongoose.Schema(
 );
 
 distributionSchema.index({ volunteerId: 1, distributedAt: -1 });
+distributionSchema.index({ userId: 1, distributedAt: -1 });
+distributionSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } }
+  }
+);
 
 distributionSchema.methods.toJSON = function () {
   const obj = this.toObject();
@@ -78,4 +96,3 @@ distributionSchema.methods.toJSON = function () {
 
 export const Distribution = mongoose.model('Distribution', distributionSchema);
 export default Distribution;
-

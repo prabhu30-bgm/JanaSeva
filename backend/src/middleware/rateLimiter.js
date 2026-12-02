@@ -28,3 +28,17 @@ export const authLimiter = rateLimit({
   }
 });
 
+export const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // Limit each IP to 20 OTP verify/resend requests per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      message: 'Too many OTP verification or resend attempts. Please wait a few minutes and try again.',
+      code: 'OTP_RATE_LIMIT_EXCEEDED'
+    }
+  }
+});
+

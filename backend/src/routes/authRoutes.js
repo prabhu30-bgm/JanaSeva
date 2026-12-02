@@ -13,14 +13,16 @@ import {
   verifyQrIdentity,
   updateProfile
 } from '../controllers/authController.js';
-import { authenticateUser } from '../middleware/authMiddleware.js';
-import { authLimiter } from '../middleware/rateLimiter.js';
+import { authenticateUser, optionalAuthenticateUser } from '../middleware/authMiddleware.js';
+import { authLimiter, otpLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
 router.post('/register', authLimiter, register);
-router.post('/verify-contact', verifyContact);
-router.post('/resend-verification', resendVerification);
+router.post('/verify-otp', otpLimiter, verifyContact);
+router.post('/resend-otp', otpLimiter, resendVerification);
+router.post('/verify-contact', otpLimiter, verifyContact);
+router.post('/resend-verification', otpLimiter, resendVerification);
 router.post('/login', authLimiter, login);
 router.post('/refresh-token', refreshToken);
 router.get('/me', authenticateUser, getMe);
@@ -30,7 +32,7 @@ router.post('/reset-password', resetPassword);
 
 // QR Identity routes
 router.get('/qr-identity', authenticateUser, getQrIdentity);
-router.post('/verify-qr-identity', verifyQrIdentity);
+router.post('/verify-qr-identity', optionalAuthenticateUser, verifyQrIdentity);
 
 // Profile
 router.patch('/profile', authenticateUser, updateProfile);

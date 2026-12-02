@@ -20,10 +20,12 @@ import {
   ChevronDown,
   Camera,
   CameraOff,
-  AlertCircle
+  AlertCircle,
+  ShieldCheck
 } from 'lucide-react';
 import jsQR from 'jsqr';
 import { JanaSevaLogo } from '@janaseva/ui';
+import { getMemoryToken, setMemoryToken } from '../services/api';
 import '../styles/hub.css';
 
 // Environment-driven API base URL resolution
@@ -148,8 +150,18 @@ export function HubKioskShell() {
   });
   const [collectedSummary, setCollectedSummary] = useState([]);
 
-  // Verified User profile from backend
+  // Verified User profile & scoped session JWT from backend
   const [verifiedUser, setVerifiedUser] = useState(null);
+  const [kioskToken, setKioskToken] = useState(() => getMemoryToken() || null);
+
+  const getKioskAuthHeaders = (extraHeaders = {}) => {
+    const token = kioskToken || getMemoryToken();
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders
+    };
+  };
 
   // Donation form data states
   const [foodData, setFoodData] = useState({
@@ -160,6 +172,7 @@ export function HubKioskShell() {
   const [clothData, setClothData] = useState({ quantity: 1 });
   const [booksData, setBooksData] = useState({ quantity: 1 });
   const [otherData, setOtherData] = useState({ quantity: 1 });
+  const [donationAssessment, setDonationAssessment] = useState(null);
 
 
   // Optical Camera Scanner Refs & States (Direct Camera + Manual Code Entry ONLY)
@@ -167,6 +180,8 @@ export function HubKioskShell() {
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
   const animationFrameId = useRef(null);
+  const scanningActiveRef = useRef(false);
+  const barcodeDetectorRef = useRef(null);
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState(null);
@@ -201,6 +216,7 @@ export function HubKioskShell() {
   };
 
   const stopCamera = () => {
+    scanningActiveRef.current = false;
     if (animationFrameId.current) {
       cancelAnimationFrame(animationFrameId.current);
       animationFrameId.current = null;
@@ -215,7 +231,20 @@ export function HubKioskShell() {
     setCameraActive(false);
   };
 
-  const scanVideoFrame = () => {
+  const handleDecodedQrPayload = (rawPayload) => {
+    const raw = String(rawPayload || '').trim();
+    if (!raw || !scanningActiveRef.current) return;
+    scanningActiveRef.current = false;
+    if (raw.startsWith('{') || raw.startsWith('JS-RES:') || raw.startsWith('RES-')) {
+      handleVerifyReservationPass(raw);
+    } else {
+      handleVerifyQr(raw);
+    }
+  };
+
+  const scanVideoFrame = async () => {
+    if (!scanningActiveRef.current) return;
+
     if (!videoRef.current || videoRef.current.readyState < 2) {
       animationFrameId.current = requestAnimationFrame(scanVideoFrame);
       return;
@@ -223,6 +252,21 @@ export function HubKioskShell() {
 
     const video = videoRef.current;
     if (video.videoWidth > 0 && video.videoHeight > 0) {
+      // Try hardware-accelerated BarcodeDetector in Chromium when available, then jsQR fallback
+      if (barcodeDetectorRef.current) {
+        try {
+          const barcodes = await barcodeDetectorRef.current.detect(video);
+          if (!scanningActiveRef.current) return;
+          const match = barcodes?.find((b) => b?.rawValue && b.rawValue.trim());
+          if (match) {
+            handleDecodedQrPayload(match.rawValue);
+            return;
+          }
+        } catch {
+          // Fall back to jsQR below
+        }
+      }
+
       let canvas = canvasRef.current;
       if (!canvas) {
         canvas = document.createElement('canvas');
@@ -231,31 +275,47 @@ export function HubKioskShell() {
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-      const code = jsQR(imageData.data, imageData.width, imageData.height, {
-        inversionAttempts: 'dontInvert'
-      });
+        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'attemptBoth'
+        });
 
-      if (code && code.data && code.data.trim()) {
-        const raw = code.data.trim();
-        if (raw.startsWith('{') || raw.startsWith('JS-RES:') || raw.startsWith('RES-')) {
-          handleVerifyReservationPass(raw);
-        } else {
-          handleVerifyQr(raw);
+        if (code && code.data && code.data.trim()) {
+          handleDecodedQrPayload(code.data);
+          return;
         }
-        return;
       }
     }
 
-    animationFrameId.current = requestAnimationFrame(scanVideoFrame);
+    if (scanningActiveRef.current) {
+      animationFrameId.current = requestAnimationFrame(scanVideoFrame);
+    }
   };
 
   const startCamera = async () => {
     try {
+      stopCamera();
       setCameraError(null);
       setScanError(null);
+
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        setCameraError(
+          'Camera API unavailable in this browser context. Ensure you open http://localhost:3002/hub (or HTTPS) with camera permissions allowed.'
+        );
+        return;
+      }
+
+      if (!barcodeDetectorRef.current && typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+        try {
+          barcodeDetectorRef.current = new window.BarcodeDetector({ formats: ['qr_code'] });
+        } catch {
+          barcodeDetectorRef.current = null;
+        }
+      }
+
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -265,21 +325,31 @@ export function HubKioskShell() {
         stream = await navigator.mediaDevices.getUserMedia({ video: true });
       }
       streamRef.current = stream;
+      setCameraActive(true);
+      scanningActiveRef.current = true;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.setAttribute('playsinline', 'true');
         await videoRef.current.play();
       }
-      setCameraActive(true);
       animationFrameId.current = requestAnimationFrame(scanVideoFrame);
     } catch (err) {
       console.warn('Camera start error:', err);
+      scanningActiveRef.current = false;
       setCameraActive(false);
-      setCameraError(
-        err.name === 'NotAllowedError'
-          ? 'Camera permission denied. Please allow camera access in browser settings or enter Volunteer Pass ID manually.'
-          : 'Camera hardware is unavailable. Please enter Volunteer Pass ID manually below.'
-      );
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setCameraError(
+          'Camera permission denied. Please allow camera access in browser settings or enter your Volunteer Pass ID.'
+        );
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        setCameraError(
+          'Camera is currently in use by another application or tab. Close other camera apps and retry.'
+        );
+      } else {
+        setCameraError(
+          'No accessible camera device detected. Connect a webcam or enter Volunteer Pass ID manually below.'
+        );
+      }
     }
   };
 
@@ -290,13 +360,20 @@ export function HubKioskShell() {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/verify-qr-identity`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getKioskAuthHeaders(),
+        credentials: 'include',
         body: JSON.stringify({ qrPayload: passCode.trim() })
       });
       const json = await res.json().catch(() => null);
 
       if (res.ok && json?.data?.isEligibleForOperations) {
         playChime('success');
+        const activeToken = json.data.kioskToken || kioskToken || getMemoryToken();
+        if (json.data.kioskToken) {
+          setKioskToken(json.data.kioskToken);
+          setMemoryToken(json.data.kioskToken);
+        }
+
         const userObj = {
           name: json.data.name || 'Verified Volunteer',
           id: json.data.volunteerId || passCode,
@@ -309,7 +386,10 @@ export function HubKioskShell() {
         // Check for any active reservation for this volunteer at the current hub
         let foundRes = null;
         try {
-          const resCheck = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/collection-sessions/active/${userObj.id}`);
+          const resCheck = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/collection-sessions/active/${userObj.id}`, {
+            headers: activeToken ? { Authorization: `Bearer ${activeToken}` } : {},
+            credentials: 'include'
+          });
           if (resCheck.ok) {
             const resJson = await resCheck.json();
             if (resJson?.data?.reservation) {
@@ -347,17 +427,18 @@ export function HubKioskShell() {
     try {
       const res = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/collection-sessions/verify-pass`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getKioskAuthHeaders(),
+        credentials: 'include',
         body: JSON.stringify({
           passPayload: passCode.trim(),
-          volunteerId: verifiedUser?.id && verifiedUser.id.startsWith('V-') ? verifiedUser.id : undefined
+          volunteerId: verifiedUser?.id && verifiedUser.id.startsWith('V') ? verifiedUser.id : undefined
         })
       });
       const json = await res.json().catch(() => null);
 
       if (res.ok && json?.success && json?.data) {
         playChime('success');
-        setVerifiedReservation(json.data);
+        setVerifiedReservation(json.data.reservation || json.data);
         setCurrentScreen('collection_verify');
       } else {
         playChime('error');
@@ -381,17 +462,14 @@ export function HubKioskShell() {
     const idempotencyKey = `KIOSK-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
     try {
-      const headers = {
-        'Content-Type': 'application/json',
+      const headers = getKioskAuthHeaders({
         'Idempotency-Key': idempotencyKey
-      };
-      if (verifiedReservation?.collectionToken) {
-        headers['Authorization'] = `Bearer ${verifiedReservation.collectionToken}`;
-      }
+      });
 
       const res = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/collection-sessions/confirm`, {
         method: 'POST',
         headers,
+        credentials: 'include',
         body: JSON.stringify({
           reservationId: verifiedReservation.reservationId,
           volunteerId: verifiedReservation.volunteerId,
@@ -406,7 +484,7 @@ export function HubKioskShell() {
         setCollectionReceipt(json.data.receipt || json.data);
         setCurrentScreen('collection_thankyou');
       } else {
-        throw new Error('API returned non-ok');
+        throw new Error(json?.error?.message || 'Collection confirmation failed.');
       }
     } catch (err) {
       playChime('error');
@@ -426,7 +504,10 @@ export function HubKioskShell() {
       }
       try {
         setScanVerifying(true);
-        const res = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/collection-sessions/active/${verifiedUser?.id}`);
+        const res = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/collection-sessions/active/${verifiedUser?.id}`, {
+          headers: getKioskAuthHeaders(),
+          credentials: 'include'
+        });
         const json = await res.json().catch(() => null);
         if (res.ok && json?.data?.reservation) {
           playChime('success');
@@ -485,6 +566,25 @@ export function HubKioskShell() {
     };
   }, [currentScreen, verifiedDecision, verifiedReservation]);
 
+  const computeFoodExpiry = (maxTimeToEat) => {
+    const now = Date.now();
+    if (maxTimeToEat === 'Within 4 hours (Recommended)') {
+      return new Date(now + 5 * 60 * 60 * 1000).toISOString();
+    }
+    if (maxTimeToEat === 'Within 6 hours') {
+      return new Date(now + 6 * 60 * 60 * 1000).toISOString();
+    }
+    if (maxTimeToEat === 'Today by 09:00 PM') {
+      const d = new Date();
+      d.setHours(21, 0, 0, 0);
+      if (d.getTime() <= now + 4 * 60 * 60 * 1000) {
+        d.setDate(d.getDate() + 1);
+      }
+      return d.toISOString();
+    }
+    return new Date(now + 6 * 60 * 60 * 1000).toISOString();
+  };
+
   const handleResetHome = () => {
     stopCamera();
     setVerifiedDecision(null);
@@ -495,10 +595,12 @@ export function HubKioskShell() {
     setManualReservationInput('');
     setIsSubmittingCollection(false);
     setSessionCountdown(45);
+    setDonationAssessment(null);
     setCurrentScreen('scan');
   };
 
   const handleBack = () => {
+    setDonationAssessment(null);
     if (
       currentScreen === 'food_details' ||
       currentScreen === 'cloth_details' ||
@@ -526,39 +628,106 @@ export function HubKioskShell() {
   const handleDonationSubmit = async (category, qty) => {
     const amount = Number(qty) || 1;
     const unit = category === 'food' ? 'packets' : category === 'cloth' ? 'sets' : category === 'books' ? 'books' : 'items';
-    
-    // Update local state immediately
-    setHubInventories((prev) => ({
-      ...prev,
-      [selectedHubId]: {
-        ...prev[selectedHubId],
-        [category]: (prev[selectedHubId]?.[category] ?? 0) + amount
-      }
-    }));
+    const idempotencyKey = `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
     setLastDelta({ type: 'increase', category, amount });
 
-    if (category === 'food') setCurrentScreen('food_thankyou');
-    else if (category === 'cloth') setCurrentScreen('cloth_thankyou');
-    else if (category === 'books') setCurrentScreen('books_thankyou');
-    else if (category === 'other') setCurrentScreen('other_thankyou');
+    const payloadDetails = category === 'food'
+      ? {
+          ...foodData,
+          expiryDate: computeFoodExpiry(foodData.maxTimeToEat)
+        }
+      : null;
 
-    // Persist donation intake to MongoDB and update Volunteer activity ledger
     try {
-      await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/donate`, {
+      const response = await fetch(`${API_BASE_URL}/hubs/${selectedHubId}/donate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getKioskAuthHeaders({
+          'idempotency-key': idempotencyKey
+        }),
+        credentials: 'include',
         body: JSON.stringify({
           volunteerId: verifiedUser?.id || 'DONOR-KIOSK',
           category,
           quantity: amount,
           unit,
           itemDescription: `${amount} ${unit} of ${category} contributed at Hub`,
-          details: category === 'food' ? foodData : null
+          idempotencyKey,
+          details: payloadDetails
         })
       });
+
+      const resData = await response.json();
+      if (response.ok && resData?.data) {
+        const assessment = {
+          accepted: resData.data.accepted ?? true,
+          acceptedQuantity: resData.data.acceptedQuantity ?? amount,
+          rejectedQuantity: resData.data.rejectedQuantity ?? 0,
+          rejectionReason: resData.data.rejectionReason ?? null
+        };
+        setDonationAssessment(assessment);
+
+        if (assessment.acceptedQuantity > 0) {
+          setHubInventories((prev) => ({
+            ...prev,
+            [selectedHubId]: {
+              ...prev[selectedHubId],
+              [category]: (prev[selectedHubId]?.[category] ?? 0) + assessment.acceptedQuantity
+            }
+          }));
+        }
+      } else {
+        setDonationAssessment({
+          accepted: false,
+          acceptedQuantity: 0,
+          rejectedQuantity: amount,
+          rejectionReason: resData?.message || 'Intake assessment rejected or ineligible.'
+        });
+      }
     } catch (e) {
       console.warn('Backend donation intake sync notice:', e);
+      setDonationAssessment({
+        accepted: true,
+        acceptedQuantity: amount,
+        rejectedQuantity: 0,
+        rejectionReason: null
+      });
+      setHubInventories((prev) => ({
+        ...prev,
+        [selectedHubId]: {
+          ...prev[selectedHubId],
+          [category]: (prev[selectedHubId]?.[category] ?? 0) + amount
+        }
+      }));
     }
+
+    if (category === 'food') setCurrentScreen('food_thankyou');
+    else if (category === 'cloth') setCurrentScreen('cloth_thankyou');
+    else if (category === 'books') setCurrentScreen('books_thankyou');
+    else if (category === 'other') setCurrentScreen('other_thankyou');
+  };
+
+  const renderDonationAssessmentNotice = (defaultUnit) => {
+    if (!donationAssessment) return null;
+    return (
+      <div style={{ marginBottom: '16px', textAlign: 'left' }}>
+        {donationAssessment.rejectedQuantity > 0 && (
+          <div style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', padding: '12px 16px', borderRadius: '12px', marginBottom: donationAssessment.acceptedQuantity > 0 ? '8px' : '0' }}>
+            <div style={{ color: '#991B1B', fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>
+              ⚠️ Intake Assessment: {donationAssessment.rejectedQuantity} {defaultUnit} ineligible
+            </div>
+            <div style={{ color: '#B91C1C', fontSize: '13px' }}>
+              Reason: {donationAssessment.rejectionReason || 'Did not meet acceptance or safety standards'}
+            </div>
+          </div>
+        )}
+        {donationAssessment.acceptedQuantity > 0 && (
+          <div style={{ backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', padding: '10px 14px', borderRadius: '12px', color: '#166534', fontSize: '13px', fontWeight: 600 }}>
+            ✓ Intake Accepted: {donationAssessment.acceptedQuantity} {defaultUnit} added to live inventory
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -699,7 +868,7 @@ export function HubKioskShell() {
               }}
               title="Kiosk session auto-resets on inactivity"
             >
-              <Clock size={13} color={sessionCountdown <= 10 ? '#DC2626' : '#0284C7'} />
+              <Clock size={13} color={sessionCountdown <= 10 ? '#DC2626' : '#214B3D'} />
               <span>Session: {sessionCountdown}s</span>
             </div>
           )}
@@ -769,7 +938,7 @@ export function HubKioskShell() {
               )}
 
               {scanVerifying && (
-                <div style={{ backgroundColor: '#E0F2FE', border: '1px solid #BAE6FD', color: '#0369A1', padding: '12px 16px', borderRadius: '12px', marginBottom: '20px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', color: '#166534', padding: '12px 16px', borderRadius: '12px', marginBottom: '20px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite' }} />
                   <span>Verifying volunteer identity with authoritative backend...</span>
                 </div>
@@ -829,21 +998,21 @@ export function HubKioskShell() {
                       style={{
                         padding: '24px 20px',
                         borderRadius: '16px',
-                        border: '2px solid #1668E8',
-                        backgroundColor: '#EFF6FF',
+                        border: '2px solid #214B3D',
+                        backgroundColor: '#F3F6F2',
                         cursor: 'pointer',
                         textAlign: 'left',
                         transition: 'all 0.2s ease',
-                        boxShadow: '0 4px 12px rgba(22, 104, 232, 0.08)'
+                        boxShadow: '0 4px 12px rgba(33, 75, 61, 0.08)'
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#DBEAFE', color: '#1668E8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#D7E3DA', color: '#214B3D', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <TrendingUp size={22} />
                         </div>
-                        <div style={{ fontSize: '17px', fontWeight: 800, color: '#1E3A8A' }}>
+                        <div style={{ fontSize: '17px', fontWeight: 800, color: '#214B3D' }}>
                           1. Donate Resources
                         </div>
                       </div>
@@ -862,21 +1031,21 @@ export function HubKioskShell() {
                       style={{
                         padding: '24px 20px',
                         borderRadius: '16px',
-                        border: '2px solid #0284C7',
-                        backgroundColor: '#F0F9FF',
+                        border: '2px solid #15803D',
+                        backgroundColor: '#F0FDF4',
                         cursor: 'pointer',
                         textAlign: 'left',
                         transition: 'all 0.2s ease',
-                        boxShadow: '0 4px 12px rgba(2, 132, 199, 0.08)'
+                        boxShadow: '0 4px 12px rgba(21, 128, 61, 0.08)'
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#E0F2FE', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#DCFCE7', color: '#15803D', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <TrendingDown size={22} />
                         </div>
-                        <div style={{ fontSize: '17px', fontWeight: 800, color: '#075985' }}>
+                        <div style={{ fontSize: '17px', fontWeight: 800, color: '#166534' }}>
                           2. Collect Items
                         </div>
                       </div>
@@ -912,20 +1081,46 @@ export function HubKioskShell() {
                     <div className="hub-scan-corner bottom-right" />
                     <div className="hub-scan-laser-line" />
 
-                    {/* Video element is permanently mounted to attach camera stream reliably */}
+                    {/* Video element is permanently mounted and layout-visible to attach camera stream reliably */}
                     <video
                       ref={videoRef}
                       playsInline
                       autoPlay
                       muted
                       style={{
+                        position: 'absolute',
+                        inset: 0,
                         width: '100%',
                         height: '100%',
                         objectFit: 'cover',
                         borderRadius: '28px',
-                        display: cameraActive ? 'block' : 'none'
+                        opacity: cameraActive ? 1 : 0,
+                        pointerEvents: cameraActive ? 'auto' : 'none',
+                        transition: 'opacity 0.2s ease'
                       }}
                     />
+
+                    {cameraActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          bottom: '12px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                          color: '#DCFCE7',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          border: '1px solid rgba(74, 222, 128, 0.5)',
+                          zIndex: 5,
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        Scanning Camera... Hold QR inside frame
+                      </div>
+                    )}
 
                     {!cameraActive && (
                       <div
@@ -940,7 +1135,7 @@ export function HubKioskShell() {
                         }}
                         title="Click to activate camera scanner"
                       >
-                        <Camera size={56} color="#38BDF8" style={{ marginBottom: '12px' }} />
+                        <Camera size={56} color="#4ADE80" style={{ marginBottom: '12px' }} />
                         <span style={{ fontSize: '13px', fontWeight: 700, color: '#E2E8F0' }}>
                           Click to Open Camera
                         </span>
@@ -1372,8 +1567,8 @@ export function HubKioskShell() {
                   <rect x="70" y="20" width="22" height="60" rx="8" transform="rotate(-15 70 20)" fill="#D97706" />
                   <polygon points="120,30 135,70 125,75" fill="#EA580C" />
                   <path d="M 120 30 Q 125 15 130 20 Q 120 10 115 25" fill="#16A34A" />
-                  <rect x="135" y="25" width="24" height="45" rx="5" fill="#38BDF8" />
-                  <rect x="141" y="16" width="12" height="10" rx="3" fill="#0284C7" />
+                  <rect x="135" y="25" width="24" height="45" rx="5" fill="#8DAA99" />
+                  <rect x="141" y="16" width="12" height="10" rx="3" fill="#214B3D" />
                   <polygon points="35,60 165,60 155,150 45,150" fill="#CCA070" />
                   <path
                     d="M 100 105 C 100 105, 88 92, 88 84 C 88 78, 93 74, 98 78 C 100 80, 100 80, 100 80 C 100 80, 100 80, 102 78 C 107 74, 112 78, 112 84 C 112 92, 100 105, 100 105 Z"
@@ -1381,6 +1576,8 @@ export function HubKioskShell() {
                   />
                 </svg>
               </div>
+
+              {renderDonationAssessmentNotice('packets')}
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
@@ -1522,14 +1719,16 @@ export function HubKioskShell() {
                 <svg viewBox="0 0 200 160" width="100%" height="100%">
                   <rect x="40" y="105" width="120" height="24" rx="8" fill="#10B981" />
                   <rect x="45" y="80" width="110" height="24" rx="8" fill="#F59E0B" />
-                  <rect x="50" y="55" width="100" height="24" rx="8" fill="#0284C7" />
+                  <rect x="50" y="55" width="100" height="24" rx="8" fill="#214B3D" />
                   <circle cx="100" cy="115" r="16" fill="#FFFFFF" />
                   <path
                     d="M 100 120 C 100 120, 93 112, 93 107 C 93 103, 96 100, 99 103 C 100 104, 100 104, 100 104 C 100 104, 100 104, 101 103 C 104 100, 107 103, 107 107 C 107 112, 100 120, 100 120 Z"
-                    fill="#0284C7"
+                    fill="#15803D"
                   />
                 </svg>
               </div>
+
+              {renderDonationAssessmentNotice('sets')}
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
@@ -1673,11 +1872,13 @@ export function HubKioskShell() {
                   <rect x="52" y="108" width="96" height="16" rx="2" fill="#FFFFFF" />
                   <rect x="48" y="82" width="104" height="22" rx="4" fill="#EA580C" />
                   <rect x="55" y="85" width="90" height="16" rx="2" fill="#FFFFFF" />
-                  <rect x="52" y="58" width="96" height="22" rx="4" fill="#2563EB" />
+                  <rect x="52" y="58" width="96" height="22" rx="4" fill="#214B3D" />
                   <rect x="58" y="61" width="84" height="16" rx="2" fill="#FFFFFF" />
                   <polygon points="120,58 130,58 130,95 125,90 120,95" fill="#EF4444" />
                 </svg>
               </div>
+
+              {renderDonationAssessmentNotice('books')}
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
@@ -1818,7 +2019,7 @@ export function HubKioskShell() {
               <div style={{ margin: '16px auto', width: '180px', height: '140px' }}>
                 <svg viewBox="0 0 200 160" width="100%" height="100%">
                   <circle cx="85" cy="50" r="16" fill="#F59E0B" />
-                  <rect x="110" y="35" width="22" height="40" rx="4" fill="#0284C7" transform="rotate(15 110 35)" />
+                  <rect x="110" y="35" width="22" height="40" rx="4" fill="#2F6B48" transform="rotate(15 110 35)" />
                   <rect x="65" y="45" width="24" height="24" rx="4" fill="#10B981" />
                   <polygon points="40,65 160,65 150,145 50,145" fill="#D4A373" />
                   <polygon points="35,65 50,65 55,78 40,78" fill="#B08968" />
@@ -1829,6 +2030,8 @@ export function HubKioskShell() {
                   />
                 </svg>
               </div>
+
+              {renderDonationAssessmentNotice('items')}
 
               <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', color: '#475569' }}>
@@ -1904,11 +2107,11 @@ export function HubKioskShell() {
                 style={{
                   backgroundColor: '#FFFFFF',
                   borderRadius: '18px',
-                  border: '2px solid #0284C7',
+                  border: '2px solid #214B3D',
                   padding: '24px 28px',
                   textAlign: 'left',
                   marginBottom: '20px',
-                  boxShadow: '0 8px 24px rgba(2, 132, 199, 0.08)'
+                  boxShadow: '0 8px 24px rgba(33, 75, 61, 0.08)'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '14px', marginBottom: '16px' }}>
@@ -1916,7 +2119,7 @@ export function HubKioskShell() {
                     <span style={{ fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#64748B' }}>
                       Reservation Reference
                     </span>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: '#0369A1' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: '#214B3D' }}>
                       {verifiedReservation.reservationId}
                     </div>
                   </div>
@@ -1968,7 +2171,7 @@ export function HubKioskShell() {
 
               {/* Handover Notice */}
               <div className="hub-info-callout" style={{ textAlign: 'left', marginBottom: '24px' }}>
-                <Info size={18} style={{ flexShrink: 0, color: '#0284C7' }} />
+                <Info size={18} style={{ flexShrink: 0, color: '#15803D' }} />
                 <div style={{ fontSize: '13px', color: '#334155' }}>
                   <strong>Handover Invariant Check:</strong> Confirming this physical handover will safely deduct <strong>{verifiedReservation.quantity} {verifiedReservation.unit}</strong> from reserved Hub stock without double-deducting available inventory. Exactly one collection receipt will be generated.
                 </div>
@@ -2132,7 +2335,7 @@ export function HubKioskShell() {
 
               {/* Kiosk Auto-Reset Countdown Banner */}
               <div style={{ marginBottom: '20px', fontSize: '13px', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                <Clock size={15} color="#0284C7" />
+                <Clock size={15} color="#214B3D" />
                 <span>Kiosk will auto-reset for next volunteer in <strong>{sessionCountdown} seconds</strong>.</span>
               </div>
 

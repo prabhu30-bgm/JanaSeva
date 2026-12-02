@@ -64,28 +64,28 @@ export function LandingPage() {
       value: publicStats ? `${publicStats.verifiedVolunteers || 0}` : '0',
       icon: Users,
       color: 'var(--color-primary, #214B3D)',
-      bg: 'var(--color-primary-soft, #D7E3DA)'
+      bg: 'var(--color-primary-soft, #E4EFE7)'
     },
     {
       label: 'Available Stock',
       value: publicStats ? `${publicStats.availableStock || 0} Units` : '0 Units',
       icon: Package,
-      color: 'var(--color-warning, #946200)',
-      bg: 'var(--color-warning-soft, #FDF4E2)'
+      color: 'var(--color-success, #15803D)',
+      bg: 'var(--color-success-soft, #DCFCE7)'
     },
     {
       label: 'Active Hub Points',
       value: publicStats ? `${publicStats.activeHubs || 0}` : '0',
       icon: Building2,
-      color: 'var(--color-success, #2F6B48)',
-      bg: 'var(--color-success-soft, #E2EDE6)'
+      color: '#2F6B48',
+      bg: '#E2EDE6'
     },
     {
       label: 'Completed Handovers',
       value: publicStats ? `${publicStats.completedDistributions || 0}` : '0',
       icon: Heart,
-      color: 'var(--color-danger, #B42332)',
-      bg: 'var(--color-danger-soft, #FBE9EB)'
+      color: '#166534',
+      bg: '#DCFCE7'
     }
   ];
 
@@ -116,12 +116,14 @@ export function LandingPage() {
     }
   ];
 
+  const hubNetworkSummary = `${publicStats?.activeHubs ?? 4} Active Hubs`;
+
   const featuredResources = [
     {
       title: 'Food',
       subtitle: 'Nutritious meals & staple grains',
       available: publicStats?.availableStock > 0 ? 'Stock available' : '0 portions available',
-      distance: 'No active point',
+      distance: hubNetworkSummary,
       status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
       statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '🍲'
@@ -130,7 +132,7 @@ export function LandingPage() {
       title: 'Clothes',
       subtitle: 'Wearable apparel & clean blankets',
       available: publicStats?.availableStock > 0 ? 'Stock available' : '0 items available',
-      distance: 'No active point',
+      distance: hubNetworkSummary,
       status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
       statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '🧥'
@@ -139,7 +141,7 @@ export function LandingPage() {
       title: 'Books',
       subtitle: 'Curriculum & educational books',
       available: publicStats?.availableStock > 0 ? 'Stock available' : '0 items available',
-      distance: 'No active point',
+      distance: hubNetworkSummary,
       status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
       statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '📚'
@@ -148,7 +150,7 @@ export function LandingPage() {
       title: 'Other',
       subtitle: 'Care packs & hygiene supplies',
       available: publicStats?.availableStock > 0 ? 'Stock available' : '0 items available',
-      distance: 'No active point',
+      distance: hubNetworkSummary,
       status: publicStats?.availableStock > 0 ? 'Available' : 'Depleted',
       statusVariant: publicStats?.availableStock > 0 ? 'success' : 'warning',
       icon: '📦'

@@ -55,6 +55,7 @@ export function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/signup" element={<RegisterPage />} />
           <Route path="/verify-contact" element={<VerifyContactPage />} />
+          <Route path="/verify-email" element={<VerifyContactPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
           {/* 3. Community / Volunteer Portal Routes */}
@@ -82,7 +83,14 @@ export function App() {
           </Route>
 
           {/* 4. Integrated Admin Console Routes */}
-          <Route path="/admin" element={<AdminShell />}>
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requireAdmin={true}>
+                <AdminShell />
+              </ProtectedRoute>
+            }
+          >
             <Route index element={<Navigate to="/admin/overview" replace />} />
             <Route path="overview" element={<AdminOverviewPage />} />
             <Route path="hubs" element={<AdminHubsPage />} />

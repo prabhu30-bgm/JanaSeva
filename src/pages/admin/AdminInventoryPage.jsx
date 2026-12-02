@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Search,
   Utensils,
@@ -7,54 +8,94 @@ import {
   Package,
   Edit2,
   X,
-  Plus
+  Plus,
+  AlertCircle,
+  CheckCircle2
 } from 'lucide-react';
+import apiClient from '../../services/api';
+
+function mapInventoryItem(i) {
+  const rawCat = (i.category || 'other').toLowerCase();
+  const displayCat =
+    rawCat === 'clothing' || rawCat === 'cloth'
+      ? 'Clothes'
+      : rawCat.charAt(0).toUpperCase() + rawCat.slice(1);
+
+  return {
+    id: i.batchId || i._id,
+    category: displayCat,
+    name: i.subCategory || i.itemName || i.category,
+    description: i.description || 'Verified intake batch',
+    pointId: i.hubId,
+    pointName: i.hubName && i.hubName !== i.hubId ? i.hubName : '',
+    quantity: i.qtyAvailable || 0,
+    unit: i.unit || 'units',
+    status: i.qtyAvailable === 0 ? 'Depleted' : i.qtyAvailable <= 10 ? 'Limited' : 'Available',
+    icon: rawCat === 'food' ? Utensils : rawCat === 'clothing' || rawCat === 'cloth' ? Shirt : rawCat === 'books' ? BookOpen : Package,
+    color: rawCat === 'food' ? '#15803D' : rawCat === 'clothing' || rawCat === 'cloth' ? '#214B3D' : rawCat === 'books' ? '#2F6B48' : '#166534',
+    bgLight: rawCat === 'food' ? '#DCFCE7' : rawCat === 'clothing' || rawCat === 'cloth' ? '#D7E3DA' : rawCat === 'books' ? '#E8F3EC' : '#ECFDF5',
+    lastUpdated: 'Live'
+  };
+}
 
 export function InventoryPage() {
+  const [searchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingResource, setEditingResource] = useState(null);
 
   const [resources, setResources] = useState([]);
+  const [hubOptions, setHubOptions] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
 
   useEffect(() => {
-    async function loadInventory() {
-      try {
-        setLoading(true);
-        const res = await fetch('http://localhost:5000/api/hubs/inventory/all');
-        if (res.ok) {
-          const json = await res.json();
-          const items = json.data?.items || [];
-          if (items.length > 0) {
-            setResources(
-              items.map((i) => ({
-                id: i.batchId || i._id,
-                category: i.category === 'clothing' ? 'Clothes' : i.category.charAt(0).toUpperCase() + i.category.slice(1),
-                name: i.subCategory || i.category,
-                description: i.description || 'Verified intake batch',
-                pointId: i.hubId,
-                pointName: i.hubName || i.hubId,
-                quantity: i.qtyAvailable || 0,
-                unit: i.unit || 'units',
-                status: i.qtyAvailable > 0 ? 'Available' : 'Depleted',
-                icon: i.category === 'food' ? Utensils : i.category === 'clothing' ? Shirt : i.category === 'books' ? BookOpen : Package,
-                color: i.category === 'food' ? '#EA580C' : i.category === 'clothing' ? '#0284C7' : i.category === 'books' ? '#059669' : '#7C3AED',
-                bgLight: i.category === 'food' ? '#FFF7ED' : i.category === 'clothing' ? '#F0F9FF' : i.category === 'books' ? '#ECFDF5' : '#F5F3FF',
-                lastUpdated: 'Live'
-              }))
-            );
-            return;
-          }
-        }
-        setResources([]);
-      } catch (err) {
-        setResources([]);
-      } finally {
-        setLoading(false);
-      }
+    const q = searchParams.get('search');
+    if (q !== null) {
+      setSearchQuery(q);
     }
+  }, [searchParams]);
+
+  const loadInventory = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [invRes, hubsRes] = await Promise.all([
+        apiClient.get('/hubs/inventory/all'),
+        apiClient.get('/hubs')
+      ]);
+      const items = invRes.data?.data?.items || [];
+      const fetchedHubs = hubsRes.data?.data?.hubs || [];
+      const hubNameMap = {};
+      fetchedHubs.forEach((h) => {
+        hubNameMap[h.hubId] = h.name;
+      });
+      setHubOptions(fetchedHubs);
+      setResources(
+        items.map((i) =>
+          mapInventoryItem({
+            ...i,
+            hubName: i.hubName && i.hubName !== i.hubId ? i.hubName : hubNameMap[i.hubId] || ''
+          })
+        )
+      );
+      if (fetchedHubs.length > 0) {
+        setNewResource((prev) =>
+          prev.pointId
+            ? prev
+            : { ...prev, pointId: fetchedHubs[0].hubId, pointName: fetchedHubs[0].name }
+        );
+      }
+    } catch (err) {
+      setActionError(err.response?.data?.message || 'Failed to load live inventory.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
     loadInventory();
 
     let unsubscribe = null;
@@ -67,7 +108,7 @@ export function InventoryPage() {
     return () => {
       if (unsubscribe) unsubscribe();
     };
-  }, []);
+  }, [loadInventory]);
 
   // Form state for adding new resource
   const [newResource, setNewResource] = useState({
@@ -82,73 +123,62 @@ export function InventoryPage() {
 
   const categories = ['All', 'Food', 'Clothes', 'Books', 'Other'];
 
-  const handleAddResource = (e) => {
+  const handleAddResource = async (e) => {
     e.preventDefault();
-    if (!newResource.name) return;
+    if (!newResource.name || !newResource.pointId) return;
 
-    let icon = Package;
-    let color = '#7C3AED';
-    let bgLight = '#F5F3FF';
+    setSubmitting(true);
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const apiCategory =
+        newResource.category === 'Clothes'
+          ? 'clothing'
+          : newResource.category.toLowerCase();
 
-    if (newResource.category === 'Food') {
-      icon = Utensils;
-      color = '#EA580C';
-      bgLight = '#FFF7ED';
-    } else if (newResource.category === 'Clothes') {
-      icon = Shirt;
-      color = '#0284C7';
-      bgLight = '#F0F9FF';
-    } else if (newResource.category === 'Books') {
-      icon = BookOpen;
-      color = '#059669';
-      bgLight = '#ECFDF5';
+      await apiClient.post('/admin/inventory', {
+        category: apiCategory,
+        itemName: newResource.name.trim(),
+        description: (newResource.description || `${newResource.name} inventory allocation`).trim(),
+        hubId: newResource.pointId,
+        quantity: Number(newResource.quantity),
+        unit: newResource.unit || 'units'
+      });
+
+      await loadInventory();
+      setShowAddModal(false);
+      setActionSuccess(`Added ${newResource.quantity} ${newResource.unit} of ${newResource.name} to ${newResource.pointId}.`);
+      setNewResource({
+        category: 'Food',
+        name: '',
+        description: '',
+        pointId: hubOptions[0]?.hubId || 'HUB-01',
+        pointName: hubOptions[0]?.name || '',
+        quantity: 10,
+        unit: 'portions'
+      });
+    } catch (err) {
+      setActionError(err.response?.data?.message || 'Failed to add inventory batch.');
+    } finally {
+      setSubmitting(false);
     }
-
-    const item = {
-      id: `RES-${Date.now().toString().slice(-4)}`,
-      category: newResource.category,
-      name: newResource.name,
-      description: newResource.description || `${newResource.name} inventory allocation`,
-      pointId: newResource.pointId,
-      pointName: newResource.pointName,
-      quantity: Number(newResource.quantity),
-      unit: newResource.unit,
-      status: Number(newResource.quantity) > 10 ? 'Available' : 'Limited',
-      icon,
-      color,
-      bgLight,
-      lastUpdated: 'Just now'
-    };
-
-    setResources([item, ...resources]);
-    setShowAddModal(false);
-    setNewResource({
-      category: 'Food',
-      name: '',
-      description: '',
-      pointId: 'P-04',
-      pointName: 'Indiranagar Central',
-      quantity: 10,
-      unit: 'portions'
-    });
   };
 
-  const handleUpdateQuantity = (resId, newQty) => {
-    setResources(
-      resources.map((r) => {
-        if (r.id === resId) {
-          const qty = Math.max(0, Number(newQty));
-          return {
-            ...r,
-            quantity: qty,
-            status: qty === 0 ? 'Out of Stock' : qty <= 10 ? 'Limited' : 'Available',
-            lastUpdated: 'Just now'
-          };
-        }
-        return r;
-      })
-    );
-    setEditingResource(null);
+  const handleUpdateQuantity = async (resId, newQty) => {
+    setSubmitting(true);
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const qty = Math.max(0, Number(newQty));
+      await apiClient.patch(`/admin/inventory/${resId}`, { quantity: qty });
+      await loadInventory();
+      setEditingResource(null);
+      setActionSuccess(`Updated batch ${resId} quantity to ${qty}.`);
+    } catch (err) {
+      setActionError(err.response?.data?.message || 'Failed to update inventory quantity.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const filteredResources = resources.filter((item) => {
@@ -176,7 +206,10 @@ export function InventoryPage() {
         </div>
 
         <button
-          onClick={() => setShowAddModal(true)}
+          onClick={() => {
+            setActionError('');
+            setShowAddModal(true);
+          }}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -197,6 +230,46 @@ export function InventoryPage() {
           <span>Add Resource</span>
         </button>
       </div>
+
+      {actionError && (
+        <div
+          style={{
+            backgroundColor: '#FEF2F2',
+            border: '1px solid #FCA5A5',
+            color: '#991B1B',
+            padding: '12px 16px',
+            borderRadius: '12px',
+            fontSize: '14px',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
+          <AlertCircle size={18} />
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {actionSuccess && (
+        <div
+          style={{
+            backgroundColor: '#DCFCE7',
+            border: '1px solid #86EFAC',
+            color: '#166534',
+            padding: '12px 16px',
+            borderRadius: '12px',
+            fontSize: '14px',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
+          <CheckCircle2 size={18} />
+          <span>{actionSuccess}</span>
+        </div>
+      )}
 
       {/* Category Tabs & Search Bar matching Screen 23 */}
       <div
@@ -365,9 +438,11 @@ export function InventoryPage() {
                         >
                           {item.pointId}
                         </span>
-                        <span style={{ fontSize: '14px', color: '#26372F' }}>
-                          {item.pointName}
-                        </span>
+                        {item.pointName && (
+                          <span style={{ fontSize: '14px', color: '#26372F' }}>
+                            {item.pointName}
+                          </span>
+                        )}
                       </div>
                     </td>
 
@@ -688,14 +763,12 @@ export function InventoryPage() {
                   Assigned JanaSeva Point
                 </label>
                 <select
+                  required
                   value={newResource.pointId}
                   onChange={(e) => {
                     const id = e.target.value;
-                    let name = 'Indiranagar Central';
-                    if (id === 'P-08') name = 'Koramangala Terminal';
-                    if (id === 'P-12') name = 'Jayanagar Center';
-                    if (id === 'P-16') name = 'Malleshwaram Depot';
-                    setNewResource({ ...newResource, pointId: id, pointName: name });
+                    const found = hubOptions.find((h) => h.hubId === id);
+                    setNewResource({ ...newResource, pointId: id, pointName: found?.name || id });
                   }}
                   style={{
                     width: '100%',
@@ -708,10 +781,20 @@ export function InventoryPage() {
                     boxSizing: 'border-box'
                   }}
                 >
-                  <option value="P-04">Point 04 (Indiranagar Central)</option>
-                  <option value="P-08">Point 08 (Koramangala Terminal)</option>
-                  <option value="P-12">Point 12 (Jayanagar Center)</option>
-                  <option value="P-16">Point 16 (Malleshwaram Depot)</option>
+                  {hubOptions.length > 0 ? (
+                    hubOptions.map((h) => (
+                      <option key={h.hubId} value={h.hubId}>
+                        {h.hubId} ({h.name})
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="HUB-01">HUB-01</option>
+                      <option value="HUB-02">HUB-02</option>
+                      <option value="HUB-03">HUB-03</option>
+                      <option value="HUB-04">HUB-04</option>
+                    </>
+                  )}
                 </select>
               </div>
 

@@ -10,6 +10,7 @@ export function getSocket() {
     const token = getMemoryToken() || localStorage.getItem('token') || '';
     socketInstance = io(SOCKET_URL, {
       withCredentials: true,
+      autoConnect: Boolean(token),
       transports: ['websocket', 'polling'],
       auth: {
         token

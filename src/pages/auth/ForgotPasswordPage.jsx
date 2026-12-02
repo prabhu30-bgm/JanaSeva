@@ -56,7 +56,7 @@ export function ForgotPasswordPage() {
 
     try {
       setLoading(true);
-      await authService.resetPassword({ token: resetToken.trim(), newPassword });
+      await authService.resetPassword({ email: email.trim(), token: resetToken.trim(), newPassword });
       setSuccessDone(true);
     } catch (err) {
       setError(err.response?.data?.error?.message || 'Reset failed. Token may be invalid or expired.');
@@ -246,7 +246,11 @@ export function ForgotPasswordPage() {
 
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => {
+                  setError('');
+                  setMessage('');
+                  setStep(1);
+                }}
                 className="btn btn-secondary btn-sm"
                 style={{ width: '100%' }}
               >

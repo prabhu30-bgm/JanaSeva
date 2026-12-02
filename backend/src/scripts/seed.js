@@ -158,19 +158,19 @@ export const seedDatabase = async () => {
   logger.info(`Seeded ${hubs.length} Hub points.`);
 
   // 3. Users (Admin & Volunteers)
-  const existingAdmin = await User.findOne({ email: 'admin@janaseva.org' });
+  const existingAdmin = await User.findOne({ email: 'basavaprabhukudenatti@gmail.com' });
   if (!existingAdmin) {
     const admin = new User({
-      name: 'JanaSeva Admin',
-      email: 'admin@janaseva.org',
-      passwordHash: 'AdminPassword@123',
+      name: 'Basavaprabhu Kudenatti',
+      email: 'basavaprabhukudenatti@gmail.com',
+      passwordHash: 'basavaprabhuSK019',
       phone: '+91 98450 11223',
       role: 'admin',
       status: 'active',
       isContactVerified: true
     });
     await admin.save();
-    logger.info('Created default Admin user: admin@janaseva.org / AdminPassword@123');
+    logger.info('Created default Admin user: basavaprabhukudenatti@gmail.com / basavaprabhuSK019');
   }
 
   let volunteerUser = await User.findOne({ email: 'volunteer@janaseva.org' });
@@ -211,10 +211,11 @@ export const seedDatabase = async () => {
     logger.info('Created second Volunteer: priya.patel@janaseva.org / Volunteer@123 (VOL-1002)');
   }
 
-  // 4. Authoritative Inventory Items (Exactly 4 Core Categories: Food, Cloth, Books, Other)
+  // 4. Authoritative Inventory Items (Multi-hub realistic stock across Food, Cloth, Books, Other)
   await Inventory.deleteMany({});
 
   const inventoryItems = [
+    // HUB-01: Koramangala
     {
       batchId: 'BATCH-FOOD-01',
       hubId: 'HUB-01',
@@ -232,6 +233,51 @@ export const seedDatabase = async () => {
       status: 'available'
     },
     {
+      batchId: 'BATCH-H01-CLOTH',
+      hubId: 'HUB-01',
+      category: 'cloth',
+      itemName: 'Cloth',
+      description: 'Sanitized community apparel and warm clothing.',
+      qtyTotal: 15,
+      qtyAvailable: 15,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'items',
+      storageLocker: 'Textile Bay A-01',
+      status: 'available'
+    },
+    {
+      batchId: 'BATCH-H01-OTHER',
+      hubId: 'HUB-01',
+      category: 'other',
+      itemName: 'Other',
+      description: 'First aid kits and personal hygiene care supplies.',
+      qtyTotal: 30,
+      qtyAvailable: 30,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'kits',
+      storageLocker: 'Care Bay A-01',
+      status: 'available'
+    },
+    // HUB-02: Indiranagar
+    {
+      batchId: 'BATCH-H02-FOOD',
+      hubId: 'HUB-02',
+      category: 'food',
+      itemName: 'Food',
+      description: 'Dry food grains and ready nutrition meal packs.',
+      qtyTotal: 20,
+      qtyAvailable: 20,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'portions',
+      isPerishable: true,
+      dietaryType: 'Vegetarian',
+      storageLocker: 'Hot Box B-01',
+      status: 'available'
+    },
+    {
       batchId: 'BATCH-CLOTH-01',
       hubId: 'HUB-02',
       category: 'cloth',
@@ -246,6 +292,65 @@ export const seedDatabase = async () => {
       status: 'available'
     },
     {
+      batchId: 'BATCH-H02-BOOK',
+      hubId: 'HUB-02',
+      category: 'books',
+      itemName: 'Books',
+      description: 'Educational books and school reference materials.',
+      qtyTotal: 25,
+      qtyAvailable: 25,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'books',
+      storageLocker: 'Shelf B-01',
+      status: 'available'
+    },
+    {
+      batchId: 'BATCH-H02-OTHER',
+      hubId: 'HUB-02',
+      category: 'other',
+      itemName: 'Other',
+      description: 'General community resource kits and sanitizers.',
+      qtyTotal: 15,
+      qtyAvailable: 15,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'kits',
+      storageLocker: 'Med Bay B-01',
+      status: 'available'
+    },
+    // HUB-03: Malleshwaram
+    {
+      batchId: 'BATCH-H03-FOOD',
+      hubId: 'HUB-03',
+      category: 'food',
+      itemName: 'Food',
+      description: 'Packaged groceries and essential grains.',
+      qtyTotal: 15,
+      qtyAvailable: 15,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'portions',
+      isPerishable: true,
+      dietaryType: 'Vegetarian',
+      storageLocker: 'Hot Box C-01',
+      status: 'available'
+    },
+    {
+      batchId: 'BATCH-H03-CLOTH',
+      hubId: 'HUB-03',
+      category: 'cloth',
+      itemName: 'Cloth',
+      description: 'Clean children apparel and blankets.',
+      qtyTotal: 10,
+      qtyAvailable: 10,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'items',
+      storageLocker: 'Textile Bay C-01',
+      status: 'available'
+    },
+    {
       batchId: 'BATCH-BOOK-01',
       hubId: 'HUB-03',
       category: 'books',
@@ -257,6 +362,65 @@ export const seedDatabase = async () => {
       qtyDistributed: 0,
       unit: 'books',
       storageLocker: 'Shelf C-01',
+      status: 'available'
+    },
+    {
+      batchId: 'BATCH-H03-OTHER',
+      hubId: 'HUB-03',
+      category: 'other',
+      itemName: 'Other',
+      description: 'Medical health packs and dental kits.',
+      qtyTotal: 10,
+      qtyAvailable: 10,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'kits',
+      storageLocker: 'Med Bay C-01',
+      status: 'available'
+    },
+    // HUB-04: Jayanagar
+    {
+      batchId: 'BATCH-H04-FOOD',
+      hubId: 'HUB-04',
+      category: 'food',
+      itemName: 'Food',
+      description: 'Balanced vegetable meal packets.',
+      qtyTotal: 10,
+      qtyAvailable: 10,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'portions',
+      isPerishable: true,
+      dietaryType: 'Vegetarian',
+      storageLocker: 'Hot Box D-01',
+      status: 'available'
+    },
+    {
+      batchId: 'BATCH-H04-CLOTH',
+      hubId: 'HUB-04',
+      category: 'cloth',
+      itemName: 'Cloth',
+      description: 'Adult coats, sweaters, and shirts.',
+      qtyTotal: 15,
+      qtyAvailable: 15,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'items',
+      storageLocker: 'Textile Bay D-01',
+      status: 'available'
+    },
+    {
+      batchId: 'BATCH-H04-BOOK',
+      hubId: 'HUB-04',
+      category: 'books',
+      itemName: 'Books',
+      description: 'Children story books and workbooks.',
+      qtyTotal: 15,
+      qtyAvailable: 15,
+      qtyReserved: 0,
+      qtyDistributed: 0,
+      unit: 'books',
+      storageLocker: 'Shelf D-01',
       status: 'available'
     },
     {
@@ -382,14 +546,91 @@ export const autoSeedIfEmpty = async () => {
     if (adminCount === 0) {
       logger.info('No admin user found. Creating initial administrator account...');
       await User.create({
-        name: 'JanaSeva Admin',
-        email: 'admin@janaseva.org',
-        passwordHash: 'AdminPassword@123',
+        name: 'Basavaprabhu Kudenatti',
+        email: 'basavaprabhukudenatti@gmail.com',
+        passwordHash: 'basavaprabhuSK019',
         phone: '+91 98450 11223',
         role: 'admin',
         status: 'active',
         isContactVerified: true
       });
+    }
+
+    const hubCount = await Hub.countDocuments();
+    if (hubCount === 0) {
+      logger.info('No hubs found in DB. Seeding initial JanaSeva Hub points...');
+      const defaultHubs = [
+        {
+          hubId: 'HUB-01',
+          name: 'Koramangala Community Point',
+          locality: 'Koramangala',
+          address: '80 Feet Rd, 4th Block, Koramangala',
+          city: 'Bengaluru',
+          location: { type: 'Point', coordinates: [77.6245, 12.9352] },
+          lat: 12.9352,
+          lng: 77.6245,
+          capacity: 500,
+          currentOccupancy: 158,
+          operatingStatus: 'active',
+          operatingHours: '08:00 AM - 08:00 PM',
+          contactPhone: '+91 80 2553 0001',
+          coordinatorName: 'Aarav Sharma',
+          categories: ['food', 'clothing', 'books', 'medical']
+        },
+        {
+          hubId: 'HUB-02',
+          name: 'Indiranagar Redistribution Center',
+          locality: 'Indiranagar',
+          address: '100 Feet Rd, HAL 2nd Stage, Indiranagar',
+          city: 'Bengaluru',
+          location: { type: 'Point', coordinates: [77.6408, 12.9784] },
+          lat: 12.9784,
+          lng: 77.6408,
+          capacity: 600,
+          currentOccupancy: 120,
+          operatingStatus: 'active',
+          operatingHours: '08:00 AM - 08:30 PM',
+          contactPhone: '+91 80 2520 0002',
+          coordinatorName: 'Priya Patel',
+          categories: ['food', 'clothing', 'books', 'medical']
+        },
+        {
+          hubId: 'HUB-03',
+          name: 'Malleshwaram Seva Point',
+          locality: 'Malleshwaram',
+          address: 'Margosa Road, 8th Cross, Malleshwaram',
+          city: 'Bengaluru',
+          location: { type: 'Point', coordinates: [77.5685, 13.0031] },
+          lat: 13.0031,
+          lng: 77.5685,
+          capacity: 450,
+          currentOccupancy: 85,
+          operatingStatus: 'active',
+          operatingHours: '09:00 AM - 07:30 PM',
+          contactPhone: '+91 80 2334 0003',
+          coordinatorName: 'Rajesh Hegde',
+          categories: ['food', 'clothing', 'books', 'medical']
+        },
+        {
+          hubId: 'HUB-04',
+          name: 'Jayanagar Resource Hub',
+          locality: 'Jayanagar',
+          address: '9th Main Rd, 4th Block, Jayanagar',
+          city: 'Bengaluru',
+          location: { type: 'Point', coordinates: [77.5938, 12.9250] },
+          lat: 12.9250,
+          lng: 77.5938,
+          capacity: 550,
+          currentOccupancy: 95,
+          operatingStatus: 'active',
+          operatingHours: '08:30 AM - 08:00 PM',
+          contactPhone: '+91 80 2656 0004',
+          coordinatorName: 'Sunita Rao',
+          categories: ['food', 'clothing', 'books', 'medical']
+        }
+      ];
+      await Hub.insertMany(defaultHubs);
+      logger.info('Seeded 4 initial Hub points successfully.');
     }
   } catch (err) {
     logger.warn('Auto-seed check notice:', err.message);
