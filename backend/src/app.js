@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 // Security Middleware
 app.use(
