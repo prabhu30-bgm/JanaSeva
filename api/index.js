@@ -25,19 +25,35 @@ async function ensureInitialized() {
   }
 }
 
+function normalizeApiUrl(req) {
+  const rawUrl = req.url || '/';
+  const parsed = new URL(rawUrl, 'http://localhost');
+
+  let targetPath = parsed.searchParams.get('__path');
+  if (targetPath) {
+    parsed.searchParams.delete('__path');
+  } else {
+    targetPath = parsed.pathname;
+  }
+
+  if (!targetPath.startsWith('/')) {
+    targetPath = `/${targetPath}`;
+  }
+  if (targetPath === '/api/index' && req.headers['x-vercel-original-url']) {
+    const orig = new URL(String(req.headers['x-vercel-original-url']), 'http://localhost');
+    targetPath = orig.pathname;
+  }
+  if (targetPath !== '/api' && !targetPath.startsWith('/api/')) {
+    targetPath = `/api${targetPath}`;
+  }
+
+  const remainingQs = parsed.searchParams.toString();
+  req.url = remainingQs ? `${targetPath}?${remainingQs}` : targetPath;
+}
+
 export default async function handler(req, res) {
   try {
-    // Restore original /api/... path when routed via vercel.json rewrite (?__path=...)
-    if (req.url && req.url.includes('__path=')) {
-      const parsed = new URL(req.url, 'http://localhost');
-      const targetPath = parsed.searchParams.get('__path');
-      parsed.searchParams.delete('__path');
-      const remainingQs = parsed.searchParams.toString();
-      if (targetPath) {
-        req.url = remainingQs ? `${targetPath}?${remainingQs}` : targetPath;
-      }
-    }
-
+    normalizeApiUrl(req);
     await ensureInitialized();
     return app(req, res);
   } catch (err) {
