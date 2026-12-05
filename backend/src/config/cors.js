@@ -19,9 +19,14 @@ const configuredOrigins = envOriginSources
 
 const isProd = process.env.NODE_ENV === 'production';
 
-// Preserve localhost origins for local dev; in production allow only explicitly configured frontend origins
+// Strictly anchored pattern matching only this project's Vercel production & hash/git preview deployments
+const projectVercelPattern = /^https:\/\/jana-seva(-[a-z0-9]+)*-prabhu30-bgm\.vercel\.app$/;
+
+const projectProdOrigins = ['https://jana-seva-dwl2.vercel.app'];
+
+// Preserve localhost origins for local dev; in production allow configured origins + project's Vercel deploys
 const allowedOrigins = Array.from(
-  new Set(isProd ? configuredOrigins : [...devOrigins, ...configuredOrigins])
+  new Set(isProd ? [...projectProdOrigins, ...configuredOrigins] : [...devOrigins, ...projectProdOrigins, ...configuredOrigins])
 );
 
 export const corsOptions = {
@@ -34,7 +39,11 @@ export const corsOptions = {
       (normalizedOrigin.startsWith('http://localhost:') ||
         normalizedOrigin.startsWith('http://127.0.0.1:'));
 
-    if (allowedOrigins.includes(normalizedOrigin) || isLocalDevOrigin) {
+    if (
+      allowedOrigins.includes(normalizedOrigin) ||
+      projectVercelPattern.test(normalizedOrigin) ||
+      isLocalDevOrigin
+    ) {
       callback(null, true);
     } else {
       callback(new Error(`CORS blocked for origin: ${origin}`));
