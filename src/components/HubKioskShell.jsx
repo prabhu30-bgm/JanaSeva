@@ -25,14 +25,8 @@ import {
 } from 'lucide-react';
 import jsQR from 'jsqr';
 import { JanaSevaLogo } from '@janaseva/ui';
-import { getMemoryToken, setMemoryToken } from '../services/api';
+import { API_BASE_URL, getMemoryToken, setMemoryToken } from '../services/api';
 import '../styles/hub.css';
-
-// Environment-driven API base URL resolution (same-origin /api in production builds unless VITE_API_URL is set)
-const API_BASE_URL = (
-  import.meta.env?.VITE_API_URL ||
-  (import.meta.env?.PROD ? '/api' : 'http://localhost:5000/api')
-).replace(/\/$/, '');
 
 const initialInventories = {};
 

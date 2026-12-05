@@ -27,7 +27,13 @@ const RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const RESEND_COOLDOWN_SECONDS = 60;
 
 function hashOtp(code) {
-  const secret = process.env.OTP_SECRET || process.env.JWT_SECRET || 'janaseva_otp_hmac_secret';
+  const secret = process.env.OTP_SECRET || process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('OTP_SECRET or JWT_SECRET is required in production.');
+    }
+    return crypto.createHmac('sha256', 'janaseva_otp_hmac_secret').update(String(code).trim()).digest('hex');
+  }
   return crypto.createHmac('sha256', secret).update(String(code).trim()).digest('hex');
 }
 
@@ -625,11 +631,17 @@ export const forgotPassword = async (req, res, next) => {
     }
 
     const resetToken = generateVerificationCode();
-    user.resetPasswordToken = resetToken;
+    user.resetPasswordToken = hashOtp(resetToken);
     user.resetPasswordExpires = new Date(Date.now() + 30 * 60 * 1000); // 30 min
     await user.save();
 
-    await sendPasswordResetEmail(user.email, resetToken, user.name);
+    const mailRes = await sendPasswordResetEmail(user.email, resetToken, user.name);
+    if (mailRes && mailRes.success === false) {
+      user.resetPasswordToken = null;
+      user.resetPasswordExpires = null;
+      await user.save();
+      return errorResponse(res, 'Unable to send password reset email right now. Please try again later.', 503, 'RESET_DISPATCH_FAILED');
+    }
 
     return successResponse(
       res,
@@ -648,9 +660,21 @@ export const resetPassword = async (req, res, next) => {
       return errorResponse(res, 'Email, token, and newPassword are required.', 400, 'VALIDATION_ERROR');
     }
 
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return errorResponse(res, 'New password must be at least 8 characters long.', 400, 'WEAK_PASSWORD');
+    }
+
+    const cleanEmail = normalizeSingleEmail(email);
+    if (!cleanEmail) {
+      return errorResponse(res, 'Please provide a valid email address.', 400, 'INVALID_EMAIL');
+    }
+
+    const trimmedToken = String(token).trim();
+    const hashedToken = hashOtp(trimmedToken);
+
     const user = await User.findOne({
-      email: email.toLowerCase().trim(),
-      resetPasswordToken: token.trim(),
+      email: cleanEmail,
+      resetPasswordToken: hashedToken,
       resetPasswordExpires: { $gt: new Date() }
     });
 

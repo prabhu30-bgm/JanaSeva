@@ -1,9 +1,26 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'janaseva_jwt_access_secret_super_secure_key_2026_mca_project';
+const DEV_FALLBACK_JWT = 'janaseva_jwt_access_secret_super_secure_key_2026_mca_project';
+const DEV_FALLBACK_REFRESH = 'janaseva_jwt_refresh_secret_super_secure_key_2026_mca_project';
+
+function getJwtSecret() {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production.');
+  }
+  return DEV_FALLBACK_JWT;
+}
+
+function getJwtRefreshSecret() {
+  if (process.env.JWT_REFRESH_SECRET) return process.env.JWT_REFRESH_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_REFRESH_SECRET environment variable is required in production.');
+  }
+  return DEV_FALLBACK_REFRESH;
+}
+
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'janaseva_jwt_refresh_secret_super_secure_key_2026_mca_project';
 const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
 export const generateAccessToken = (user) => {
@@ -14,7 +31,7 @@ export const generateAccessToken = (user) => {
       role: user.role,
       volunteerId: user.volunteerId
     },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: JWT_EXPIRES_IN }
   );
 };
@@ -26,14 +43,14 @@ export const generateRefreshToken = (user) => {
       email: user.email,
       tokenVersion: user.tokenVersion || 0
     },
-    JWT_REFRESH_SECRET,
+    getJwtRefreshSecret(),
     { expiresIn: JWT_REFRESH_EXPIRES_IN }
   );
 };
 
 export const verifyAccessToken = (token) => {
   try {
-    return jwt.verify(token, JWT_SECRET);
+    return jwt.verify(token, getJwtSecret());
   } catch (err) {
     return null;
   }
@@ -41,7 +58,7 @@ export const verifyAccessToken = (token) => {
 
 export const verifyRefreshToken = (token) => {
   try {
-    return jwt.verify(token, JWT_REFRESH_SECRET);
+    return jwt.verify(token, getJwtRefreshSecret());
   } catch (err) {
     return null;
   }

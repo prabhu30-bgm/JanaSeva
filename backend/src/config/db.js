@@ -4,12 +4,17 @@ import logger from '../utils/logger.js';
 
 let mongodInstance = null;
 
+// Reuse Mongoose connection & in-flight connection promise across warm serverless invocations
+const globalCache = globalThis.__janasevaMongooseCache || { conn: null, promise: null };
+globalThis.__janasevaMongooseCache = globalCache;
+
 function maskMongoUri(uri) {
   return String(uri || '').replace(/(:\/\/[^:]+:)([^@]+)(@)/, '$1***$3');
 }
 
 export const connectDB = async () => {
   if (mongoose.connection.readyState === 1) {
+    globalCache.conn = mongoose.connection;
     return mongoose.connection;
   }
 
@@ -23,18 +28,32 @@ export const connectDB = async () => {
   const primaryUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/janaseva';
   const forceInMemory = process.env.USE_IN_MEMORY_DB === 'true' || process.env.NODE_ENV === 'test';
   const isSrvAtlas = primaryUri.startsWith('mongodb+srv://');
+  const isProdOrServerless = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 
   if (!forceInMemory) {
-    try {
+    if (!globalCache.promise) {
       logger.info(`Attempting connection to MongoDB at: ${maskMongoUri(primaryUri)}`);
-      const conn = await mongoose.connect(primaryUri, {
-        serverSelectionTimeoutMS: isSrvAtlas ? 15000 : 3000
-      });
-      logger.info(`MongoDB Connected successfully: ${conn.connection.host}/${conn.connection.name}`);
-      return conn;
+      globalCache.promise = mongoose
+        .connect(primaryUri, {
+          serverSelectionTimeoutMS: isSrvAtlas ? 15000 : 3000,
+          maxPoolSize: 10
+        })
+        .then((conn) => {
+          globalCache.conn = conn.connection;
+          logger.info(`MongoDB Connected successfully: ${conn.connection.host}/${conn.connection.name}`);
+          return conn.connection;
+        })
+        .catch((err) => {
+          globalCache.promise = null;
+          throw err;
+        });
+    }
+
+    try {
+      return await globalCache.promise;
     } catch (err) {
-      if (process.env.NODE_ENV === 'production') {
-        logger.error(`Failed to connect to production MongoDB: ${err.message}`);
+      if (isProdOrServerless) {
+        logger.error(`Failed to connect to MongoDB in production/serverless: ${err.message}`);
         throw err;
       }
       logger.warn(`Could not connect to external MongoDB: ${err.message}`);

@@ -1,29 +1,7 @@
-import app from '../backend/src/app.js';
-import connectDB from '../backend/src/config/db.js';
-import { autoSeedIfEmpty } from '../backend/src/scripts/seed.js';
-import { releaseExpiredReservations } from '../backend/src/services/reservationService.js';
-
-let bootPromise = null;
-let lastSweepAt = 0;
-
-async function ensureInitialized() {
-  if (!bootPromise) {
-    bootPromise = (async () => {
-      await connectDB();
-      await autoSeedIfEmpty();
-    })().catch((err) => {
-      bootPromise = null;
-      throw err;
-    });
-  }
-  await bootPromise;
-
-  const now = Date.now();
-  if (now - lastSweepAt > 30000) {
-    lastSweepAt = now;
-    releaseExpiredReservations().catch(() => {});
-  }
-}
+import 'dotenv/config';
+import app from '../src/app.js';
+import connectDB from '../src/config/db.js';
+import { autoSeedIfEmpty } from '../src/scripts/seed.js';
 
 function normalizeApiUrl(req) {
   const rawUrl = req.url || '/';
@@ -51,20 +29,27 @@ function normalizeApiUrl(req) {
   req.url = remainingQs ? `${targetPath}?${remainingQs}` : targetPath;
 }
 
+async function ensureReady() {
+  await connectDB();
+  if (process.env.AUTO_SEED_ON_BOOT !== 'false') {
+    await autoSeedIfEmpty();
+  }
+}
+
 export default async function handler(req, res) {
   try {
     normalizeApiUrl(req);
-    await ensureInitialized();
+    await ensureReady();
     return app(req, res);
   } catch (err) {
-    console.error('[Vercel API Handler] Request initialization failed:', err?.message || err);
+    console.error('[Vercel Backend Handler] Initialization failure:', err?.message || err);
     res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json');
     res.end(
       JSON.stringify({
         success: false,
         error: {
-          message: 'Backend initialization failed. Verify MONGODB_URI and environment variables in Vercel.',
+          message: 'Backend service unavailable. Verify MONGODB_URI and required environment variables.',
           code: 'SERVER_INIT_ERROR'
         }
       })

@@ -1,4 +1,4 @@
-const allowedOrigins = [
+const devOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:3000',
@@ -8,32 +8,33 @@ const allowedOrigins = [
   'http://localhost:3002',
   'http://127.0.0.1:3002',
   'http://localhost:5000',
-  'http://127.0.0.1:5000',
-  'https://jana-seva-dwl2.vercel.app'
+  'http://127.0.0.1:5000'
 ];
 
-if (process.env.CLIENT_URL) {
-  process.env.CLIENT_URL.split(',')
-    .map((url) => url.trim().replace(/\/+$/, ''))
-    .filter(Boolean)
-    .forEach((url) => {
-      if (!allowedOrigins.includes(url)) {
-        allowedOrigins.push(url);
-      }
-    });
-}
+const envOriginSources = [process.env.CLIENT_URL, process.env.ALLOWED_ORIGINS].filter(Boolean);
+const configuredOrigins = envOriginSources
+  .flatMap((entry) => entry.split(','))
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const isProd = process.env.NODE_ENV === 'production';
+
+// Preserve localhost origins for local dev; in production allow only explicitly configured frontend origins
+const allowedOrigins = Array.from(
+  new Set(isProd ? configuredOrigins : [...devOrigins, ...configuredOrigins])
+);
 
 export const corsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps, curl, postman)
+    // Allow requests without Origin header (server-to-server, Vercel Cron, curl, mobile clients)
     if (!origin) return callback(null, true);
     const normalizedOrigin = origin.replace(/\/+$/, '');
-    if (
-      allowedOrigins.includes(normalizedOrigin) ||
-      normalizedOrigin.startsWith('http://localhost:') ||
-      normalizedOrigin.startsWith('http://127.0.0.1:') ||
-      /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalizedOrigin)
-    ) {
+    const isLocalDevOrigin =
+      !isProd &&
+      (normalizedOrigin.startsWith('http://localhost:') ||
+        normalizedOrigin.startsWith('http://127.0.0.1:'));
+
+    if (allowedOrigins.includes(normalizedOrigin) || isLocalDevOrigin) {
       callback(null, true);
     } else {
       callback(new Error(`CORS blocked for origin: ${origin}`));

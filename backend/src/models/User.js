@@ -109,6 +109,9 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   obj.id = obj._id;
+  if (!obj.avatarUrl && obj.avatar) {
+    obj.avatarUrl = obj.avatar;
+  }
   delete obj.passwordHash;
   delete obj.verificationCode;
   delete obj.verificationExpires;

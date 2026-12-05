@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Hub from '../models/Hub.js';
 import Category from '../models/Category.js';
@@ -541,101 +542,130 @@ export const seedDatabase = async () => {
 };
 
 export const autoSeedIfEmpty = async () => {
-  try {
-    const adminCount = await User.countDocuments({ role: 'admin' });
-    if (adminCount === 0) {
-      logger.info('No admin user found. Creating initial administrator account...');
-      await User.create({
-        name: 'Basavaprabhu Kudenatti',
-        email: 'basavaprabhukudenatti@gmail.com',
-        passwordHash: 'basavaprabhuSK019',
-        phone: '+91 98450 11223',
-        role: 'admin',
-        status: 'active',
-        isContactVerified: true,
-        emailVerified: true
-      });
-    }
-
-    const hubCount = await Hub.countDocuments();
-    if (hubCount === 0) {
-      logger.info('No hubs found in DB. Seeding initial JanaSeva Hub points...');
-      const defaultHubs = [
-        {
-          hubId: 'HUB-01',
-          name: 'Koramangala Community Point',
-          locality: 'Koramangala',
-          address: '80 Feet Rd, 4th Block, Koramangala',
-          city: 'Bengaluru',
-          location: { type: 'Point', coordinates: [77.6245, 12.9352] },
-          lat: 12.9352,
-          lng: 77.6245,
-          capacity: 500,
-          currentOccupancy: 158,
-          operatingStatus: 'active',
-          operatingHours: '08:00 AM - 08:00 PM',
-          contactPhone: '+91 80 2553 0001',
-          coordinatorName: 'Aarav Sharma',
-          categories: ['food', 'clothing', 'books', 'medical']
-        },
-        {
-          hubId: 'HUB-02',
-          name: 'Indiranagar Redistribution Center',
-          locality: 'Indiranagar',
-          address: '100 Feet Rd, HAL 2nd Stage, Indiranagar',
-          city: 'Bengaluru',
-          location: { type: 'Point', coordinates: [77.6408, 12.9784] },
-          lat: 12.9784,
-          lng: 77.6408,
-          capacity: 600,
-          currentOccupancy: 120,
-          operatingStatus: 'active',
-          operatingHours: '08:00 AM - 08:30 PM',
-          contactPhone: '+91 80 2520 0002',
-          coordinatorName: 'Priya Patel',
-          categories: ['food', 'clothing', 'books', 'medical']
-        },
-        {
-          hubId: 'HUB-03',
-          name: 'Malleshwaram Seva Point',
-          locality: 'Malleshwaram',
-          address: 'Margosa Road, 8th Cross, Malleshwaram',
-          city: 'Bengaluru',
-          location: { type: 'Point', coordinates: [77.5685, 13.0031] },
-          lat: 13.0031,
-          lng: 77.5685,
-          capacity: 450,
-          currentOccupancy: 85,
-          operatingStatus: 'active',
-          operatingHours: '09:00 AM - 07:30 PM',
-          contactPhone: '+91 80 2334 0003',
-          coordinatorName: 'Rajesh Hegde',
-          categories: ['food', 'clothing', 'books', 'medical']
-        },
-        {
-          hubId: 'HUB-04',
-          name: 'Jayanagar Resource Hub',
-          locality: 'Jayanagar',
-          address: '9th Main Rd, 4th Block, Jayanagar',
-          city: 'Bengaluru',
-          location: { type: 'Point', coordinates: [77.5938, 12.9250] },
-          lat: 12.9250,
-          lng: 77.5938,
-          capacity: 550,
-          currentOccupancy: 95,
-          operatingStatus: 'active',
-          operatingHours: '08:30 AM - 08:00 PM',
-          contactPhone: '+91 80 2656 0004',
-          coordinatorName: 'Sunita Rao',
-          categories: ['food', 'clothing', 'books', 'medical']
-        }
-      ];
-      await Hub.insertMany(defaultHubs);
-      logger.info('Seeded 4 initial Hub points successfully.');
-    }
-  } catch (err) {
-    logger.warn('Auto-seed check notice:', err.message);
+  if (globalThis.__janasevaSeedCompleted) {
+    return;
   }
+  if (!globalThis.__janasevaSeedPromise) {
+    globalThis.__janasevaSeedPromise = (async () => {
+      try {
+        const adminCount = await User.countDocuments({ role: 'admin' });
+        if (adminCount === 0) {
+          logger.info('No admin user found. Ensuring initial administrator account...');
+          const salt = await bcrypt.genSalt(10);
+          const hashedPass = await bcrypt.hash('basavaprabhuSK019', salt);
+          await User.findOneAndUpdate(
+            { email: 'basavaprabhukudenatti@gmail.com' },
+            {
+              $setOnInsert: {
+                name: 'Basavaprabhu Kudenatti',
+                email: 'basavaprabhukudenatti@gmail.com',
+                passwordHash: hashedPass,
+                phone: '+91 98450 11223',
+                role: 'admin',
+                status: 'active',
+                isContactVerified: true,
+                emailVerified: true
+              }
+            },
+            { upsert: true }
+          );
+        }
+
+        const hubCount = await Hub.countDocuments();
+        if (hubCount === 0) {
+          logger.info('No hubs found in DB. Seeding initial JanaSeva Hub points...');
+          const defaultHubs = [
+            {
+              hubId: 'HUB-01',
+              name: 'Koramangala Community Point',
+              locality: 'Koramangala',
+              address: '80 Feet Rd, 4th Block, Koramangala',
+              city: 'Bengaluru',
+              location: { type: 'Point', coordinates: [77.6245, 12.9352] },
+              lat: 12.9352,
+              lng: 77.6245,
+              capacity: 500,
+              currentOccupancy: 158,
+              operatingStatus: 'active',
+              operatingHours: '08:00 AM - 08:00 PM',
+              contactPhone: '+91 80 2553 0001',
+              coordinatorName: 'Aarav Sharma',
+              categories: ['food', 'clothing', 'books', 'medical']
+            },
+            {
+              hubId: 'HUB-02',
+              name: 'Indiranagar Redistribution Center',
+              locality: 'Indiranagar',
+              address: '100 Feet Rd, HAL 2nd Stage, Indiranagar',
+              city: 'Bengaluru',
+              location: { type: 'Point', coordinates: [77.6408, 12.9784] },
+              lat: 12.9784,
+              lng: 77.6408,
+              capacity: 600,
+              currentOccupancy: 120,
+              operatingStatus: 'active',
+              operatingHours: '08:00 AM - 08:30 PM',
+              contactPhone: '+91 80 2520 0002',
+              coordinatorName: 'Priya Patel',
+              categories: ['food', 'clothing', 'books', 'medical']
+            },
+            {
+              hubId: 'HUB-03',
+              name: 'Malleshwaram Seva Point',
+              locality: 'Malleshwaram',
+              address: 'Margosa Road, 8th Cross, Malleshwaram',
+              city: 'Bengaluru',
+              location: { type: 'Point', coordinates: [77.5685, 13.0031] },
+              lat: 13.0031,
+              lng: 77.5685,
+              capacity: 450,
+              currentOccupancy: 85,
+              operatingStatus: 'active',
+              operatingHours: '09:00 AM - 07:30 PM',
+              contactPhone: '+91 80 2334 0003',
+              coordinatorName: 'Rajesh Hegde',
+              categories: ['food', 'clothing', 'books', 'medical']
+            },
+            {
+              hubId: 'HUB-04',
+              name: 'Jayanagar Resource Hub',
+              locality: 'Jayanagar',
+              address: '9th Main Rd, 4th Block, Jayanagar',
+              city: 'Bengaluru',
+              location: { type: 'Point', coordinates: [77.5938, 12.9250] },
+              lat: 12.9250,
+              lng: 77.5938,
+              capacity: 550,
+              currentOccupancy: 95,
+              operatingStatus: 'active',
+              operatingHours: '08:30 AM - 08:00 PM',
+              contactPhone: '+91 80 2656 0004',
+              coordinatorName: 'Sunita Rao',
+              categories: ['food', 'clothing', 'books', 'medical']
+            }
+          ];
+          await Hub.bulkWrite(
+            defaultHubs.map((hub) => ({
+              updateOne: {
+                filter: { hubId: hub.hubId },
+                update: { $setOnInsert: hub },
+                upsert: true
+              }
+            })),
+            { ordered: false }
+          );
+          logger.info('Seeded initial Hub points safely.');
+        }
+
+        globalThis.__janasevaSeedCompleted = true;
+      } catch (err) {
+        logger.warn('Auto-seed check notice:', err.message);
+      } finally {
+        globalThis.__janasevaSeedPromise = null;
+      }
+    })();
+  }
+  return globalThis.__janasevaSeedPromise;
 };
 
 // If run directly from CLI

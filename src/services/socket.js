@@ -1,8 +1,10 @@
 import { io } from 'socket.io-client';
 import { getMemoryToken } from './api';
 
-const IS_SERVERLESS_SAME_ORIGIN =
-  Boolean(import.meta.env?.PROD) && !import.meta.env?.VITE_API_URL && !import.meta.env?.VITE_SOCKET_URL;
+const SHOULD_ENABLE_SOCKET =
+  !import.meta.env?.PROD ||
+  Boolean(import.meta.env?.VITE_SOCKET_URL) ||
+  import.meta.env?.VITE_ENABLE_SOCKET === 'true';
 
 const SOCKET_URL = (
   import.meta.env?.VITE_SOCKET_URL ||
@@ -21,7 +23,7 @@ const NOOP_SOCKET = {
 let socketInstance = null;
 
 export function getSocket() {
-  if (IS_SERVERLESS_SAME_ORIGIN) {
+  if (!SHOULD_ENABLE_SOCKET) {
     return NOOP_SOCKET;
   }
   if (!socketInstance) {
